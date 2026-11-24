@@ -371,6 +371,18 @@ select.scell{cursor:pointer}
   .btn{padding:8px 11px}
 }
 
+/* ===== 日報の入力補助（2026-11-24 追加・既存クラスには触らない） ===== */
+.nchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.nchip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer;color:var(--ink)}
+.nchip:hover{background:var(--green-l);border-color:#bcdccf}
+.nchip.on{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+.nsug{border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-top:6px;font-size:12.5px;background:#fff;cursor:pointer;display:flex;gap:8px;align-items:center}
+.nsug:hover{background:var(--green-l);border-color:#bcdccf}
+.nsug .s{font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nsug.fix{background:var(--green-l);border-color:#bcdccf;cursor:default}
+.nhint{font-size:11.5px;color:var(--sub);margin-top:5px;line-height:1.6}
+.ndone{display:none;border:1px solid #bcdccf;background:var(--green-l);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;color:var(--green-d)}
+
 </style>
 </head>
 <body>
@@ -452,7 +464,7 @@ select.scell{cursor:pointer}
             <div class="search" style="width:170px;margin:0"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><input id="nQ" placeholder="訪問先・現場・報告" oninput="renderNippou()"></div>
             <select class="btn" id="nFilterRep" onchange="renderNippou()"></select>
             <select class="btn" id="nFilterPurpose" onchange="renderNippou()"><option value="">全目的</option></select>
-            <button class="btn pri" onclick="openNippou()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>日報を書く</button>
+            <button class="btn" onclick="exportNippouCSV()" title="いま表示している日報をCSVで出力（クラフトバンクと同じ13列）">⬇ CSV</button><button class="btn pri" onclick="openNippou()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>日報を書く</button>
           </div>
         </div>
         <div class="vh" style="margin-top:-6px"><span class="sub">期間</span><input class="btn" type="date" id="nFrom" onchange="onNipFrom()" style="padding:5px 9px"><span class="sub">〜</span><input class="btn" type="date" id="nTo" onchange="renderNippou()" style="padding:5px 9px">
@@ -525,10 +537,11 @@ select.scell{cursor:pointer}
   <div class="modal">
     <div class="mh"><h3 id="nippouTitle">日報を書く</h3><button class="btn mini" id="copyPrev" style="margin-left:auto;margin-right:8px">📋 過去の報告をコピー</button><span class="x" onclick="closeNippou()">×</span></div>
     <div class="mb">
+      <div class="ndone" id="n_doneBar"></div>
       <div class="fld row2"><div class="fld"><label>氏名 *</label><select id="n_rep"></select></div><div class="fld"><label>日付 *</label><input id="n_date" type="date"></div></div>
-      <div class="fld"><label>訪問先</label><input id="n_cust" list="custList" placeholder="訪問先（顧客名）"></div>
-      <div class="fld row2"><div class="fld"><label>相手（担当者）</label><input id="n_aite" placeholder="任意"></div><div class="fld"><label>現場名</label><input id="n_site" list="ankenSiteList" oninput="onNipSiteInput()" placeholder="任意（案件から選べます）"></div></div>
-      <div class="fld row2"><div class="fld"><label>目的</label><input id="n_purpose" placeholder="例：定期訪問"></div><div class="fld"><label>販売内容</label><input id="n_product" placeholder="例：生コン RC-40"></div></div>
+      <div class="fld"><label>訪問先</label><input id="n_cust" list="custList" placeholder="訪問先（顧客名）" oninput="onNipCustInput()" onchange="onNipCustInput()"><div id="n_ankSug"></div></div>
+      <div class="fld row2"><div class="fld"><label>相手（担当者）</label><input id="n_aite" placeholder="任意"><div id="n_aiteSug"></div></div><div class="fld"><label>現場名</label><input id="n_site" list="ankenSiteList" oninput="onNipSiteInput()" placeholder="任意（案件から選べます）"></div></div>
+      <div class="fld row2"><div class="fld"><label>目的</label><input id="n_purpose" placeholder="例：定期訪問"><div class="nchips" id="n_purChips"></div></div><div class="fld"><label>販売内容</label><input id="n_product" placeholder="例：生コン RC-40"></div></div>
       <div class="fld" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px"><div class="fld"><label>見込売上(円)</label><input id="n_mikomi" type="text" inputmode="numeric" class="money"></div><div class="fld"><label>決定売上(円)</label><input id="n_kettei" type="text" inputmode="numeric" class="money"></div><div class="fld"><label>粗利額(円)</label><input id="n_arari" type="text" inputmode="numeric" class="money"></div></div>
       <div class="fld"><label>報告事項・所感・次の一手</label><textarea id="n_memo"></textarea></div>
     </div>
@@ -905,7 +918,7 @@ function adaptReport(o){
     kettei:Number(String(o["決定売上"]||0).replace(/[,\s]/g,""))||0,
     arari:Number(String(o["粗利額"]||0).replace(/[,\s]/g,""))||0,
     memo:String(o["報告事項"]||""),
-    _id:o["id"]||"", _start:o["開始時刻"]||"", _end:o["終了時刻"]||"", _yaku:o["役職"]||""
+    _id:o["id"]||"", _start:o["開始時刻"]||"", _end:o["終了時刻"]||"", _yaku:o["役職"]||"", _upd:o["更新日時"]||""
   };
 }
 function adaptAnken(a){
@@ -979,11 +992,11 @@ function ankenForSite(site){
   var s=normSite(site); if(!s) return null;
   return ANK.filter(function(a){ var as=normSite(a.site); return as && (as===s||as.indexOf(s)>=0||s.indexOf(as)>=0); })[0]||null;
 }
-function reflectToAnken(r){
+function reflectToAnken(r,picked){
   if(USING_SAMPLE) return;
-  var site=(r.site||"").trim(); if(!site) return;
+  var site=(r.site||"").trim(); if(!site && !picked) return;
   var ket=nn(r.kettei), mik=nn(r.mikomi);
-  var hit=ankenForSite(site);
+  var hit=picked||ankenForSite(site);
   var PRE=["営業中","見積提出中"];   // 受注(決定)まで反映。施工以降は触らない
   if(hit){
     if(ket>0 && PRE.indexOf(hit.status)>=0){
@@ -1230,15 +1243,18 @@ function pushAnken(a, isNew, msg){
 
 /* ===== 日報 ===== */
 var nipEdit=-1;
-function renderNippou(){
+function nipRows(){
   var fr=$("nFilterRep")?$("nFilterRep").value:"", fp=$("nFilterPurpose")?$("nFilterPurpose").value:"", q=($("nQ")?$("nQ").value:"").trim();
   var from=$("nFrom")?$("nFrom").value:"", to=$("nTo")?$("nTo").value:"";
-  var rows=REP.filter(function(r){
+  return REP.filter(function(r){
     if(fr&&r.rep!==fr)return false; if(fp&&r.purpose!==fp)return false;
     var d=String(r.date||"").slice(0,10); if(from&&d<from)return false; if(to&&d>to)return false;
     if(q){ var hay=String(r.cust||"")+String(r.site||"")+String(r.memo||"")+String(r.rep||"")+String(r.product||""); if(hay.indexOf(q)<0)return false; }
     return true;
   }).sort(function(a,b){return String(b.date).localeCompare(String(a.date));});
+}
+function renderNippou(){
+  var rows=nipRows();
   $("nipSub").textContent="全"+REP.length+"件中 "+rows.length+"件";
   $("nippou").innerHTML=rows.length?rows.slice(0,200).map(function(r){
     var meta=[]; if(nn(r.kettei))meta.push('<span class="pill">受注 '+yenS(r.kettei)+'円</span>'); if(nn(r.mikomi))meta.push('<span class="pill b">見込 '+yenS(r.mikomi)+'円</span>'); if(r.site)meta.push('<span class="pill g">'+esc(r.site)+'</span>'); if(r.purpose)meta.push('<span class="pill g">'+esc(r.purpose)+'</span>');
@@ -1263,6 +1279,11 @@ function openNippou(i){
   })();
   $("n_cust").value=r.cust||""; $("n_aite").value=r.aite||""; $("n_site").value=r.site||"";
   $("n_purpose").value=r.purpose||""; $("n_product").value=r.product||""; $("n_mikomi").value=nn(r.mikomi)?nn(r.mikomi).toLocaleString():""; $("n_kettei").value=nn(r.kettei)?nn(r.kettei).toLocaleString():""; $("n_arari").value=nn(r.arari)?nn(r.arari).toLocaleString():""; $("n_memo").value=r.memo||"";
+  // --- 2026-11-24 追加：入力補助の初期化 ---
+  var _db=$("n_doneBar"); if(_db){ _db.style.display="none"; _db.innerHTML=""; }
+  if($("nippouSaveBtn")){ $("nippouSaveBtn").disabled=false; $("nippouSaveBtn").textContent="日報を保存"; }
+  try{ nipClearSug(); buildPurChips(); nipSyncPurChips(); }catch(e){}
+  try{ if(($("n_cust").value||"").trim()) onNipCustInput(); }catch(e){}   // 編集でも候補は出す（自動で入れるのは新規だけ）
   $("nippouScrim").classList.add("on");
 }
 function closeNippou(){ $("nippouScrim").classList.remove("on"); }
@@ -1289,6 +1310,152 @@ function copyPrevReport(){
   toast("📋 "+(r.date||"")+" の日報をコピーしました（日付は今日のまま）");
 }
 
+/* ===================================================================
+   日報の入力補助（2026-11-24 追加）
+   ・訪問先 → その客の案件を候補で出す（押すと現場名が入り紐づく）
+   ・相手   → その客の前回の名前をボタンで出す（自動では入れない）
+   ・目的   → よく使う目的をボタンで（実データの多い順）
+   ・保存後 → 「続けてもう1件」
+   ・日報のCSV出力（クラフトバンクと同じ13列）
+   既存の関数は壊さず、足すだけ。
+   =================================================================== */
+function normCo(x){
+  var t=String(x==null?"":x).replace(/[\s　]/g,"");
+  t=t.replace(/株式会社/g,"㈱").replace(/有限会社/g,"㈲").replace(/（/g,"(").replace(/）/g,")");
+  return t.toLowerCase();
+}
+var NIP_ORD=["見積提出中","営業中","施工中","納入中","施工予定","決定","完了","失注"];
+/* 会社名から法人格・カッコ書きを外した形（「株式会社南部建設」と「南部建設㈱」を同じにする）
+   ※こちらは完全一致のときだけ使う＝「南部建設」と「南部建設工業」を混ぜない */
+function coreCo(x){
+  return normCo(x).replace(/[(][^)]*[)]/g,"").replace(/㈱|㈲|株式会社|有限会社|合同会社|合資会社|合名会社/g,"");
+}
+function ankenForClient(cust){
+  var c=normCo(cust); if(!c || c.length<2) return [];
+  var cc=coreCo(cust);
+  return ANK.filter(function(a){
+    var ac=normCo(a.client); if(!ac) return false;
+    if(ac===c || ac.indexOf(c)>=0 || c.indexOf(ac)>=0) return true;
+    return (cc.length>=2 && coreCo(a.client)===cc);
+  }).sort(function(x,y){
+    var i=NIP_ORD.indexOf(x.status), j=NIP_ORD.indexOf(y.status);
+    return (i<0?99:i)-(j<0?99:j);
+  });
+}
+var nipAnk=null, nipCands=[];
+function nipClearSug(){
+  nipAnk=null; nipCands=[];
+  if($("n_ankSug")) $("n_ankSug").innerHTML="";
+  if($("n_aiteSug")) $("n_aiteSug").innerHTML="";
+}
+function onNipCustInput(){
+  var cust=($("n_cust")&&$("n_cust").value||"").trim();
+  nipClearSug();
+  if(!cust) return;
+  /* 相手（担当者）：前回その客に行ったときの名前を候補で出す（入れない） */
+  var ab=$("n_aiteSug");
+  if(ab && !(($("n_aite")&&$("n_aite").value||"").trim())){
+    var prev=(typeof REP!=="undefined"?REP:[]).filter(function(r){
+      return normCo(r.cust)===normCo(cust) && String(r.aite||"").trim();
+    }).sort(function(a,b){ return String(b.date||"").localeCompare(String(a.date||"")); })[0];
+    if(prev){
+      ab.innerHTML='<div class="nchips"><span class="nchip" onclick="nipPutAite(this)" data-v="'
+        +esc(prev.aite).replace(/"/g,"&quot;")+'">前回（'+esc(String(prev.date||"").slice(5))+'）： '
+        +esc(prev.aite)+'</span></div>';
+    }
+  }
+  /* 案件の候補 */
+  var box=$("n_ankSug"); if(!box) return;
+  var a=ankenForClient(cust);
+  if(!a.length) return;
+  if(a.length===1 && nipEdit<0){ nipSetAnk(a[0],true); return; }   // 新規だけ自動。編集中は勝手に書き換えない
+  nipCands=a.slice(0,8);
+  box.innerHTML='<div class="nhint">この訪問先の案件 '+a.length+'件（進行中が上）</div>'
+    +nipCands.map(function(x,i){
+      return '<div class="nsug" onclick="nipPickAnk('+i+')"><span class="s">'+esc(x.site||"（現場名なし）")
+        +'</span><span class="pill'+(x.status==="失注"?" g":"")+'">'+esc(x.status||"")+'</span>'
+        +(nn(x.amount)?'<span class="pill g">'+yenS(x.amount)+'円</span>':'')+'</div>';
+    }).join("")
+    +'<div class="nhint">押すと現場名が入り、この案件に紐づきます。どれでもなければ押さずに保存できます。</div>';
+}
+function nipSetAnk(x,auto){
+  nipAnk=x;
+  if($("n_site") && !($("n_site").value||"").trim()) $("n_site").value=x.site||"";
+  var box=$("n_ankSug"); if(!box) return;
+  box.innerHTML='<div class="nsug fix"><span class="s">✓ '+esc(x.site||"（現場名なし）")+'</span>'
+    +'<span class="pill">'+esc(x.status||"")+'</span></div>'
+    +'<div class="nhint">'+(auto?"この訪問先の案件は1件だけなので、自動で紐づけました。":"この案件に紐づけました。")
+    +' <a href="javascript:onNipCustInput()">選び直す</a></div>';
+}
+function nipPickAnk(i){ var x=nipCands[i]; if(x) nipSetAnk(x,false); }
+function nipPutAite(el){
+  if($("n_aite")) $("n_aite").value=el.getAttribute("data-v")||"";
+  if($("n_aiteSug")) $("n_aiteSug").innerHTML='<div class="nhint">✓ 入れました。直しても、消してもかまいません。</div>';
+}
+/* 目的：実データで多い順にボタンを出す */
+function buildPurChips(){
+  var box=$("n_purChips"); if(!box) return;
+  var c={}; (typeof REP!=="undefined"?REP:[]).forEach(function(r){
+    var t=String(r.purpose||"").trim(); if(t) c[t]=(c[t]||0)+1;
+  });
+  var ks=Object.keys(c).sort(function(a,b){ return c[b]-c[a] || a.localeCompare(b); }).slice(0,12);
+  box.innerHTML=ks.length?ks.map(function(t){
+    return '<span class="nchip" onclick="nipPutPur(this)">'+esc(t)+'</span>';
+  }).join(""):"";
+}
+function nipPutPur(el){
+  var on=el.classList.contains("on");
+  Array.prototype.forEach.call($("n_purChips").querySelectorAll(".nchip"),function(c){ c.classList.remove("on"); });
+  if(on){ if($("n_purpose")) $("n_purpose").value=""; }
+  else { el.classList.add("on"); if($("n_purpose")) $("n_purpose").value=el.textContent; }
+}
+function nipSyncPurChips(){
+  var box=$("n_purChips"); if(!box) return;
+  var v=String(($("n_purpose")&&$("n_purpose").value)||"").trim();
+  Array.prototype.forEach.call(box.querySelectorAll(".nchip"),function(c){ c.classList.toggle("on",c.textContent===v); });
+}
+/* 保存後：続けてもう1件 */
+function nipDoneBar(msg){
+  var b=$("n_doneBar"); if(!b) return;
+  b.style.display="block";
+  b.innerHTML='<b>'+esc(msg)+'</b>　つづけて入れられます。'
+    +'<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">'
+    +'<button class="btn" onclick="nipAgain()">＋ 続けてもう1件（'+esc(($("n_rep")&&$("n_rep").value)||"")+'・'+esc(($("n_date")&&$("n_date").value)||"")+' のまま）</button>'
+    +'<button class="btn" onclick="closeNippou()">閉じる</button></div>';
+  if($("nippouSaveBtn")) $("nippouSaveBtn").disabled=true;
+}
+function nipAgain(){
+  var rep0=($("n_rep")&&$("n_rep").value)||"", date0=($("n_date")&&$("n_date").value)||"";
+  nipEdit=-1;
+  ["n_cust","n_aite","n_site","n_purpose","n_product","n_mikomi","n_kettei","n_arari","n_memo"].forEach(function(id){ if($(id)) $(id).value=""; });
+  nipClearSug(); nipSyncPurChips();
+  if($("n_rep")) $("n_rep").value=rep0;
+  if($("n_date")) $("n_date").value=date0;
+  var b=$("n_doneBar"); if(b){ b.style.display="none"; b.innerHTML=""; }
+  if($("nippouSaveBtn")){ $("nippouSaveBtn").disabled=false; $("nippouSaveBtn").textContent="日報を保存"; }
+  if($("nippouDelBtn")) $("nippouDelBtn").style.display="none";
+  if($("nippouTitle")) $("nippouTitle").textContent="日報を書く（続けて）";
+  if($("n_cust")) $("n_cust").focus();
+}
+/* 日報のCSV出力（クラフトバンクの出力と同じ13列・同じ並び） */
+function exportNippouCSV(){
+  var rows=nipRows();
+  if(!rows.length){ alert("出力する日報がありません（絞り込みを外してみてください）"); return; }
+  var HD=["氏名","日付","時間","訪問先","訪問先担当者","現場名","目的","販売内容","見込売上","決定売上","粗利額","報告事項","更新日時"];
+  var q=function(v){ var t=String(v==null?"":v); return /[",\r\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t; };
+  var line=function(a){ return a.map(q).join(","); };
+  var body=rows.map(function(r){
+    var t=[r._start||"",r._end||""].filter(Boolean).join("〜");
+    return line([r.rep||"",r.date||"",t,r.cust||"",r.aite||"",r.site||"",r.purpose||"",r.product||"",
+      nn(r.mikomi)||"",nn(r.kettei)||"",nn(r.arari)||"",r.memo||"",r._upd||""]);
+  });
+  var csv="﻿"+[line(HD)].concat(body).join("\r\n");
+  var blob=new Blob([csv],{type:"text/csv;charset=utf-8"}), url=URL.createObjectURL(blob), a=document.createElement("a");
+  a.href=url; a.download="日報_"+todayStr()+".csv"; document.body.appendChild(a); a.click();
+  setTimeout(function(){ try{URL.revokeObjectURL(url); a.remove();}catch(e){} },1500);
+  toast("⬇ 日報 "+rows.length+"件をCSVで出しました");
+}
+
 function saveNippou(){
   var rep=$("n_rep").value.trim(); var cust=$("n_cust").value.trim(); var memo=$("n_memo").value.trim();
   if(!rep){ alert("氏名を入力してください"); return; }
@@ -1298,13 +1465,14 @@ function saveNippou(){
     kettei:nn($("n_kettei").value),arari:nn($("n_arari").value),memo:memo};
   if(nipEdit>=0){ var r=REP.filter(function(x){return x._i===nipEdit;})[0]; if(r)for(var k in rec)r[k]=rec[k]; }
   else { rec._i=REP.length?Math.max.apply(null,REP.map(function(x){return x._i;}))+1:0; REP.unshift(rec); if(DATA.reports) DATA.reports.unshift(rec); }  // 遅延読込のrebuildREPで消えないようDATA側にも追加
-  var after=function(msg){ closeNippou(); renderNippou(); renderDash(); renderAnken(); renderCalendar(); buildFilters(); try{cacheSave();}catch(e){} toast(msg); };
+  var _wasNew=(nipEdit<0), _pickedAnk=nipAnk;   // 2026-11-24：新規は閉じずに「続けてもう1件」を出す
+  var after=function(msg){ if(_wasNew){ try{ nipDoneBar(msg); }catch(e){ closeNippou(); } } else { closeNippou(); } renderNippou(); renderDash(); renderAnken(); renderCalendar(); buildFilters(); try{cacheSave();}catch(e){} toast(msg); };
   if(USING_SAMPLE){ after("（サンプル表示中：画面のみ）"); return; }
   $("nippouSaveBtn").disabled=true; $("nippouSaveBtn").textContent="保存中…";
   var ok=function(msg){ $("nippouSaveBtn").disabled=false; $("nippouSaveBtn").textContent="日報を保存"; after(msg); };
   var ng=function(e){ $("nippouSaveBtn").disabled=false; $("nippouSaveBtn").textContent="日報を保存"; toast("⚠ 保存エラー："+((e&&e.message)||e)); };
   if(nipEdit>=0){ gasCall("updateNippou",[toSheetRec(rec)]).then(function(){ ok("✓ 日報を更新しました"); }).catch(ng); }
-  else { gasCall("addNippou",[toSheetRec(rec)]).then(function(id){ rec._id=id; renderAnken(); ok("✓ 日報を保存しました（全社共有）"); try{ reflectToAnken(rec); }catch(e){} /* フェーズ2：管理者へLINE通知 */ }).catch(ng); }
+  else { gasCall("addNippou",[toSheetRec(rec)]).then(function(id){ rec._id=id; renderAnken(); ok("✓ 日報を保存しました（全社共有）"); try{ reflectToAnken(rec,_pickedAnk); }catch(e){} /* フェーズ2：管理者へLINE通知 */ }).catch(ng); }
 }
 function deleteNippou(){
   if(nipEdit<0)return; if(!confirm("この日報を削除しますか？"))return;
