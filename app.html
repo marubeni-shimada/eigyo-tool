@@ -383,6 +383,43 @@ select.scell{cursor:pointer}
 .nhint{font-size:11.5px;color:var(--sub);margin-top:5px;line-height:1.6}
 .ndone{display:none;border:1px solid #bcdccf;background:var(--green-l);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;color:var(--green-d)}
 
+/* ===== 要確認（棚卸し）／最後に動いた日 ===== */
+.ykband{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid #f3c6bf;background:#fdeceb;color:#8a2017;border-radius:11px;padding:11px 14px;font-size:13.5px;font-weight:700;margin-bottom:12px}
+.ykband.ok{border-color:#bcdccf;background:var(--green-l);color:var(--green-d)}
+.ykband .sp{flex:1}
+.ykband button{border:1px solid rgba(0,0,0,.12);background:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;color:inherit}
+.ykwrap{border:1px solid var(--line);background:#fff;border-radius:11px;padding:8px 12px 12px;margin:-4px 0 14px;max-height:460px;overflow-y:auto}
+.ykgrp{font-size:12px;font-weight:700;color:var(--sub);margin:12px 0 2px}
+.ykrow{border-top:1px solid var(--line);padding:10px 2px;display:flex;gap:11px;align-items:center;flex-wrap:wrap}
+.ykrow .l{flex:1;min-width:210px}
+.ykrow .t{font-weight:700;font-size:13px}
+.ykrow .s{color:var(--sub);font-size:11.5px;margin-top:2px}
+.ykrow .a{font-weight:800;font-variant-numeric:tabular-nums;width:118px;text-align:right;font-size:13px}
+.ykrow .bs{display:flex;gap:6px}
+.ykrow .bs button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 11px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.ykrow .bs button.yok{color:var(--green);border-color:#bcdccf;background:var(--green-l)}
+.ykrow .bs button.yng{color:var(--red);border-color:#f3c6bf;background:#fdeceb}
+.ykrow .bs button.ykeep{color:var(--sub)}
+.ykwhy{display:inline-block;font-size:10.5px;font-weight:700;border-radius:5px;padding:1px 6px;margin-bottom:3px}
+.ykwhy.A{background:#fdeceb;color:#8a2017}.ykwhy.B{background:#fff6e0;color:#8a5a06}.ykwhy.C{background:#eef2ff;color:#3730a3}
+.lgor{display:flex;align-items:center;gap:10px;margin:18px 0 12px;color:#9aa4ae;font-size:11.5px}
+.lgor:before,.lgor:after{content:"";flex:1;height:1px;background:#e5e7eb}
+.lglink{background:none;border:0;color:#1f6f54;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;padding:0;text-decoration:underline}
+.lgsug{background:#fff8e8;border:1px solid #f0dcae;border-radius:10px;padding:11px 12px;font-size:12.5px;margin-bottom:11px;display:none;text-align:left}
+.lgsug.on{display:block}
+.lgsug .r{display:flex;gap:8px;margin-top:8px}
+.lgsug .r button{flex:1;padding:7px 0;font-size:12.5px;border-radius:9px;border:1px solid #e5e7eb;background:#fff;font-family:inherit;cursor:pointer}
+.lgsug .r button.p{background:#1f6f54;border-color:#1f6f54;color:#fff;font-weight:700}
+.lgtab{display:flex;gap:6px;background:#f1f4f5;border:1px solid #e5e7eb;border-radius:11px;padding:4px;margin:14px 0 15px}
+.lgtab button{flex:1;border:0;background:transparent;font:inherit;font-size:12.5px;font-weight:700;color:#707a82;border-radius:8px;padding:8px 0;cursor:pointer}
+.lgtab button.on{background:#fff;color:#1f6f54;box-shadow:0 1px 3px rgba(0,0,0,.09)}
+.go.line{background:#06C755;border-color:#06C755}
+.go.line:hover{background:#05b44d}
+.lglinked{background:#eafaf0;border:1px solid #bfe9cf;border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:11px;text-align:left}
+.ykl{font-size:10.5px;color:#8a949c;margin-top:5px;display:flex;gap:7px;flex-wrap:wrap}
+.ykl b{font-weight:700;color:#6b757d}
+@media(max-width:700px){.ykrow .a{width:auto}.ykrow .bs{width:100%}.ykrow .bs button{flex:1}}
+
 </style>
 </head>
 <body>
@@ -390,12 +427,41 @@ select.scell{cursor:pointer}
   <div class="box">
     <div class="lg">¥</div>
     <h2>営業管理システム</h2>
-    <p>あなたの名前を選んでください</p>
+    <div class="lgtab" id="lgTab">
+      <button type="button" id="lgT1" class="on" onclick="lgTab('in')">ログイン</button>
+      <button type="button" id="lgT2" onclick="lgTab('new')">はじめての人</button>
+    </div>
     <div id="loginLoading" style="display:none;padding:14px 0 6px"><span class="spin"></span><div style="margin-top:10px;color:#6b7280;font-size:13px">LINEでログイン中…</div></div>
-    <select id="loginSel"><option value="">— 選んでください —</option></select>
-    <input id="loginCode" type="text" inputmode="numeric" autocomplete="off" placeholder="認証コード" style="display:none">
-    <button class="go" id="loginGo" disabled>はじめる</button>
-    <div class="hint">※ 仮ログインです。あとでLINEログインに置き換わります。<br>名前が無い場合は、管理者ページで社員を追加してください。</div>
+    <div id="lgInBox">
+      <button class="go line" id="lgLine" style="display:none">LINEでログイン</button>
+      <div class="hint" id="lgLineHint" style="display:none;text-align:center">押すとLINEが開きます。<b>「許可」を押すだけ</b>で入れます。名前は選ばなくて大丈夫です。</div>
+      <button type="button" class="lglink" id="lgPick" style="display:none;margin-top:12px">LINEが使えないときは、名前を選んで入る</button>
+      <p>あなたの名前を選んでください</p>
+      <select id="loginSel"><option value="">— 選んでください —</option></select>
+      <input id="loginCode" type="text" inputmode="numeric" autocomplete="off" placeholder="認証コード" style="display:none">
+      <button class="go" id="loginGo" disabled>はじめる</button>
+      <div class="hint" id="lgInHint">※ 仮ログインです。あとでLINEログインに置き換わります。<br>名前が無い人は、上の<b>「はじめての人」</b>から自分で登録できます。</div>
+    </div>
+    <div id="lgNewWrap" style="display:none;text-align:left">
+      <p style="text-align:center" id="lgNewP">自分の情報を登録してください</p>
+      <button class="go line" id="lgNewLine" style="display:none">LINEで登録をはじめる</button>
+      <div class="hint" id="lgNewLineHint" style="display:none;text-align:center">先にLINEとつなぎます。そのあと<b>名前を1回書くだけ</b>で登録できます。次からは自動で入れます。</div>
+      <div class="lglinked" id="lgLinked" style="display:none">LINE：<b id="lgLinkedName"></b> とつながりました。あとは名前を書くだけです。</div>
+      <div class="lgsug" id="lgSug"></div>
+      <input id="lgNewName" type="text" autocomplete="off" placeholder="あなたの名前（例：渡邊 賢矢）">
+      <input id="lgNewRole" type="text" autocomplete="off" list="lgRoleList" placeholder="所属（押すと候補・自由に書けます）">
+      <datalist id="lgRoleList"></datalist>
+      <button class="go" id="lgNewGo">登録してはじめる</button>
+      <div class="hint" id="lgNewHint" style="margin-top:11px">名簿に登録され、そのまま使えます。会議室の参加者にも名前が出ます。<br><b>日報には出てきません。</b></div>
+    </div>
+  </div>
+</div>
+<div class="login" id="noPage" style="display:none">
+  <div class="box">
+    <h2 id="npTtl">会議室予約だけ使えます</h2>
+    <p id="npSub">このアカウントで開けるのは会議室予約だけです。</p>
+    <button class="go" id="npGo" onclick="location.href=KAIGI_URL">会議室予約をひらく</button>
+    <div class="hint">ページを増やしたいときは、管理者に伝えてください。</div>
   </div>
 </div>
 <div class="scrim2" id="railScrim"></div>
@@ -409,6 +475,7 @@ select.scell{cursor:pointer}
     <div class="ri" data-v="customer"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 20a5 5 0 0 0-3-4.6"/></svg><span>顧客</span></div>
     <div class="ri" data-v="estimate"><svg viewBox="0 0 24 24"><path d="M6 3h9l5 5v13H6z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg><span>見積請求</span></div>
     <div class="ri" data-v="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg><span>カレンダー</span></div>
+    <div class="ri" id="railKaigi" title="会議室予約（別の画面で開きます）"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 20h10M12 18v2M8 9h8M8 13h5"/></svg><span>会議室</span></div>
     <div class="ri" data-v="report"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 16v-4M12 16V9M16 16v-6"/></svg><span>報告書</span><i class="soon"></i></div>
     <div class="ri" data-v="bi"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg><span>分析</span></div>
     <div class="sp"></div>
@@ -453,6 +520,7 @@ select.scell{cursor:pointer}
           </div>
         </div>
         <div class="rectabs" id="ankTabs"><a class="on" data-f="" onclick="ankTab(this)">すべて</a><a data-f="mine" onclick="ankTab(this)">自分の担当</a><a data-f="open" onclick="ankTab(this)">進行中</a><a data-f="lost" onclick="ankTab(this)">失注</a></div>
+        <div id="ankYK"></div>
         <div class="kanban" id="kanban"></div>
         <div id="ankList" style="display:none"><div class="card" style="padding:2px"><table><thead><tr><th>現場名</th><th>種別</th><th>ステータス</th><th>営業</th><th>役員</th><th>発注者</th><th>工種</th><th style="text-align:right">見積金額</th></tr></thead><tbody id="ankListBody"></tbody></table></div></div>
         <div id="ankSheet" style="display:none"></div>
@@ -532,6 +600,19 @@ select.scell{cursor:pointer}
   </div>
 </div>
 
+<!-- 開けるページ（権限） -->
+<div class="scrim" id="pgScrim">
+  <div class="modal" style="max-width:460px">
+    <div class="mh"><h3 id="pgTitle">開けるページ</h3><span class="x" onclick="pgClose()">×</span></div>
+    <div class="mb">
+      <p class="amut" style="margin-top:0">チェックを入れたページだけが、その人の画面に出ます。<b>外したページは、そもそも開けません</b>（案件を外せば、案件を変えられません）。</p>
+      <div class="arow" style="margin-bottom:10px"><button class="btn sm" onclick="pgPreset('all')">ぜんぶ入れる</button><button class="btn sm" onclick="pgPreset('eigyo')">営業のひと</button><button class="btn sm" onclick="pgPreset('kaigi')">会議室だけ</button></div>
+      <div id="pgList"></div>
+    </div>
+    <div class="mf"><button class="btn" onclick="pgClose()">やめる</button><button class="btn pri" onclick="pgSave()">これにする</button></div>
+  </div>
+</div>
+
 <!-- 日報モーダル -->
 <div class="scrim" id="nippouScrim">
   <div class="modal">
@@ -576,6 +657,8 @@ select.scell{cursor:pointer}
 <script>
 /* ===== 既存GASバックエンド（Code.gs）に接続。/exec にPOST {fn,args} ===== */
 var GAS_URL = "https://script.google.com/macros/s/AKfycbyw2jiKYjytfEjtWhtTB_PbjT8I8SZ7KrtaJ4XJL4xK4S-eO9EYzthrwltsf6PuUMzxvg/exec";
+/* ===== 会議室予約（別画面）。同じ場所に kaigi.html を置くので相対パスでよい ===== */
+var KAIGI_URL = "kaigi.html";
 /* ===== LINE（下準備）＝LIFF登録後にLIFF IDを入れる。空なら従来の仮ログインのまま ===== */
 var LIFF_ID = "2009149815-hXigktE9";
 var LINE_USERID = "", LINE_NAME = "", LINE_LINK_MODE = false, LIFF_PENDING = false;
@@ -690,12 +773,19 @@ function gasRead(fn, tries){
     throw e;
   });
 }
+/* 社員シート（クラウド）をログインの名簿として採用。getMembers と getCore のどちらが先に返っても効くように関数化 */
+function adoptMembers(){
+  if(!(DATA.members && DATA.members.length)) return false;
+  MEMBERS = DATA.members.map(function(m){ return {name:m["氏名"]||m.name||"", role:m["役割"]||m.role||"", line:m["LINE_ID"]||m.line||"", noti:!!(m["日報通知"]!=null?m["日報通知"]:(m["通知を受取"]||m.noti)), kaigi:parseNeed(m["会議室通知"]!=null?m["会議室通知"]:m.kaigi), need:parseNeed(m["日報必須"]!=null?m["日報必須"]:m.need), pages:parsePages(m["開けるページ"])}; }).filter(function(m){return m.name;});
+  return true;
+}
 function boot(){
   if(cacheLoad()){ try{ afterLoad("キャッシュ表示・最新に更新中…"); }catch(e){} }  // 前回分を即表示→裏で最新に更新
   var membersOK=false, coreOK=false;
   // ① 社員だけ先に軽く取得→ログインを速く・確実に
   gasRead("getMembers").then(function(ms){
     if(ms){ DATA.members=ms; membersOK=true;
+      try{ if(!MEMBERS.length && adoptMembers()){ saveAdmin(); renderAdmin(); } }catch(e){}
       try{ renderLogin(); applyLoginGate(); applyAdminGate(); if(LIFF_ID && !ME){ tryLiffLogin(); } }catch(e){}
     }
   }).catch(function(e){ console.warn("getMembers", e); });
@@ -724,7 +814,7 @@ function boot(){
 }
 function useSample(why){
   USING_SAMPLE=true; _ankenLoaded=true; _reportsLoaded=true;
-  DATA={customers:SAMPLE.customers.slice(),members:(function(){var s={},l=[];SAMPLE.reports.concat(SAMPLE.anken).forEach(function(x){var n=String(x.rep||"").trim();if(n&&!s[n]){s[n]=1;l.push({"氏名":n,"役割":/川井/.test(n)?"部長":"営業","LINE_ID":"","通知を受取":""});}});return l;})(),anken:SAMPLE.anken.slice(),reports:SAMPLE.reports.slice()};
+  DATA={customers:SAMPLE.customers.slice(),members:(function(){var s={},l=[];SAMPLE.reports.concat(SAMPLE.anken).forEach(function(x){var n=String(x.rep||"").trim();if(n&&!s[n]){s[n]=1;l.push({"氏名":n,"役割":/川井/.test(n)?"部長":"営業","LINE_ID":"","日報通知":"","会議室通知":true});}});return l;})(),anken:SAMPLE.anken.slice(),reports:SAMPLE.reports.slice()};
   afterLoad("サンプル表示（"+why+"）");
 }
 
@@ -929,7 +1019,7 @@ function adaptAnken(a){
     koujiRep:a["工事担当者"]||"", officer:a["担当役員"]||"", client:a["発注者"]||"", site:a["現場名"]||"",
     kubun:a["受注区分"]||"", koushu:a["工種"]||"", amount:Number(String(a["見積金額"]||0).replace(/[,\s]/g,""))||0,
     from:normDate(a["自"]), to:normDate(a["至"]), gyousha:a["業者"]||"", memo:String(a["打合せ事項"]||""),
-    creator:a["作成者"]||"", updated:String(a["更新日時"]||"")
+    creator:a["作成者"]||"", updated:String(a["更新日時"]||""), jdate:normDate(a["受注日"])
   };
 }
 
@@ -942,7 +1032,7 @@ function afterLoad(connMsg){
     loadAdmin();
     // 新GASの社員シートに登録があれば、それをログインの名簿に採用（ローカルより優先）
     if(DATA.members && DATA.members.length){
-      MEMBERS = DATA.members.map(function(m){ return {name:m["氏名"]||m.name||"", role:m["役割"]||m.role||"営業", line:m["LINE_ID"]||m.line||"", noti:!!(m["通知を受取"]||m.noti), need:parseNeed(m["日報必須"]!=null?m["日報必須"]:m.need)}; }).filter(function(m){return m.name;});
+      adoptMembers();
       saveAdmin();
     }
     if(LIFF_ID && !ME){ LIFF_PENDING=true; }
@@ -1164,6 +1254,7 @@ function bindDnD(){
 
 /* ===== 案件モーダル ===== */
 function openDeal(i){
+  if(typeof canPage==="function" && !canPage("kanban")){ try{toast("案件は開けません");}catch(e){} return; }
   editIdx=(typeof i==="number")?i:-1;
   var a=editIdx>=0?ANK.filter(function(x){return x._i===editIdx;})[0]:{type:"工事",status:"営業中"};
   $("dealTitle").textContent=editIdx>=0?"案件を編集":"案件を追加";
@@ -1230,7 +1321,7 @@ function toAnkenSheet(a){
   return { id:a.id||"", "種別":a.type||"", "ステータス":a.status||"", "営業担当者":a.rep||"",
     "工事担当者":a.koujiRep||"", "担当役員":a.officer||"", "発注者":a.client||"", "現場名":a.site||"",
     "受注区分":a.kubun||"", "工種":a.koushu||"", "見積金額":nn(a.amount), "自":a.from||"", "至":a.to||"",
-    "業者":a.gyousha||"", "打合せ事項":a.memo||"", "作成者":a.creator||(typeof ME!=="undefined"?ME:"") };
+    "業者":a.gyousha||"", "打合せ事項":a.memo||"", "作成者":a.creator||(typeof ME!=="undefined"?ME:""), "受注日":a.jdate||"" };
 }
 /* 案件を1件ずつ保存（新GAS：addAnken / updateAnken） */
 function pushAnken(a, isNew, msg){
@@ -2075,6 +2166,7 @@ function drawJChart(months,byYm,curYM,tYen){
 }
 $("v-estimate").innerHTML=estimateHtml();
 document.querySelectorAll(".rail .ri").forEach(function(n){n.onclick=function(){
+  if(!n.dataset.v) return;                      // 「新規作成」「会議室」など、画面を切り替えない項目
   if(n.dataset.v==="admin" && !isAdmin()){ try{toast("管理者のみ利用できます");}catch(e){} return; }
   document.querySelectorAll(".rail .ri").forEach(function(x){x.classList.remove("on");});
   n.classList.add("on");
@@ -2223,6 +2315,76 @@ function exportAnken(){
   xDownload(wb,"案件一覧_"+today+".xlsx");
 }
 
+/* ===== 開けるページ（権限） =====
+   ・社員シートの「開けるページ」列（日本語名を「、」でつないだ文字列）で持つ
+   ・空っぽ＝ぜんぶ開ける（いままでの人はそのまま）
+   ・画面の出し分けは「間違って触らないための仕切り」です（鍵ではありません） */
+var PAGEDEF=[{v:"dash",n:"ダッシュ"},{v:"kanban",n:"案件"},{v:"nippou",n:"日報"},{v:"customer",n:"顧客"},
+             {v:"estimate",n:"見積請求"},{v:"calendar",n:"カレンダー"},{v:"kaigi",n:"会議室"},
+             {v:"report",n:"報告書"},{v:"bi",n:"分析"},{v:"admin",n:"管理者"},{v:"settings",n:"設定"}];
+function pgName(v){ for(var i=0;i<PAGEDEF.length;i++){ if(PAGEDEF[i].v===v) return PAGEDEF[i].n; } return ""; }
+function parsePages(x){ var t=String(x==null?"":x).trim(); if(!t) return null;   // null＝ぜんぶ
+  return t.split(/[、,]/).map(function(z){return z.trim();}).filter(Boolean); }
+function pagesText(p){ if(!p) return "ぜんぶ"; if(!p.length) return "（なし）";
+  if(p.length>=PAGEDEF.length) return "ぜんぶ";
+  return p.length<=2 ? p.join("・") : (p.slice(0,2).join("・")+" ほか"+(p.length-2)); }
+function myPages(){ for(var i=0;i<MEMBERS.length;i++){ if(String(MEMBERS[i].name||"").trim()===ME) return MEMBERS[i].pages||null; } return null; }
+function canPage(v){ var p=myPages(); if(!p) return true; return p.indexOf(pgName(v))>=0; }
+function applyPages(){
+  try{ applyAdminGate(); }catch(e){}
+  PAGEDEF.forEach(function(d){
+    var ok=canPage(d.v);
+    if(d.v==="admin"){ try{ ok = ok && isAdmin(); }catch(e){} }
+    if(d.v==="kaigi"){ var k=document.getElementById("railKaigi"); if(k) k.style.display=ok?"":"none"; return; }
+    var ri=document.querySelector('.rail .ri[data-v="'+d.v+'"]'); if(ri) ri.style.display=ok?"":"none";
+    var ba=document.querySelector('#btmnav a[data-v="'+d.v+'"]'); if(ba) ba.style.display=ok?"":"none";
+  });
+  var rn=document.getElementById("railNew"); if(rn) rn.style.display=canPage("nippou")?"":"none";   // 日報が無い人は「新規作成」も出さない
+  var ka=canPage("kanban");   // 案件が無い人には「案件を追加」も出さない
+  document.querySelectorAll('button[onclick="openDeal()"]').forEach(function(b){ b.style.display=ka?"":"none"; });
+  /* 営業の画面を1つも開けない人（会議室だけの人など）には、案内だけ出す */
+  var anyv=false; PAGEDEF.forEach(function(d){ if(d.v!=="kaigi" && canPage(d.v)) anyv=true; });
+  var np=document.getElementById("noPage");
+  if(np){
+    np.style.display=(ME && !anyv)?"flex":"none";
+    var k=canPage("kaigi");
+    var t=document.getElementById("npTtl"), u=document.getElementById("npSub"), g=document.getElementById("npGo");
+    if(t) t.textContent=k?"会議室予約だけ使えます":"開けるページがありません";
+    if(u) u.textContent=k?"このアカウントで開けるのは会議室予約だけです。":"このアカウントには、まだページが割り当てられていません。";
+    if(g) g.style.display=k?"":"none";
+  }
+  var cur=document.querySelector(".view.on");
+  if(cur){ var v=cur.id.replace(/^v-/,"");
+    if(!canPage(v)){ var first=null;
+      PAGEDEF.forEach(function(d){ if(first||d.v==="kaigi"||!canPage(d.v)) return; var ri=document.querySelector('.rail .ri[data-v="'+d.v+'"]'); if(ri && ri.style.display!=="none") first=ri; });
+      if(first) first.click();
+    }
+  }
+}
+/* 管理者の「開けるページ」設定 */
+var PG_I=-1;
+function pgOpen(i){
+  PG_I=i; var m=MEMBERS[i]||{}, cur=m.pages;
+  document.getElementById("pgTitle").textContent=(m.name||"この人")+" が開けるページ";
+  document.getElementById("pgList").innerHTML=PAGEDEF.map(function(d){
+    var on = cur ? (cur.indexOf(d.n)>=0) : true;
+    return '<label class="arow" style="margin:0 0 2px;gap:9px"><input type="checkbox" class="pgck" value="'+aesc(d.n)+'"'+(on?" checked":"")+'> <span style="font-size:13.5px">'+aesc(d.n)+'</span></label>';
+  }).join("");
+  document.getElementById("pgScrim").classList.add("on");
+}
+function pgClose(){ document.getElementById("pgScrim").classList.remove("on"); }
+function pgPreset(k){
+  var want = k==="all" ? PAGEDEF.map(function(d){return d.n;})
+           : k==="kaigi" ? ["会議室"]
+           : ["ダッシュ","案件","日報","顧客","カレンダー","会議室","報告書"];
+  document.querySelectorAll("#pgList .pgck").forEach(function(c){ c.checked = want.indexOf(c.value)>=0; });
+}
+function pgSave(){
+  var on=[]; document.querySelectorAll("#pgList .pgck").forEach(function(c){ if(c.checked) on.push(c.value); });
+  if(MEMBERS[PG_I]) MEMBERS[PG_I].pages = (on.length>=PAGEDEF.length) ? null : on;   // ぜんぶ＝空っぽで保存
+  saveAdmin(); renderAdmin(); pgClose(); try{ applyPages(); }catch(e){}
+}
+
 /* ===== 管理者：社員マスタ／ログイン（仮）／通知先 ===== */
 var LS_MEM="eigyo_members", LS_ME="eigyo_me", LS_NOTI="eigyo_noti", LS_LINEUID="eigyo_lineuid";
 var MEMBERS=[], ME="", NOTI={on:true};
@@ -2230,6 +2392,8 @@ var VIEW_AS="";  // 管理者が別の社員の画面を見るときにその氏
 function curPerson(){ return (typeof isAdmin==="function" && isAdmin() && VIEW_AS) ? VIEW_AS : ME; }
 function aesc(x){ return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function loadAdmin(){
+  /* 点検用：URLに ?login=1 を付けると、ログイン済みでもログイン画面から見られる */
+  if(location.search.indexOf("login=1")>=0){ try{ localStorage.removeItem(LS_ME); }catch(e){} try{ delCk("eigyo_me"); }catch(e){} }
   try{ MEMBERS=JSON.parse(localStorage.getItem(LS_MEM)||"null")||[]; }catch(e){ MEMBERS=[]; }
   try{ ME=localStorage.getItem(LS_ME)||""; }catch(e){ ME=""; }
   if(!ME){ ME=getCk("eigyo_me")||""; }                 // localStorageが消えててもCookieから復元
@@ -2250,6 +2414,7 @@ function seedMembers(){
   });
 }
 function notiTargets(){ return MEMBERS.filter(function(m){return m.noti;}); }
+function kaigiTargets(){ return MEMBERS.filter(function(m){return m.kaigi!==false;}); }
 function renderMe(){
   var u=document.querySelector(".usr .nm"); if(!u) return;
   var sm=u.querySelector("small"), txt=sm?sm.outerHTML:"";
@@ -2261,10 +2426,12 @@ function renderAdmin(){
   var rows=MEMBERS.map(function(m,i){
     return '<tr>'
       +'<td><input class="ain" data-mi="'+i+'" data-mk="name" value="'+aesc(m.name)+'"></td>'
-      +'<td><select class="ain" data-mi="'+i+'" data-mk="role">'+["営業","部長","管理者"].map(function(r){return '<option'+(r===m.role?' selected':'')+'>'+r+'</option>';}).join("")+'</select></td>'
+      +'<td><input class="ain" data-mi="'+i+'" data-mk="role" value="'+aesc(m.role||"")+'" placeholder="例：営業／総務／工事" list="roleList"></td>'
       +'<td><input class="ain" data-mi="'+i+'" data-mk="line" value="'+aesc(m.line||"")+'" placeholder="LINE連携後に自動で入ります"></td>'
       +'<td class="ctr"><input type="checkbox" data-mi="'+i+'" data-mk="need"'+((m.need!==false)?" checked":"")+'></td>'
       +'<td class="ctr"><input type="checkbox" data-mi="'+i+'" data-mk="noti"'+(m.noti?" checked":"")+'></td>'
+      +'<td class="ctr"><input type="checkbox" data-mi="'+i+'" data-mk="kaigi"'+((m.kaigi!==false)?" checked":"")+'></td>'
+      +'<td><button class="btn sm" data-mpg="'+i+'" title="'+aesc(m.pages?m.pages.join("・"):"ぜんぶ")+'" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+aesc(pagesText(m.pages))+'</button></td>'
       +'<td class="ctr"><button class="btn sm" data-mdel="'+i+'">削除</button></td></tr>';
   }).join("");
   var opts='<option value="">— 選んでください —</option>'+MEMBERS.map(function(m){return '<option'+(m.name===ME?' selected':'')+'>'+aesc(m.name)+'</option>';}).join("");
@@ -2276,13 +2443,17 @@ function renderAdmin(){
       +'<button class="btn pri" id="meGo">このユーザーでログイン</button>'
       +(ME?'<span class="aok">ログイン中：'+aesc(ME)+'</span>':'<span class="amut" style="margin:0">未ログイン</span>')+'</div></div>'
     +'<div class="acard"><h3>社員マスタ</h3>'
-      +'<p class="amut">日報を書く人・通知を受け取る人を登録します。初期値は<b>既存の日報・案件の担当者名から自動で収集</b>しました（'+MEMBERS.length+'人）。過不足はここで直してください。<br><b>「日報必須」</b>にチェックした人だけ、未提出カレンダー／未提出アラートの対象になります（チェックを外すと対象外）。</p>'
-      +'<table class="atbl"><thead><tr><th>氏名</th><th style="width:110px">役割</th><th style="width:230px">LINE ID</th><th class="ctr" style="width:90px">日報必須</th><th class="ctr" style="width:130px">日報の通知を受取</th><th style="width:70px"></th></tr></thead><tbody>'+rows+'</tbody></table>'
-      +'<div class="arow"><button class="btn" id="mAdd">＋ 社員を追加</button><button class="btn pri" id="mSave">保存</button><span class="amut" id="mMsg" style="margin:0"></span></div></div>'
-    +'<div class="acard"><h3>日報の通知</h3>'
-      +'<label class="arow" style="margin:0"><input type="checkbox" id="notiOn"'+(NOTI.on?" checked":"")+'> <span style="font-size:13.5px">日報が提出されたら通知する</span></label>'
-      +'<p class="amut" style="margin-top:10px">通知先＝上の表で「<b>日報の通知を受取</b>」にチェックした人（例：部長の川井さん）。<b>LINE連携前は画面のお知らせに出ます。連携後はLINEに届きます。</b></p>'
-      +'<div style="font-size:13px">現在の通知先：<b>'+(notiTargets().map(function(m){return aesc(m.name);}).join("、")||"（未設定）")+'</b></div></div>';
+      +'<p class="amut">日報を書く人・通知を受け取る人を登録します。初期値は<b>既存の日報・案件の担当者名から自動で収集</b>しました（'+MEMBERS.length+'人）。過不足はここで直してください。<br><b>「日報必須」</b>にチェックした人だけ、未提出カレンダー／未提出アラートの対象になります（チェックを外すと対象外）。<br>通知は<b>2つに分かれています</b>。<b>「日報の通知」</b>＝夕方にその日の提出・未提出をまとめて受け取る人（管理者向け）。<b>「会議室の通知」</b>＝自分が参加者に入った会議の予約が届く（ふだんはONのままで大丈夫）。<br><b>会議室予約だけ使う人（総務・工事など）は、下の「＋ 会議室だけの人を追加」で足してください。</b>日報必須が外れた状態で入るので、<b>未提出カレンダーにも夕方のまとめにも出てきません</b>。<br><b>「開けるページ」</b>＝その人の画面に出すページを選びます。<b>外したページは開けません</b>（案件を外せば案件を変えられません）。何も触らなければ<b>ぜんぶ</b>のままです。</p>'
+      +'<table class="atbl"><thead><tr><th style="width:150px">氏名</th><th style="width:110px">役割</th><th style="width:230px">LINE ID</th><th class="ctr" style="width:90px">日報必須</th><th class="ctr" style="width:108px">日報の通知</th><th class="ctr" style="width:108px">会議室の通知</th><th style="width:150px">開けるページ</th><th style="width:70px"></th></tr></thead><tbody>'+rows+'</tbody></table>'
+      +'<datalist id="roleList"><option>営業</option><option>部長</option><option>管理者</option><option>総務</option><option>工事</option><option>土木</option></datalist>'
+      +'<div class="arow"><button class="btn" id="mAdd">＋ 社員を追加</button><button class="btn" id="mAddK">＋ 会議室だけの人を追加</button><button class="btn pri" id="mSave">保存</button><span class="amut" id="mMsg" style="margin:0"></span></div></div>'
+    +'<div class="acard"><h3>通知</h3>'
+      +'<label class="arow" style="margin:0"><input type="checkbox" id="notiOn"'+(NOTI.on?" checked":"")+'> <span style="font-size:13.5px">日報の通知を使う</span></label>'
+      +'<p class="amut" style="margin-top:10px"><b>日報は1件ごとに送りません。</b>夕方17時に、その日の「提出◯人／未提出◯人」を<b>まとめて1通</b>送ります（日報は月150件ほどあり、1件ごとに送るとLINEの無料枠200通/月を使い切ってしまうため）。<br>'
+      +'<b>会議室は予約されたらすぐ</b>、その会議の参加者に届きます（予約した本人には届きません）。</p>'
+      +'<div style="font-size:13px">日報のまとめを受け取る人：<b>'+(notiTargets().map(function(m){return aesc(m.name);}).join("、")||"（未設定）")+'</b>'
+      +'<br>会議室の通知を受け取る人：<b>'+(kaigiTargets().length)+'人</b></div>'
+      +'<p class="amut" style="margin-top:9px">夕方のまとめは、GASで <code>setupDigest</code> を1回実行すると毎日動きます。</p></div>';
     host.innerHTML += '<div class="acard"><h3>日報データの取込（CSV）</h3>'
       +'<p class="amut">クラフトバンク等から出した<b>日報CSV</b>を取り込み、クラウド（スプレッドシート）に保存します。文字コードはShift-JIS/UTF-8どちらでも自動判定。'
       +'<b>追加</b>＝今のデータに足す／<b>入れ替え</b>＝全部を今回のCSVで置き換え。</p>'
@@ -2310,7 +2481,7 @@ function renderAdmin(){
       +'<button class="btn pri" id="tkCsvGo" disabled>取り込む</button></div>'
       +'<div class="amut" id="tkCsvMsg" style="margin-top:8px"></div></div>'
       +'<div class="acard"><h3>LINE連携（下準備）</h3>'
-      +'<p class="amut">Messaging APIのトークンを登録し、社員に<b>LINE ID</b>が入ると、<b>日報提出時に「通知を受取」の人へLINEで自動通知</b>されます。手順は <code>pages/手順_LINE連携_2026-10-27.md</code> を参照。</p>'
+      +'<p class="amut">Messaging APIのトークンを登録し、社員に<b>LINE ID</b>が入ると、<b>夕方のまとめが「日報の通知」の人へ、会議室の予約が参加者へ</b>自動で届きます。手順は <code>pages/手順_LINE連携_2026-10-27.md</code> を参照。</p>'
       +'<div class="arow"><span class="amut" id="lineStat" style="margin:0">連携状態：確認中…</span>'
       +'<button class="btn" id="lineTestBtn">テスト通知を送る</button></div></div>';
     (function(){
@@ -2389,7 +2560,13 @@ function renderAdmin(){
     })();
     (function(){
       var st=$("lineStat");
-      if(st){ gasCall("lineStatus").then(function(r){ st.textContent="連携状態：トークン"+(r&&r.tokenSet?"あり":"なし")+" ／ 通知先 "+((r&&r.targets)||0)+"名"; })
+      if(st){ gasCall("lineStatus").then(function(r){
+                 r=r||{};
+                 var used=nn(r.used), lim=nn(r.limit)||200, pct=Math.round(used/lim*100);
+                 var col=(used>=lim*0.9)?"var(--red)":(used>=lim*0.7?"var(--amber)":"var(--green-d)");
+                 st.innerHTML="連携状態：トークン"+(r.tokenSet?"あり":"なし")+" ／ 日報のまとめ "+(r.targets||0)+"名 ／ 会議室 "+(r.kaigi||0)+"名"
+                   +'<br><b style="color:'+col+'">今月のLINE通知：'+used.toLocaleString()+" 通／"+lim+" 通（無料枠）"+(used?"　"+pct+"%":"")+'</b>'
+                   +'<span class="amut" style="display:block;margin:2px 0 0">会議室の予約は参加者の人数ぶん使います。90%を超えたら、会議室の通知を切る人を増やしてください。</span>'; })
                        .catch(function(){ st.textContent="連携状態：未設定（GAS未更新 または トークン未登録）"; }); }
       var tb=$("lineTestBtn");
       if(tb) tb.onclick=function(){ tb.disabled=true; tb.textContent="送信中…"; gasCall("lineTest").then(function(res){ alert("テスト結果："+res+"\n（sent:200＝送信成功 / no-token＝トークン未登録 / no-targets＝通知先未設定）"); tb.disabled=false; tb.textContent="テスト通知を送る"; }).catch(function(e){ alert("エラー："+((e&&e.message)||e)); tb.disabled=false; tb.textContent="テスト通知を送る"; }); };
@@ -2398,18 +2575,20 @@ function renderAdmin(){
   host.querySelectorAll("[data-mi]").forEach(function(el){
     el.onchange=function(){ var i=+el.dataset.mi,k=el.dataset.mk;
       MEMBERS[i][k]= (el.type==="checkbox") ? el.checked : el.value;
-      if(k==="noti"||k==="name") renderAdmin(); };
+      if(k==="noti"||k==="kaigi"||k==="name") renderAdmin(); };
   });
+  host.querySelectorAll("[data-mpg]").forEach(function(b){ b.onclick=function(){ pgOpen(+b.dataset.mpg); }; });
   host.querySelectorAll("[data-mdel]").forEach(function(b){
     b.onclick=function(){ var i=+b.dataset.mdel; if(!confirm(MEMBERS[i].name+" を削除しますか？")) return; MEMBERS.splice(i,1); saveAdmin(); renderAdmin(); };
   });
-  var ad=$("mAdd"); if(ad) ad.onclick=function(){ MEMBERS.push({name:"",role:"営業",line:"",noti:false,need:true}); saveAdmin(); renderAdmin(); };
+  var ad=$("mAdd"); if(ad) ad.onclick=function(){ MEMBERS.push({name:"",role:"営業",line:"",noti:false,kaigi:true,need:true}); saveAdmin(); renderAdmin(); };
+  var ak=$("mAddK"); if(ak) ak.onclick=function(){ MEMBERS.push({name:"",role:"",line:"",noti:false,kaigi:true,need:false,pages:["会議室"]}); saveAdmin(); renderAdmin(); };   /* 会議室だけ＝日報必須オフ＋会議室しか開けない */
   var sv=$("mSave"); if(sv) sv.onclick=function(){
     MEMBERS=MEMBERS.filter(function(m){return String(m.name||"").trim();}); saveAdmin();
     var mm=$("mMsg"); if(mm) mm.textContent="保存中…";
     if(typeof USING_SAMPLE!=="undefined" && USING_SAMPLE){ renderAdmin(); if($("mMsg")){$("mMsg").textContent="（サンプル表示中：保存されません）";} return; }
-    // 役割・通知を受取 をスプレッドシートの社員シートへ反映（LINE_ID・認証コードは消さない）
-    var list=MEMBERS.map(function(m){ return {"氏名":m.name, "役割":m.role||"営業", "通知を受取": !!m.noti, "日報必須": (m.need!==false)}; });
+    // 役割・日報通知・会議室通知・日報必須 をスプレッドシートの社員シートへ反映（LINE_ID・認証コードは消さない）
+    var list=MEMBERS.map(function(m){ return {"氏名":m.name, "役割":m.role||"", "日報通知": !!m.noti, "会議室通知": (m.kaigi!==false), "日報必須": (m.need!==false), "開けるページ": (m.pages? m.pages.join("、") : "")}; });
     gasCall("saveMemberFields",[list]).then(function(){ renderAdmin(); if($("mMsg")){ $("mMsg").textContent="保存しました（クラウド）"; setTimeout(function(){ if($("mMsg"))$("mMsg").textContent=""; },2500);} })
       .catch(function(e){ if($("mMsg")) $("mMsg").textContent="保存エラー："+((e&&e.message)||e); });
   };
@@ -2421,7 +2600,7 @@ function renderLogin(){
   var sel=document.getElementById("loginSel"); if(!sel) return;
   // ログイン候補＝スプレッドシートの「社員」シートのみ（日報・案件・古いlocalStorageは一切使わない）
   if(typeof DATA!=="undefined" && DATA.members && DATA.members.length){
-    MEMBERS = DATA.members.map(function(m){ return {name:String(m["氏名"]||m.name||"").trim(), role:m["役割"]||m.role||"営業", line:m["LINE_ID"]||m.line||"", noti:!!(m["通知を受取"]||m.noti), need:parseNeed(m["日報必須"]!=null?m["日報必須"]:m.need), needCode:!!m["_needCode"], linked:!!m["_linked"]}; }).filter(function(m){return m.name;});
+    MEMBERS = DATA.members.map(function(m){ return {name:String(m["氏名"]||m.name||"").trim(), role:m["役割"]||m.role||"", line:m["LINE_ID"]||m.line||"", noti:!!(m["日報通知"]!=null?m["日報通知"]:(m["通知を受取"]||m.noti)), kaigi:parseNeed(m["会議室通知"]!=null?m["会議室通知"]:m.kaigi), need:parseNeed(m["日報必須"]!=null?m["日報必須"]:m.need), pages:parsePages(m["開けるページ"]), needCode:!!m["_needCode"], linked:!!m["_linked"]}; }).filter(function(m){return m.name;});
   } else {
     MEMBERS = [];
   }
@@ -2430,13 +2609,14 @@ function renderLogin(){
     ? '<option value="">— 選んでください —</option>'+MEMBERS.map(function(m){return '<option'+(m.name===ME?' selected':'')+'>'+aesc(m.name)+'</option>';}).join("")
     : '<option value="">（社員シートに社員が未登録です）</option>';
   var go=document.getElementById("loginGo");
-  var p=document.querySelector("#loginView p"), hint=document.querySelector("#loginView .hint");
+  var p=document.querySelector("#lgInBox p"), hint=document.getElementById("lgInHint");
   // 読み込み中（LINE自動ログイン進行中・未紐付け判定前）は、フォームでなくスピナーを出す＝CraftBank風に画面を挟まない
   var loadingEl=document.getElementById("loginLoading");
   if(LIFF_ID && LIFF_PENDING && !LINE_LINK_MODE && !ME){
     if(loadingEl) loadingEl.style.display="block";
     var ce0=document.getElementById("loginCode"); if(ce0) ce0.style.display="none";
     [document.getElementById("loginSel"), go, p, hint].forEach(function(el){ if(el) el.style.display="none"; });
+    try{ bindNewUser(); }catch(_){}   /* タブと新規登録もLINE判定中は隠す */
     return;
   }
   if(loadingEl) loadingEl.style.display="none";
@@ -2451,7 +2631,7 @@ function renderLogin(){
     go.textContent="はじめる";
   } else {
     if(p) p.textContent="あなたの名前を選んでください";
-    if(hint) hint.innerHTML="※ 仮ログインです。あとでLINEログインに置き換わります。<br>名前が無い場合は、管理者ページで社員を追加してください。";
+    if(hint) hint.innerHTML="※ 仮ログインです。あとでLINEログインに置き換わります。<br>名前が無い人は、下の<b>新規登録</b>から自分で登録できます。";
     go.textContent="はじめる";
   }
   function selMember(){ for(var i=0;i<MEMBERS.length;i++){ if(MEMBERS[i].name===sel.value) return MEMBERS[i]; } return null; }
@@ -2469,7 +2649,7 @@ function renderLogin(){
         if(!res || res.ok===false){ alert((res&&res.error)||"紐付けに失敗しました"); return; }
         ME=name; DATA.members=DATA.members||[];
         var f=false; DATA.members.forEach(function(m){ if(String(m["氏名"]||"").trim()===name){ m["LINE_ID"]=LINE_USERID; f=true; } });
-        if(!f) DATA.members.push({"氏名":name,"役割":"営業","LINE_ID":LINE_USERID,"通知を受取":""});
+        if(!f) DATA.members.push({"氏名":name,"役割":"営業","LINE_ID":LINE_USERID,"日報通知":"","会議室通知":true});
         LINE_LINK_MODE=false; saveAdmin(); renderMe(); applyLoginGate(); afterLoginUi();
       }).catch(function(e){ go.disabled=false; go.textContent=_t; alert("エラー："+((e&&e.message)||e)); });
       return;
@@ -2477,6 +2657,132 @@ function renderLogin(){
     ME=name; saveAdmin(); renderMe(); applyLoginGate(); afterLoginUi();
   };
   go.disabled=!sel.value;
+  bindNewUser();
+}
+/* ===== はじめての人（新規登録）＝名簿に無い人が自分で登録して入る ===== */
+function lgNrm(x){ return String(x||"").replace(/[\s\u3000]/g,""); }
+/* 所属の候補＝いま名簿にある所属＋よくあるもの。押せば候補が出て、書けば自由に書ける */
+function fillRoleList(){
+  var dl=document.getElementById("lgRoleList"); if(!dl) return;
+  var seen={}, out=[];
+  (typeof MEMBERS!=="undefined"?MEMBERS:[]).forEach(function(m){ var r=String(m.role||"").trim(); if(r&&!seen[r]){seen[r]=1;out.push(r);} });
+  ["営業","総務","工事","土木","部長","管理者"].forEach(function(r){ if(!seen[r]){seen[r]=1;out.push(r);} });
+  dl.innerHTML=out.map(function(r){ return '<option>'+aesc(r)+'</option>'; }).join("");
+}
+var LINE_PREVIEW = (location.search.indexOf("line=1")>=0);   /* 点検用：LINEありの見た目を試す */
+var LINE_FAKE_LINKED = (location.search.indexOf("linked=1")>=0);   /* 点検用：LINEとつながった後の画面を試す */
+var LG_PICK=false;                                           /* 「名前を選んで入る」を押したか */
+var LGMODE=(function(){ try{ return sessionStorage.getItem("lg_from")==="new" ? "new" : "in"; }catch(e){ return "in"; } })();
+function useLine(){ return !!LIFF_ID || LINE_PREVIEW; }
+/* ログイン／新規登録のどちらからでも、まずLINEを開く */
+function liffLoginNow(from){
+  try{ sessionStorage.setItem("lg_from", from||"in"); }catch(e){}
+  if(!LIFF_ID){ alert("ここでLINEが開きます。\nLINEログインは、公開したURLでだけ動きます（このファイルを直接ひらいた状態ではつながりません）。"); return; }
+  var go=function(){
+    try{ liff.init({liffId:LIFF_ID}).then(function(){
+      if(!liff.isLoggedIn()){ liff.login({redirectUri: location.href}); return; }
+      tryLiffLogin();
+    }).catch(function(e){ alert("LINEにつながりませんでした："+((e&&e.message)||e)); }); }catch(e){}
+  };
+  if(typeof liff!=="undefined"){ go(); return; }
+  var sc=document.createElement("script"); sc.src="https://static.line-scdn.net/liff/edge/2/sdk.js";
+  sc.onload=go; sc.onerror=function(){ alert("LINEの読み込みに失敗しました"); }; document.head.appendChild(sc);
+}
+/* LINEを使う／使わないで、ログイン画面の中身を出し分ける */
+function applyLineUi(){
+  if(LINE_FAKE_LINKED && !LINE_USERID){ LINE_USERID="U_preview"; LINE_NAME=LINE_NAME||"（LINEの表示名）"; }
+  function d(id,on){ var e=document.getElementById(id); if(e) e.style.display=on?"":"none"; }
+  var on=useLine(), linked=!!LINE_USERID || LINE_LINK_MODE;
+  // ① ログインタブ
+  var byName = (!on) || LG_PICK || linked;                 // 名前を選ぶ欄を出すか
+  d("lgLine",  on && !linked && !LG_PICK);
+  d("lgLineHint", on && !linked && !LG_PICK);
+  d("lgPick",  on && !linked && !LG_PICK);
+  ["loginSel","loginGo"].forEach(function(id){ d(id, byName); });
+  var p=document.querySelector("#lgInBox p"); if(p) p.style.display=byName?"":"none";
+  d("lgInHint", byName);
+  // ② はじめての人タブ
+  d("lgNewLine", on && !linked);
+  d("lgNewLineHint", on && !linked);
+  d("lgLinked", on && linked);
+  var ln=document.getElementById("lgLinkedName"); if(ln) ln.textContent=LINE_NAME||"（あなた）";
+  var form = (!on) || linked;                              // 名前・所属を出すか
+  ["lgNewName","lgNewRole","lgNewGo"].forEach(function(id){ d(id, form); });
+  var np=document.getElementById("lgNewP"); if(np){ np.style.display=form?"":"none"; np.textContent = linked? "名前を登録してください" : "自分の情報を登録してください"; }
+  d("lgNewHint", form);
+  var nm=document.getElementById("lgNewName"); if(nm && linked && !nm.value && LINE_NAME){ nm.value=LINE_NAME; try{lgSugCheck();}catch(e){} }
+}
+function lgTab(w){
+  LGMODE=w; var a=(w==="in");
+  var t1=$("lgT1"), t2=$("lgT2"), b1=$("lgInBox"), b2=$("lgNewWrap");
+  if(t1) t1.classList.toggle("on",a); if(t2) t2.classList.toggle("on",!a);
+  if(b1) b1.style.display=a?"":"none"; if(b2) b2.style.display=a?"none":"";
+  if(!a){ var n=$("lgNewName"); if(n) n.focus(); }
+}
+function bindNewUser(){
+  var nm=$("lgNewName"), go=$("lgNewGo"), tab=$("lgTab");
+  if(!nm||!go) return;
+  var hide=(LIFF_PENDING && !LINE_LINK_MODE && !ME);   // LINE判定中は出さない
+  if(tab) tab.style.display=hide?"none":"";
+  if(hide){ var b1=$("lgInBox"), b2=$("lgNewWrap"); if(b1)b1.style.display="none"; if(b2)b2.style.display="none"; return; }
+  nm.oninput=lgSugCheck;
+  go.onclick=lgAddSelf;
+  fillRoleList();
+  var lb=$("lgLine"); if(lb) lb.onclick=function(){ liffLoginNow("in"); };
+  var nb=$("lgNewLine"); if(nb) nb.onclick=function(){ liffLoginNow("new"); };
+  var pk=$("lgPick"); if(pk) pk.onclick=function(){ LG_PICK=true; applyLineUi(); };
+  lgTab(LGMODE);
+  applyLineUi();
+}
+function lgSugCheck(){
+  var v=($("lgNewName").value||"").trim(), box=$("lgSug");
+  box.classList.remove("on"); box.innerHTML="";
+  if(lgNrm(v).length<2) return;
+  var names=(typeof MEMBERS!=="undefined"?MEMBERS:[]).map(function(m){return String(m.name||"").trim();}).filter(Boolean);
+  var same=names.filter(function(n){ return lgNrm(n)===lgNrm(v); })[0];
+  var near=same||names.filter(function(n){ return lgNrm(n).slice(0,2)===lgNrm(v).slice(0,2); })[0];
+  if(!near) return;
+  box.innerHTML="名簿に <b>"+aesc(near)+"</b> さんがいます。同じ人ですか？"
+    +'<div class="r"><button type="button" class="p" onclick="lgUseExist(\''+aesc(near)+'\')">この人です</button>'
+    +'<button type="button" onclick="document.getElementById(\'lgSug\').classList.remove(\'on\')">別の人です</button></div>';
+  box.classList.add("on");
+}
+function lgUseExist(n){
+  /* 名簿にいた人＝その行にLINEをつなぐ（認証コードが設定してある人は、ここでは繋がらず次回ふつうの紐付けになる） */
+  if(LINE_USERID && !LINE_PREVIEW){
+    try{ gasCall("linkLineId",[n, LINE_USERID, ""]).then(function(){
+      (DATA.members||[]).forEach(function(m){ if(String(m["氏名"]||"").trim()===n) m["LINE_ID"]=LINE_USERID; });
+      try{ adoptMembers(); }catch(e){}
+    }).catch(function(){}); }catch(e){}
+  }
+  ME=n; try{ sessionStorage.removeItem("lg_from"); }catch(e){} saveAdmin(); renderMe(); applyLoginGate(); afterLoginUi(); }
+function lgAddSelf(){
+  if(LINE_PREVIEW && !LIFF_ID){ alert("これは見た目のお試しです。公開したURLでは、ここで名簿に登録されてそのまま入れます。"); return; }
+  var go=$("lgNewGo"), nm=($("lgNewName").value||"").trim(), ro=($("lgNewRole").value||"").trim();
+  if(!nm){ $("lgNewName").focus(); return; }
+  var names=(typeof MEMBERS!=="undefined"?MEMBERS:[]).map(function(m){return String(m.name||"").trim();});
+  var same=names.filter(function(n){ return lgNrm(n)===lgNrm(nm); })[0];
+  if(same){ lgUseExist(same); return; }
+  go.disabled=true; var t=go.textContent; go.textContent="登録中…";
+  gasCall("addMemberSelf",[nm,ro]).then(function(res){
+    go.disabled=false; go.textContent=t;
+    var name=(res&&res.name)||nm;
+    DATA.members=DATA.members||[];
+    if(!DATA.members.filter(function(m){return String(m["氏名"]||"").trim()===name;}).length){
+      DATA.members.push({"氏名":name,"役割":ro,"LINE_ID":"","日報通知":false,"会議室通知":true,"日報必須":false});
+    }
+    try{ adoptMembers(); }catch(e){}
+    if(LINE_USERID){   // LINEから開いて登録した人は、その場でLINEも紐付ける＝次回から自動ログイン＋通知が届く
+      gasCall("linkLineId",[name, LINE_USERID, ""]).then(function(){
+        DATA.members.forEach(function(m){ if(String(m["氏名"]||"").trim()===name) m["LINE_ID"]=LINE_USERID; });
+        try{ adoptMembers(); }catch(e){}
+      }).catch(function(){});
+    }
+    lgUseExist(name);
+  }).catch(function(e){
+    go.disabled=false; go.textContent=t;
+    alert("登録できませんでした："+((e&&e.message)||e));
+  });
 }
 /* リッチメニューのディープリンク：?go=nippou/kanban/calendar で開く画面を指定（日報は作成フォームも開く） */
 var _deepLinkDone=false;
@@ -2493,7 +2799,7 @@ function applyDeepLink(){
   var ri=document.querySelector('.rail .ri[data-v="'+v+'"]'); if(ri) ri.click();
   if(v==="nippou"){ try{ openNippou(); }catch(e){} }
 }
-function afterLoginUi(){ VIEW_AS=""; try{ applyAdminGate(); }catch(e){} try{ renderDash(); if($("calTarget")){ fillCalTarget(); if(calRoster().indexOf(ME)>=0) $("calTarget").value=ME; renderCalendar(); } if($("nFilterRep")){ $("nFilterRep").value=ME||""; renderNippou(); } if($("kFilterRep")) $("kFilterRep").value=""; try{ ankTabSet("mine"); }catch(e){} renderAnken(); try{initReportView();}catch(e){} try{ renderBI(); }catch(e){} applyDeepLink(); }catch(e){} }
+function afterLoginUi(){ VIEW_AS=""; try{ applyAdminGate(); }catch(e){} try{ applyPages(); }catch(e){} try{ renderDash(); if($("calTarget")){ fillCalTarget(); if(calRoster().indexOf(ME)>=0) $("calTarget").value=ME; renderCalendar(); } if($("nFilterRep")){ $("nFilterRep").value=ME||""; renderNippou(); } if($("kFilterRep")) $("kFilterRep").value=""; try{ ankTabSet("mine"); }catch(e){} renderAnken(); try{initReportView();}catch(e){} try{ renderBI(); }catch(e){} applyDeepLink(); }catch(e){} }
 /* 管理者メニューの出し分け：管理者LINE IDのみ表示。非管理者が管理者画面にいたらダッシュへ戻す */
 function applyAdminGate(){
   var show=isAdmin();
@@ -2533,6 +2839,7 @@ function refreshPersonViews(){
 function applyLoginGate(){
   // 未ログインの間はログイン画面(スピナー or 名前選択)を必ず被せる＝アプリの初期表示(営業部)を見せない
   var lv=document.getElementById("loginView"); if(lv) lv.style.display = ME ? "none" : "flex";
+  try{ if(ME && typeof applyPages==="function") applyPages(); }catch(e){}   /* 開けるページの出し分け */
 }
 function doLogout(){ ME=""; LINE_USERID=""; try{localStorage.removeItem(LS_LINEUID); localStorage.removeItem(LS_ME);}catch(e){} try{ delCk("eigyo_me"); delCk("eigyo_uid"); }catch(e){} saveAdmin(); applyLoginGate(); renderLogin(); }
 /* LIFFログインの骨組み（LIFF_ID未設定なら何もしない＝仮ログインのまま）。
@@ -2576,6 +2883,13 @@ renderMe = function(){
 /* スマホ：ハンバーガーでレール開閉、下タブでビュー切替、レール項目タップで閉じる */
 function bindMobileNav(){
   var cp=document.getElementById("copyPrev"); if(cp) cp.onclick=copyPrevReport;
+  // レール「会議室」→ 会議室予約を別の画面で開く（営業ツールとは別アプリ）
+  var kb=document.getElementById("railKaigi");
+  if(kb) kb.onclick=function(){
+    try{ window.open(KAIGI_URL, "_blank"); }catch(e){ location.href=KAIGI_URL; }
+    var rail=document.getElementById("rail"), sc=document.getElementById("railScrim");
+    if(rail) rail.classList.remove("open"); if(sc) sc.classList.remove("on");
+  };
   // レール「新規作成」→ 日報ビューへ移動して入力画面を開く
   var nb=document.getElementById("railNew");
   if(nb) nb.onclick=function(){
@@ -2603,5 +2917,112 @@ try{ var _lo=document.getElementById("logoutBtn"); if(_lo)_lo.onclick=doLogout; 
   <a data-v="kanban"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="18"/><rect x="10.5" y="3" width="6" height="13"/><rect x="18" y="3" width="3" height="18"/></svg>案件</a>
   <a data-v="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg>カレンダー</a>
 </nav>
+
+<script>
+/* ============================================================
+   ① 確認が必要な案件（棚卸し）　② 受注日を自動で残す　③ 最後に動いた日
+   ============================================================ */
+var SAMPLE_VIEW = false;                 /* true にすると保存しない（サンプル用） */
+var PROG_ST=["決定","施工予定","施工中","納入予定","納入中"], PRE_ST=["営業中","見積提出中"];
+function ykYmd(x){ return String(x==null?"":x).slice(0,10).replace(/\//g,"-"); }
+function ykMd(x){ var m=ykYmd(x).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m?(+m[2])+"/"+(+m[3]):""; }
+function ykDays(x){ var d=ykYmd(x); if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return -1;
+  return Math.floor((new Date(todayStr()).getTime()-new Date(d).getTime())/864e5); }
+
+/* 出す理由：A=工期が終わっている / B=もう始まっている / C=工期が入っていない */
+function ykReason(a){
+  if(!a || a._ykSkip) return "";
+  var t=todayStr(), to=ykYmd(a.to), fr=ykYmd(a.from), st=a.status||"";
+  if(PROG_ST.indexOf(st)>=0 && to && to<t) return "A";
+  if(PRE_ST.indexOf(st)>=0 && fr && fr<t) return "B";
+  if((st==="施工中"||st==="納入中") && !to) return "C";
+  return "";
+}
+var YK={A:"工期が終わっている（終わったか確認）",B:"もう始まっている（受注したか確認）",C:"工期が入っていない（いつ終わるか不明）"};
+var ykOpen=false;
+function ykToggle(){ ykOpen=!ykOpen; renderYK(); }
+function ykRows(){
+  var r=(typeof ankenRows==="function"?ankenRows():ANK).filter(function(a){return ykReason(a);});
+  return r.sort(function(x,y){ return ykReason(x).localeCompare(ykReason(y)) || nn(y.amount)-nn(x.amount); });
+}
+function ykAll(){ return ANK.filter(function(a){return ykReason(a);}); }
+/* 絞り込みを外して全体を見る */
+function ykShowAll(){
+  try{ if($("aQ")) $("aQ").value=""; if($("kFilterRep")) $("kFilterRep").value=""; if($("kFilterStatus")) $("kFilterStatus").value="";
+    if($("kFilterType")) $("kFilterType").value="";
+    var seg=$("kTypeSeg"); if(seg) seg.querySelectorAll(".segbtn").forEach(function(b){ b.classList.toggle("on", !b.dataset.t); });
+    ankTabSet(""); }catch(e){}
+  ykOpen=true; renderAnken();
+}
+function renderYK(){
+  var host=$("ankYK"); if(!host) return;
+  var rows=ykRows(), all=ykAll();
+  var amt=rows.reduce(function(s,a){return s+nn(a.amount);},0);
+  /* 絞り込みのせいで隠れている分があれば教える（管理者が「自分の担当」で見ていると0件に見えるため） */
+  var more=(all.length>rows.length)
+    ? '<button type="button" onclick="ykShowAll()" style="font-weight:700">全体では'+all.length+'件 →</button>' : '';
+  if(!rows.length){
+    host.innerHTML='<div class="ykband'+(more?'':' ok')+'">'+(more?'確認が必要な案件は、いま絞り込んでいる中にはありません':'✓ 確認が必要な案件はありません')
+      +'<span class="sp"></span>'+more+'</div>';
+    return;
+  }
+  var band='<div class="ykband">⚠️ 確認が必要：'+rows.length+'件（¥'+amt.toLocaleString()+'）<span class="sp"></span>'+more
+    +'<button type="button" onclick="ykToggle()">'+(ykOpen?"閉じる":"確認する")+'</button></div>';
+  if(!ykOpen){ host.innerHTML=band; return; }
+  var last="", body="";
+  rows.forEach(function(a){
+    var g=ykReason(a);
+    if(g!==last){ last=g; body+='<div class="ykgrp">'+YK[g]+'</div>'; }
+    var det = (g==="C") ? ("自 "+(ykMd(a.from)||"—")+" → 至 (空欄)")
+            : (g==="A") ? ("工期 "+(ykMd(a.from)||"—")+" → "+(ykMd(a.to)||"—")+"（"+ykDays(a.to)+"日前に終了）")
+                        : ("着手 "+(ykMd(a.from)||"—")+" から（"+ykDays(a.from)+"日経過）");
+    var bs = (g==="B")
+      ? '<button type="button" class="yok" onclick="ykPick('+a._i+',\'won\')">✅ 受注した</button><button type="button" class="yng" onclick="ykPick('+a._i+',\'lost\')">❌ 失注</button>'
+      : '<button type="button" class="yok" onclick="ykPick('+a._i+',\'done\')">✅ 終わった</button><button type="button" class="yng" onclick="ykPick('+a._i+',\'lost\')">❌ 失注</button>';
+    body+='<div class="ykrow"><div class="l"><span class="ykwhy '+g+'">'+esc(a.status||"")+'</span>'
+      +'<div class="t">'+esc(a.site||"(現場名なし)")+'</div>'
+      +'<div class="s">'+esc(a.client||"")+'　/　'+esc(a.rep||"")+'　/　'+esc(det)+'</div></div>'
+      +'<div class="a">'+(nn(a.amount)?"¥"+nn(a.amount).toLocaleString():"—")+'</div>'
+      +'<div class="bs">'+bs+'<button type="button" class="ykeep" onclick="ykPick('+a._i+',\'keep\')">そのまま</button></div></div>';
+  });
+  host.innerHTML=band+'<div class="ykwrap">'+body+'</div>';
+}
+function ykPick(i,act){
+  var a=ANK.filter(function(x){return x._i===i;})[0]; if(!a) return;
+  if(act==="keep"){ a._ykSkip=1; toast("そのままにしました（今回は出しません）"); renderYK(); return; }
+  var st = act==="done" ? "完了" : act==="lost" ? "失注" : "決定";
+  a.status=st;
+  pushAnken(a,false,"「"+(a.site||"案件")+"」を "+st+" にしました");
+  renderAnken(); renderDash();
+}
+
+/* ② 受注日：決定になった瞬間に日付を入れる（保存の直前に1回だけ） */
+var _ykPush=pushAnken;
+pushAnken=function(a,isNew,msg){
+  try{ if(a && a.status==="決定" && !a.jdate) a.jdate=todayStr(); }catch(e){}
+  if(SAMPLE_VIEW){ toast("（サンプル：クラウドには保存しません）"+(msg?" / "+msg:"")); return; }
+  return _ykPush(a,isNew,msg);
+};
+
+/* ③ 案件カードに「最後に動いた日」と「受注日」を出す */
+var _ykCard=dealCard;
+dealCard=function(a){
+  var h=_ykCard(a), bits=[];
+  try{
+    var reps=reportsForAnken(a), lastd=reps.length?ykYmd(reps[0].date):"";
+    if(lastd){ var d=ykDays(lastd);
+      bits.push((d>30?"🕒 ":"📝 ")+"最後 <b>"+ykMd(lastd)+"</b>"+(d>30?"（"+d+"日前）":""));
+    } else bits.push("🕒 日報なし");
+    if(a.jdate) bits.push("受注 <b>"+ykMd(a.jdate)+"</b>");
+  }catch(e){}
+  if(bits.length) h=h.replace(/<\/div>\s*$/,'<div class="ykl">'+bits.join("")+'</div></div>');
+  return h;
+};
+
+/* 描画のたびにバンドを出す */
+var _ykRA=renderAnken;
+renderAnken=function(){ _ykRA(); try{ renderYK(); }catch(e){} };
+try{ renderYK(); }catch(e){}
+</script>
 </body>
 </html>
