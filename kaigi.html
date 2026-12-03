@@ -253,6 +253,7 @@ textarea{min-height:66px;resize:vertical}
 var GAS_URL="https://script.google.com/macros/s/AKfycbyw2jiKYjytfEjtWhtTB_PbjT8I8SZ7KrtaJ4XJL4xK4S-eO9EYzthrwltsf6PuUMzxvg/exec";
 var COLORS=["#1f6f54","#2563eb","#b45309","#7c3aed","#0f766e","#be185d"];
 var LS={rooms:"kaigi_rooms",bk:"kaigi_bk",me:"kaigi_me",hrs:"kaigi_hrs"};
+var DEFROOMS=["1F会議室","2F会議室","東棟"];
 var ROOMS=[], BK=[], MEM=[], ME="", DAY="", HFROM="07:00", HTO="20:00", edit=null, sel={room:"",mem:[]};
 var RO=false;                      /* 人の予約を開いているとき＝見るだけ */
 var VIEW="day";   /* day＝その日のタイムライン ／ month＝1か月まるごと */
@@ -282,8 +283,9 @@ function label(s){ var p=s.split("-"); var d=new Date(+p[0],+p[1]-1,+p[2]);
 
 /* ---------- 起動 ---------- */
 function boot(){
-  ROOMS=lsGet(LS.rooms,null) || [{n:"大会議室"},{n:"小会議室"},{n:"応接室"}];
+  ROOMS=lsGet(LS.rooms,null) || DEFROOMS.map(function(n){ return {n:n}; });
   BK=lsGet(LS.bk,null);
+  migRooms();                                   /* 前の仮の名前が残っていたら、実際の会議室名に入れ替える */
   var hrs=lsGet(LS.hrs,null); if(hrs){ HFROM=hrs.f; HTO=hrs.t; }
   DAY=ymd(); $("dPick").value=DAY;
   if(!BK){ BK=seed(); lsSet(LS.bk,BK); }
@@ -293,9 +295,19 @@ function boot(){
   showWho(); gate();
   draw();
 }
+/* 実際の会議室（増やす・名前を変えるのは「会議室を編集」から） */
+function migRooms(){
+  var OLD=["大会議室","小会議室","応接室"];
+  var now=ROOMS.map(function(r){ return r.n; });
+  if(now.join("|")!==OLD.join("|")) return;     /* 仮の名前のままの時だけ */
+  var map={}; OLD.forEach(function(o,i){ map[o]=DEFROOMS[i]; });
+  ROOMS=DEFROOMS.map(function(n){ return {n:n}; });
+  (BK||[]).forEach(function(b){ if(map[b.room]) b.room=map[b.room]; });
+  lsSet(LS.rooms,ROOMS); if(BK) lsSet(LS.bk,BK);
+}
 /* 最初の例（画面を見てすぐ分かるように3件だけ入れています） */
 function seed(){
-  var t=ymd(), r=(ROOMS[0]||{}).n||"大会議室", r2=(ROOMS[1]||{}).n||"小会議室";
+  var t=ymd(), r=(ROOMS[0]||{}).n||DEFROOMS[0], r2=(ROOMS[1]||{}).n||DEFROOMS[1];
   return [
     {id:"K1",date:t,room:r,start:"09:00",end:"10:00",name:"工程会議",booker:"川井 大輔",mem:["山崎 大介","益田 桂志"],memo:""},
     {id:"K2",date:t,room:r2,start:"13:30",end:"14:15",name:"大塚石油 打合せ",booker:"益田 桂志",mem:["鈴木 悠仁"],memo:"見積の確認"},
