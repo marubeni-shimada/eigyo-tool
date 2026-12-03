@@ -2827,12 +2827,23 @@ function lgAddSelf(){
 var _deepLinkDone=false;
 function getDeepLink(){
   var q=""; try{ q=location.search||""; }catch(e){}
-  try{ if(typeof liff!=="undefined" && liff.state){ q = (String(liff.state).charAt(0)==="?"?liff.state:("?"+liff.state)); } }catch(e){}
-  var m=String(q).match(/[?&]go=([^&]+)/); return m?decodeURIComponent(m[1]):"";
+  var s=String(q);
+  /* LINEは ?go=nippou を ?liff.state=%3Fgo%3Dnippou という形に包んで渡してくる。包みを開ける */
+  var ls=s.match(/[?&]liff\.state=([^&]*)/);
+  if(ls){ try{ s += "&" + String(decodeURIComponent(ls[1])).replace(/^[?#]/,""); }catch(e){} }
+  try{ if(typeof liff!=="undefined" && liff.state){ s += "&" + String(liff.state).replace(/^[?#]/,""); } }catch(e){}
+  try{ if(location.hash){ s += "&" + String(location.hash).replace(/^#/,""); } }catch(e){}
+  var m=s.match(/[?&]go=([^&]+)/);
+  var v=m?decodeURIComponent(m[1]):"";
+  /* LINEログインで一度画面が切り替わっても行き先を忘れないように覚えておく */
+  if(v){ try{ sessionStorage.setItem("_goto", v); }catch(e){} return v; }
+  try{ v=sessionStorage.getItem("_goto")||""; }catch(e){}
+  return v;
 }
 function applyDeepLink(){
   if(_deepLinkDone) return;
   var go=getDeepLink(); if(!go) return; _deepLinkDone=true;
+  try{ sessionStorage.removeItem("_goto"); }catch(e){}   /* 一度使ったら忘れる（次に開いた時に勝手に飛ばない） */
   var map={nippou:"nippou","日報":"nippou",anken:"kanban",kanban:"kanban","案件":"kanban",calendar:"calendar","カレンダー":"calendar",dash:"dash"};
   var v=map[go]; if(!v) return;
   var ri=document.querySelector('.rail .ri[data-v="'+v+'"]'); if(ri) ri.click();
