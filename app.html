@@ -172,6 +172,8 @@ tr:hover td{background:#fafbfb}
 .login h2{font-size:18px;font-weight:800;margin:0 0 4px;color:#16241c}
 .login p{font-size:13px;color:#6b7280;margin:0 0 22px}
 .login select,.login input{width:100%;padding:14px 12px;font-size:16px;border:1.5px solid #d6dbe4;border-radius:12px;background:#fff;margin-bottom:14px}
+.login select{font-family:inherit;color:var(--ink);appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 20 20' fill='none' stroke='%236b747c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M6 8l4 4 4-4'/></svg>");background-repeat:no-repeat;background-position:right 14px center;padding-right:40px}
+.login select:focus{outline:none;border-color:#1f6f54;box-shadow:0 0 0 3px rgba(31,111,84,.13)}
 .login select:focus,.login input:focus{outline:none;border-color:#16a06a;box-shadow:0 0 0 3px rgba(22,160,106,.14)}
 .login .go{width:100%;padding:15px;font-size:16px;font-weight:800;color:#fff;background:#16a06a;border:0;border-radius:12px;cursor:pointer}
 .login .go:hover{background:#138f5e}
@@ -420,6 +422,28 @@ select.scell{cursor:pointer}
 .ykl b{font-weight:700;color:#6b757d}
 @media(max-width:700px){.ykrow .a{width:auto}.ykrow .bs{width:100%}.ykrow .bs button{flex:1}}
 
+
+/* ===== スマホ：横に長い表は「1件＝1カード」に積み替える（横スクロールせずに全部見える） ===== */
+@media(max-width:700px){
+  .main table.mcard{min-width:0!important;width:100%;border-collapse:separate;border-spacing:0}
+  .main table.mcard thead{display:none}
+  .main table.mcard,.main table.mcard tbody,.main table.mcard tr,.main table.mcard td{display:block;width:auto}
+  .main table.mcard tr{border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin:0 0 9px;background:#fff}
+  .main table.mcard tr:last-child{margin-bottom:0}
+  .main table.mcard td{border:0!important;padding:4px 0;display:flex;align-items:center;gap:10px;font-size:13.5px;min-height:26px}
+  .main table.mcard td:before{content:attr(data-label);flex:0 0 36%;max-width:36%;color:var(--sub);font-size:12px;font-weight:700;line-height:1.5}
+  .main table.mcard td[data-label=""]:before{display:none}
+  .main table.mcard td>*{flex:1 1 auto;min-width:0}
+  .main table.mcard td input[type=checkbox]{flex:0 0 auto}
+  .main .card.mwrap,.main .acard.mwrap{overflow-x:visible}
+  /* 上の帯：名前が折り返して崩れていたので整理（アバター＋ログアウトだけ残す） */
+  .top{gap:8px;padding:0 12px}
+  .top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}
+  #viewAsWrap{display:none!important}
+  .usr{flex:0 0 auto}
+  .usr .nm #usrName,.usr .nm small{display:none}
+  .usr .nm .lo{font-size:11.5px;white-space:nowrap}
+}
 </style>
 </head>
 <body>
@@ -449,8 +473,7 @@ select.scell{cursor:pointer}
       <div class="lglinked" id="lgLinked" style="display:none">LINE：<b id="lgLinkedName"></b> とつながりました。あとは名前を書くだけです。</div>
       <div class="lgsug" id="lgSug"></div>
       <input id="lgNewName" type="text" autocomplete="off" placeholder="あなたの名前（例：渡邊 賢矢）">
-      <input id="lgNewRole" type="text" autocomplete="off" list="lgRoleList" placeholder="所属（押すと候補・自由に書けます）">
-      <datalist id="lgRoleList"></datalist>
+      <select id="lgNewRole"></select>
       <button class="go" id="lgNewGo">登録してはじめる</button>
       <div class="hint" id="lgNewHint" style="margin-top:11px">名簿に登録され、そのまま使えます。会議室の参加者にも名前が出ます。<br><b>日報には出てきません。</b></div>
     </div>
@@ -514,7 +537,7 @@ select.scell{cursor:pointer}
             <select class="btn" id="kFilterStatus" onchange="renderAnken()"><option value="">全ステータス</option></select>
             <button class="btn" id="viewToggle" onclick="toggleAnkenView()">表示：カンバン</button>
             <button class="btn" id="sheetToggle" onclick="toggleAnkenSheet()" title="全項目を一覧で表示・直接編集">⊞ 全体シート</button>
-            <button class="btn" onclick="printAnken()" title="工程会議資料として印刷/PDF（材料・工事別・A3）">🖨 印刷</button>
+            <button class="btn" onclick="printAnken()" title="工程会議資料として印刷/PDF（A3横・工事のみ。材料は上の「材料」で絞ってから）">🖨 印刷</button>
             <button class="btn" onclick="exportAnken()" title="案件一覧をExcelで出力">⬇ Excel</button>
             <button class="btn pri" onclick="openDeal()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>案件を追加</button>
           </div>
@@ -2187,9 +2210,10 @@ function shortD(s){var m=String(s||"").match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
 function pg(html){ return '<div class="pg"><div class="pgin">'+html+'</div></div>'; }
 function openPrint(title,inner,portrait,size){
   size=size||"A4";
-  var PWmm=(size==="A3"?(portrait?297:420):(portrait?210:297))-16;   // 印刷可能幅(mm)
-  var PHmm=(size==="A3"?(portrait?420:297):(portrait?297:210))-16;   // 印刷可能高(mm)
-  var css='<style>@page{size:'+size+' '+(portrait?"portrait":"landscape")+';margin:8mm}'
+  var ML=15, MR=8, MT=8, MB=8;                                       // 余白(mm) 左は綴じ代を広くとる
+  var PWmm=(size==="A3"?(portrait?297:420):(portrait?210:297))-(ML+MR);   // 印刷可能幅(mm)
+  var PHmm=(size==="A3"?(portrait?420:297):(portrait?297:210))-(MT+MB);   // 印刷可能高(mm)
+  var css='<style>@page{size:'+size+' '+(portrait?"portrait":"landscape")+';margin:'+MT+'mm '+MR+'mm '+MB+'mm '+ML+'mm}'
    +'*{box-sizing:border-box}body{font-family:"Meiryo","Hiragino Kaku Gothic ProN",sans-serif;color:#000;margin:0;padding:0;font-size:10.5px}'
    +'table{border-collapse:collapse}'
    +'th,td{border:1px solid #555;padding:3px 5px;text-align:left;vertical-align:top;word-wrap:break-word;overflow-wrap:break-word}'
@@ -2198,7 +2222,8 @@ function openPrint(title,inner,portrait,size){
    +'table.plain,table.plain td,table.plain th{border:none;padding:0}'
    +'.pg{width:'+PWmm+'mm;min-height:'+PHmm+'mm;overflow:hidden;page-break-after:always}.pg:last-child{page-break-after:auto}'
    +'.pgin{transform-origin:top left;width:100%}'
-   +'.bar{padding:5mm}@media print{.bar{display:none}.pg{min-height:0}}.bar button{font-size:14px;padding:8px 18px;margin-right:8px;cursor:pointer}</style>';
+   +'@media screen{.pg{margin:0 0 6mm '+ML+'mm}}'
+   +'.bar{padding:5mm 5mm 5mm '+ML+'mm}@media print{.bar{display:none}.pg{min-height:0}}.bar button{font-size:14px;padding:8px 18px;margin-right:8px;cursor:pointer}</style>';
   var fitJs='<scr'+'ipt>window.onload=function(){try{'
    +'var pr=document.createElement("div");pr.style.cssText="width:'+PWmm+'mm;height:'+PHmm+'mm;position:absolute;visibility:hidden;left:-9999px";document.body.appendChild(pr);var PW=pr.offsetWidth,PH=pr.offsetHeight;pr.parentNode.removeChild(pr);'
    +'[].slice.call(document.querySelectorAll(".cell1")).forEach(function(sp){var td=sp.parentNode;if(!td)return;var avail=td.clientWidth-10;if(avail<=0)return;var fs=parseFloat(getComputedStyle(sp).fontSize)||10.5,g=0;while(sp.scrollWidth>avail&&fs>6&&g++<60){fs-=0.5;sp.style.fontSize=fs+"px";}});'
@@ -2267,30 +2292,42 @@ function printWeek(){
   });
 }
 /* 案件：工程会議資料（材料・工事別・A3） */
-function ankenSectionHtml(tp,rows,today){
+function ankenSectionHtml(tp,rows,today,offset,total,pno,pall){
   var mat=(tp==="材料");
+  offset=offset||0; total=total||rows.length;
+  var pgtxt=(pall&&pall>1)?('　<span style="font-weight:normal">'+pno+' / '+pall+'</span>'):'';
   var head='<table class="plain" style="width:100%;table-layout:fixed;margin-bottom:6px"><tr>'
    +'<td style="width:20%;font-size:14px;font-weight:bold;vertical-align:middle">'+(mat?"【材料】":"【工事】")+'</td>'
    +'<td style="width:60%;text-align:center;font-size:18px;font-weight:bold;vertical-align:middle">第'+KIKI+'期 営業部工程会議資料</td>'
-   +'<td style="width:20%;text-align:right;vertical-align:middle">'+today.replace(/-/g,".")+'　全'+rows.length+'件</td></tr></table>';
+   +'<td style="width:20%;text-align:right;vertical-align:middle">'+today.replace(/-/g,".")+'　全'+total+'件'+pgtxt+'</td></tr></table>';
   var thead;
   if(mat) thead='<tr><th class="nw">No.</th><th class="nw">ステータス</th><th class="nw">営業担当者</th><th class="nw">工事担当者</th><th class="nw">担当役員</th><th>発注者</th><th>現場名</th><th class="nw">工種</th><th class="nw">見積金額</th><th class="nw">自</th><th class="nw">至</th><th>仕入業者</th><th>打合せ事項</th></tr>';
   else     thead='<tr><th class="nw">No.</th><th class="nw">ステータス</th><th class="nw">営業担当者</th><th class="nw">工事担当者</th><th class="nw">担当役員</th><th>発注者</th><th>現場名</th><th class="nw">受注区分</th><th class="nw">工種</th><th class="nw">見積金額</th><th class="nw">自</th><th class="nw">至</th><th>施工予定業者</th><th>打合せ事項</th></tr>';
   var body=rows.map(function(a,i){var amt=nn(a.amount)?nn(a.amount).toLocaleString():"";
-    var common='<td class="r nw">'+(i+1)+'</td><td class="nw">'+esc(a.status)+'</td><td class="nw">'+esc(a.rep)+'</td><td class="nw">'+esc(a.koujiRep||"")+'</td><td class="nw">'+esc(a.officer||"")+'</td><td>'+esc(a.client)+'</td><td>'+esc(a.site)+'</td>';
+    var common='<td class="r nw">'+(offset+i+1)+'</td><td class="nw">'+esc(a.status)+'</td><td class="nw">'+esc(a.rep)+'</td><td class="nw">'+esc(a.koujiRep||"")+'</td><td class="nw">'+esc(a.officer||"")+'</td><td>'+esc(a.client)+'</td><td>'+esc(a.site)+'</td>';
     var tail='<td class="nw">'+esc(a.koushu||"")+'</td><td class="r nw">'+amt+'</td><td class="nw">'+shortD(a.from)+'</td><td class="nw">'+shortD(a.to)+'</td><td>'+esc(a.gyousha||"")+'</td><td>'+esc(a.memo||"")+'</td></tr>';
     return mat ? '<tr>'+common+tail : '<tr>'+common+'<td class="nw">'+esc(a.kubun||"")+'</td>'+tail;
   }).join("");
   return head+'<table style="width:100%;table-layout:auto">'+'<thead>'+thead+'</thead><tbody>'+body+'</tbody></table>';
 }
+var ANKEN_PER_PAGE=34;   /* A3横 1枚に入れる行数（読める大きさを優先） */
 function printAnken(){
   var rows=ankenRows(); if(!rows.length){alert("印刷対象の案件がありません（絞り込みを確認）");return;}
   var today=todayStr();
   var typeSel=$("kFilterType")?$("kFilterType").value:"";
-  var types=typeSel?[typeSel]:["材料","工事"];
-  var secs=types.map(function(tp){var rs=rows.filter(function(a){return a.type===tp;}).sort(function(a,b){return STATUS.indexOf(a.status)-STATUS.indexOf(b.status);});return rs.length?ankenSectionHtml(tp,rs,today):"";}).filter(Boolean);
-  if(!secs.length){alert("印刷対象がありません");return;}
-  openPrint("営業部工程会議資料 "+today, secs.map(function(s){return pg(s);}).join(""), false, "A3");
+  var types=typeSel?[typeSel]:["工事"];              /* ふだんは工事だけ。材料は上の「材料」で絞ってから印刷 */
+  var pages=[];
+  types.forEach(function(tp){
+    var rs=rows.filter(function(a){return a.type===tp;}).sort(function(a,b){return STATUS.indexOf(a.status)-STATUS.indexOf(b.status);});
+    if(!rs.length) return;
+    var pall=Math.max(1, Math.ceil(rs.length/ANKEN_PER_PAGE));
+    var per=Math.ceil(rs.length/pall);          /* 枚数を決めてから均等に割る＝最後の1枚が数行だけ、を防ぐ */
+    for(var i=0;i<rs.length;i+=per){
+      pages.push(pg(ankenSectionHtml(tp, rs.slice(i,i+per), today, i, rs.length, Math.floor(i/per)+1, pall)));
+    }
+  });
+  if(!pages.length){alert("印刷対象がありません（上の『工事／材料』の絞り込みを確認）");return;}
+  openPrint("営業部工程会議資料 "+today, pages.join(""), false, "A3");
 }
 /* ExcelJS 共通ヘルパ */
 function xBorder(){var s={style:"thin",color:{argb:"FFBFBFBF"}};return {top:s,left:s,bottom:s,right:s};}
@@ -2663,11 +2700,12 @@ function renderLogin(){
 function lgNrm(x){ return String(x||"").replace(/[\s\u3000]/g,""); }
 /* 所属の候補＝いま名簿にある所属＋よくあるもの。押せば候補が出て、書けば自由に書ける */
 function fillRoleList(){
-  var dl=document.getElementById("lgRoleList"); if(!dl) return;
-  var seen={}, out=[];
-  (typeof MEMBERS!=="undefined"?MEMBERS:[]).forEach(function(m){ var r=String(m.role||"").trim(); if(r&&!seen[r]){seen[r]=1;out.push(r);} });
-  ["営業","総務","工事","土木","部長","管理者"].forEach(function(r){ if(!seen[r]){seen[r]=1;out.push(r);} });
-  dl.innerHTML=out.map(function(r){ return '<option>'+aesc(r)+'</option>'; }).join("");
+  var sel=document.getElementById("lgNewRole"); if(!sel) return;
+  var keep=sel.value;
+  var out=["営業部","土木部","統括管理部","CP部"];
+  if(keep && out.indexOf(keep)<0) out.push(keep);   /* 今えらんでいるものが消えないように */
+  sel.innerHTML='<option value="">所属をえらぶ</option>'+out.map(function(r){ return '<option value="'+aesc(r)+'">'+aesc(r)+'</option>'; }).join("");
+  if(keep) sel.value=keep;
 }
 var LINE_PREVIEW = (location.search.indexOf("line=1")>=0);   /* 点検用：LINEありの見た目を試す */
 var LINE_FAKE_LINKED = (location.search.indexOf("linked=1")>=0);   /* 点検用：LINEとつながった後の画面を試す */
@@ -2757,9 +2795,10 @@ function lgUseExist(n){
   }
   ME=n; try{ sessionStorage.removeItem("lg_from"); }catch(e){} saveAdmin(); renderMe(); applyLoginGate(); afterLoginUi(); }
 function lgAddSelf(){
-  if(LINE_PREVIEW && !LIFF_ID){ alert("これは見た目のお試しです。公開したURLでは、ここで名簿に登録されてそのまま入れます。"); return; }
   var go=$("lgNewGo"), nm=($("lgNewName").value||"").trim(), ro=($("lgNewRole").value||"").trim();
   if(!nm){ $("lgNewName").focus(); return; }
+  if(!ro){ $("lgNewRole").focus(); return; }
+  if(LINE_PREVIEW && !LIFF_ID){ alert("これは見た目のお試しです。公開したURLでは、ここで名簿に登録されてそのまま入れます。"); return; }
   var names=(typeof MEMBERS!=="undefined"?MEMBERS:[]).map(function(m){return String(m.name||"").trim();});
   var same=names.filter(function(n){ return lgNrm(n)===lgNrm(nm); })[0];
   if(same){ lgUseExist(same); return; }
@@ -3023,6 +3062,32 @@ dealCard=function(a){
 var _ykRA=renderAnken;
 renderAnken=function(){ _ykRA(); try{ renderYK(); }catch(e){} };
 try{ renderYK(); }catch(e){}
+</script>
+
+<script>
+/* スマホのとき、表に見出しラベルを持たせて「1件＝1カード」にする（中身は減らさない） */
+function mcardTables(){
+  var on = window.innerWidth<=700;
+  document.querySelectorAll(".main table").forEach(function(t){
+    var head=t.querySelectorAll("thead th");
+    if(!head.length) return;
+    var pw=t.closest(".card,.acard");
+    if(!on){ t.classList.remove("mcard"); if(pw) pw.classList.remove("mwrap"); return; }
+    var ths=[].slice.call(head).map(function(x){ return x.textContent.trim(); });
+    t.classList.add("mcard"); if(pw) pw.classList.add("mwrap");
+    t.querySelectorAll("tbody tr").forEach(function(tr){
+      [].slice.call(tr.children).forEach(function(td,i){ if(ths[i]!=null && td.getAttribute("data-label")===null) td.setAttribute("data-label",ths[i]); });
+    });
+  });
+}
+(function(){
+  var tm=null, run=function(){ clearTimeout(tm); tm=setTimeout(function(){ try{ mcardTables(); }catch(e){} },80); };
+  window.addEventListener("resize",run);
+  window.addEventListener("load",function(){
+    run();
+    try{ var m=document.getElementById("main"); if(m && window.MutationObserver){ new MutationObserver(run).observe(m,{childList:true,subtree:true}); } }catch(e){}
+  });
+})();
 </script>
 </body>
 </html>
