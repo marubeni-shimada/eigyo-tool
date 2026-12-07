@@ -470,7 +470,7 @@ select.scell{cursor:pointer}
       <p style="text-align:center" id="lgNewP">自分の情報を登録してください</p>
       <button class="go line" id="lgNewLine" style="display:none">LINEで登録をはじめる</button>
       <div class="hint" id="lgNewLineHint" style="display:none;text-align:center">先にLINEとつなぎます。そのあと<b>名前を1回書くだけ</b>で登録できます。次からは自動で入れます。</div>
-      <div class="lglinked" id="lgLinked" style="display:none">LINE：<b id="lgLinkedName"></b> とつながりました。あとは名前を書くだけです。</div>
+      <div class="lglinked" id="lgLinked" style="display:none">LINE：<b id="lgLinkedName"></b> とつながりました。あとは<b>フルネーム</b>を書くだけです。</div>
       <div class="lgsug" id="lgSug"></div>
       <input id="lgNewName" type="text" autocomplete="off" placeholder="あなたの名前（例：渡邊 賢矢）">
       <select id="lgNewRole"></select>
@@ -2691,6 +2691,11 @@ function renderLogin(){
       }).catch(function(e){ go.disabled=false; go.textContent=_t; alert("エラー："+((e&&e.message)||e)); });
       return;
     }
+    if(LIFF_ID){   /* 本番はLINEのIDを必ず取る。取れていないなら入れない */
+      alert("LINEとつながっていません。\n上の「LINEでログイン」から入ってください。");
+      try{ LG_PICK=false; applyLineUi(); }catch(e){}
+      return;
+    }
     ME=name; saveAdmin(); renderMe(); applyLoginGate(); afterLoginUi();
   };
   go.disabled=!sel.value;
@@ -2748,7 +2753,9 @@ function applyLineUi(){
   ["lgNewName","lgNewRole","lgNewGo"].forEach(function(id){ d(id, form); });
   var np=document.getElementById("lgNewP"); if(np){ np.style.display=form?"":"none"; np.textContent = linked? "名前を登録してください" : "自分の情報を登録してください"; }
   d("lgNewHint", form);
-  var nm=document.getElementById("lgNewName"); if(nm && linked && !nm.value && LINE_NAME){ nm.value=LINE_NAME; try{lgSugCheck();}catch(e){} }
+  /* LINEの表示名は入れない（本名とは限らないため）。フルネームを自分で書いてもらう */
+  var nm=document.getElementById("lgNewName");
+  if(nm) nm.placeholder = linked ? "フルネーム（例：渡邊 賢矢）" : "あなたの名前（例：渡邊 賢矢）";
 }
 function lgTab(w){
   LGMODE=w; var a=(w==="in");
@@ -2785,15 +2792,35 @@ function lgSugCheck(){
     +'<button type="button" onclick="document.getElementById(\'lgSug\').classList.remove(\'on\')">別の人です</button></div>';
   box.classList.add("on");
 }
-function lgUseExist(n){
-  /* 名簿にいた人＝その行にLINEをつなぐ（認証コードが設定してある人は、ここでは繋がらず次回ふつうの紐付けになる） */
-  if(LINE_USERID && !LINE_PREVIEW){
-    try{ gasCall("linkLineId",[n, LINE_USERID, ""]).then(function(){
+function lgUseExist(n, code, force){
+  /* 名簿にいた人＝その行にLINEをつなぐ。つながったか必ず確かめてから中へ入れる（黙って入れない） */
+  var box=$("lgSug");
+  var say=function(h){ if(box){ box.innerHTML=h; box.classList.add("on"); } };
+  var retry=function(){ return '<div class="r" style="margin-top:8px"><button type="button" class="p" onclick="lgUseExist(\''+aesc(n)+'\')">もう一度つなぐ</button></div>'; };
+  var enter=function(){ ME=n; LINE_LINK_MODE=false; try{ sessionStorage.removeItem("lg_from"); }catch(e){} saveAdmin(); renderMe(); applyLoginGate(); afterLoginUi(); };
+  if(!LIFF_ID || LINE_PREVIEW){ enter(); return; }   /* 確認用のファイル＝LINEが無いので、そのまま入る */
+  if(!LINE_USERID){                      /* 本番はLINEのIDを必ず取る。取れていないなら入れない */
+    say('<b>LINEとつながっていません。</b><br>先にLINEとつないでください。つながないと、次に開いたときまた名前を聞かれます。'
+      +'<div class="r" style="margin-top:8px"><button type="button" class="p" onclick="liffLoginNow(\'new\')">LINEとつなぐ</button></div>');
+    return;
+  }
+  var mem=(typeof MEMBERS!=="undefined"?MEMBERS:[]).filter(function(m){ return String(m.name||"").trim()===n; })[0];
+  if(mem && mem.needCode && !code){      /* 認証コードが決めてある人は、先にコードを聞く（黙って失敗しない） */
+    say('<b>'+aesc(n)+'</b> さんには認証コードが決められています。管理者に聞いて入れてください。'
+      +'<div class="r" style="margin-top:8px"><input id="lgSugCode" type="text" inputmode="numeric" autocomplete="off" placeholder="認証コード" style="flex:1 1 auto;min-width:0">'
+      +'<button type="button" class="p" onclick="lgUseExist(\''+aesc(n)+'\',(document.getElementById(\'lgSugCode\')||{}).value||\'\')">つなぐ</button></div>');
+    return;
+  }
+  say("LINEとつないでいます…");
+  try{
+    gasCall("linkLineId",[n, LINE_USERID, code||""]).then(function(res){
+      if(!res || res.ok===false){ say('<b>つながりませんでした。</b><br>'+aesc((res&&res.error)||"もう一度お試しください")+retry()); return; }
       (DATA.members||[]).forEach(function(m){ if(String(m["氏名"]||"").trim()===n) m["LINE_ID"]=LINE_USERID; });
       try{ adoptMembers(); }catch(e){}
-    }).catch(function(){}); }catch(e){}
-  }
-  ME=n; try{ sessionStorage.removeItem("lg_from"); }catch(e){} saveAdmin(); renderMe(); applyLoginGate(); afterLoginUi(); }
+      enter();
+    }).catch(function(e){ say('<b>つながりませんでした。</b><br>'+aesc((e&&e.message)||String(e))+retry()); });
+  }catch(e){ say('<b>つながりませんでした。</b><br>'+aesc(e&&e.message||String(e))+retry()); }
+}
 function lgAddSelf(){
   var go=$("lgNewGo"), nm=($("lgNewName").value||"").trim(), ro=($("lgNewRole").value||"").trim();
   if(!nm){ $("lgNewName").focus(); return; }
