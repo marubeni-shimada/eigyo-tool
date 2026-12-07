@@ -2998,7 +2998,20 @@ function bindMobileNav(){
   // レール項目タップ→スマホでは閉じる（既存onclickの後に閉じる）
   document.querySelectorAll(".rail .ri").forEach(function(n){ n.addEventListener("click",function(){ rail.classList.remove("open"); if(scrim)scrim.classList.remove("on"); syncBtmNav(n.dataset.v); }); });
   // 下タブ→ビュー切替（対応するレール項目をクリック）
-  document.querySelectorAll("#btmnav a").forEach(function(a){ a.onclick=function(e){ e.preventDefault(); var v=a.dataset.v; var ri=document.querySelector('.rail .ri[data-v="'+v+'"]'); if(ri) ri.click(); syncBtmNav(v); }; });
+  /* 下タブ→ビュー切替。フッターはこのスクリプトより後ろに書かれていて、この時点ではまだ存在しない。
+     なので個々のボタンに付けるのではなく、画面全体で押された場所を見る（後から出てきても効く） */
+  if(!window._btmBound){
+    window._btmBound = true;
+    document.addEventListener("click", function(e){
+      var t=e.target, a=null;
+      while(t && t!==document){ if(t.tagName==="A" && t.parentNode && t.parentNode.id==="btmnav"){ a=t; break; } t=t.parentNode; }
+      if(!a) return;
+      e.preventDefault();
+      var v=a.getAttribute("data-v");
+      var ri=document.querySelector('.rail .ri[data-v="'+v+'"]'); if(ri) ri.click();
+      syncBtmNav(v);
+    }, false);
+  }
 }
 function syncBtmNav(v){ document.querySelectorAll("#btmnav a").forEach(function(a){ a.classList.toggle("on", a.dataset.v===v); }); }
 
