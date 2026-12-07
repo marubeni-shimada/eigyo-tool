@@ -879,6 +879,14 @@ function csvRows(text){
 function _d(s){ var m=String(s||"").match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); return m?(m[1]+"-"+("0"+m[2]).slice(-2)+"-"+("0"+m[3]).slice(-2)):""; }
 function _dt(s){ var m=String(s||"").match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D+(\d{1,2}):(\d{2})/); return m?(m[1]+"-"+("0"+m[2]).slice(-2)+"-"+("0"+m[3]).slice(-2)+" "+("0"+m[4]).slice(-2)+":"+m[5]):""; }
 function _n(s){ var n=Number(String(s||"").replace(/[,\s]/g,"")); return isNaN(n)?0:n; }
+/* ===== 日報の「同じものか」を見分ける鍵 =====
+   日付＋氏名＋訪問先＋目的＋報告事項 が同じなら、それは同じ日報とみなす。
+   空白・改行・全角スペースのゆれは無視する。GAS側の nipKey_() と同じ作りにすること。 */
+function _nipT(v){ return String(v==null?"":v).replace(/\s+/g,""); }
+function _nipD(v){ var m=String(v==null?"":v).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); return m?(m[1]+"-"+("0"+m[2]).slice(-2)+"-"+("0"+m[3]).slice(-2)):String(v==null?"":v).slice(0,10); }
+function nipKey(o){ o=o||{}; return [_nipD(o["日付"]),_nipT(o["氏名"]),_nipT(o["訪問先"]),_nipT(o["目的"]),_nipT(o["報告事項"])].join("|"); }
+/* 中身が空っぽの行（訪問先も報告事項もない）＝取り込む意味がないので飛ばす */
+function nipBlank(o){ o=o||{}; return !_nipT(o["訪問先"]) && !_nipT(o["報告事項"]); }
 function parseNippouCSV(text){
   var rows=csvRows(text); if(rows.length<2) return [];
   var H=rows[0].map(function(x){return String(x).trim();});
@@ -2509,9 +2517,10 @@ function renderAdmin(){
       +'<br>会議室の通知を受け取る人：<b>'+(kaigiTargets().length)+'人</b></div>'
       +'<p class="amut" style="margin-top:9px">夕方のまとめは、GASで <code>setupDigest</code> を1回実行すると毎日動きます。</p></div>';
     host.innerHTML += '<div class="acard"><h3>日報データの取込（CSV）</h3>'
-      +'<p class="amut">クラフトバンク等から出した<b>日報CSV</b>を取り込み、クラウド（スプレッドシート）に保存します。文字コードはShift-JIS/UTF-8どちらでも自動判定。'
-      +'<b>追加</b>＝今のデータに足す／<b>入れ替え</b>＝全部を今回のCSVで置き換え。</p>'
-      +'<div class="arow"><input type="file" id="csvFile" accept=".csv" style="font-size:13px">'
+      +'<p class="amut">クラフトバンク等から出した<b>日報CSV</b>を取り込み、クラウド（スプレッドシート）に保存します。文字コードはShift-JIS/UTF-8どちらでも自動判定。<b>ファイルは何個でも一度に選べます</b>（Ctrlを押しながらクリック）。<br>'
+      +'<b>すでに入っている日報と同じものは、自動で飛ばします。</b>同じかどうかは「日付・氏名・訪問先・目的・報告事項」が全部同じかで見ます。取り込む前に<b>「飛ばす件数／新しく入る件数」を画面に出します</b>ので、確かめてからボタンを押せます。<br>'
+      +'<b>追加</b>＝今のデータに足す（重複は飛ばす）／<b>入れ替え</b>＝全部を今回のCSVで置き換え。</p>'
+      +'<div class="arow"><input type="file" id="csvFile" accept=".csv" multiple style="font-size:13px">'
       +'<label style="font-size:12.5px"><input type="radio" name="csvmode" value="add" checked> 追加</label>'
       +'<label style="font-size:12.5px"><input type="radio" name="csvmode" value="replace"> 入れ替え</label>'
       +'<button class="btn pri" id="csvGo" disabled>取り込む</button></div>'
@@ -2541,20 +2550,65 @@ function renderAdmin(){
     (function(){
       var f=$("csvFile"), go=$("csvGo"), msg=$("csvMsg"), parsed=null;
       if(!f) return;
-      f.onchange=function(){ var file=f.files[0]; if(!file){go.disabled=true;return;}
+      function K(n){ return Number(n||0).toLocaleString(); }
+      function curMode(){ var m=document.querySelector('input[name=csvmode]:checked'); return m?m.value:"add"; }
+      function readOne(file){ return new Promise(function(res,rej){
         var rd=new FileReader();
-        rd.onload=function(){ try{ parsed=parseNippouCSV(decodeCSVBytes(new Uint8Array(rd.result)));
-          msg.textContent=parsed.length+" 件を読み込みました。「取り込む」で保存します。"; go.disabled=parsed.length===0;
-        }catch(e){ msg.textContent="読み込みエラー："+e; go.disabled=true; } };
+        rd.onload=function(){ try{ res(parseNippouCSV(decodeCSVBytes(new Uint8Array(rd.result)))); }catch(e){ rej(new Error(file.name+"："+e.message)); } };
+        rd.onerror=function(){ rej(new Error(file.name+" が読めませんでした")); };
         rd.readAsArrayBuffer(file);
+      }); }
+      /* ファイルを選んだら：読む → 空の行とCSV内の重複を落とす → クラウドと照らし合わせて件数を出す */
+      f.onchange=function(){
+        var files=Array.prototype.slice.call(f.files||[]);
+        parsed=null; go.disabled=true; go.textContent="取り込む";
+        if(!files.length){ msg.innerHTML=""; return; }
+        msg.innerHTML="読み込み中…";
+        Promise.all(files.map(readOne)).then(function(lists){
+          var all=[].concat.apply([],lists), read=all.length;
+          var blank=0; all=all.filter(function(o){ if(nipBlank(o)){ blank++; return false; } return true; });
+          var seen={}, dupIn=0; all=all.filter(function(o){ var k=nipKey(o); if(seen[k]){ dupIn++; return false; } seen[k]=1; return true; });
+          parsed=all;
+          var pre='読んだ件数 <b>'+K(read)+'件</b>'+(files.length>1?'（'+files.length+'ファイル）':'')
+                 +(blank?'<br>中身が空の行 <b>'+K(blank)+'件</b> … 飛ばします':'')
+                 +(dupIn?'<br>CSVの中で同じもの <b>'+K(dupIn)+'件</b> … 飛ばします':'');
+          if(curMode()==="replace"){
+            msg.innerHTML=pre+'<br><b style="color:var(--red)">入れ替え</b>＝今の日報を全部消して、この <b>'+K(parsed.length)+'件</b> にします。';
+            go.disabled=parsed.length===0; go.textContent="入れ替える（"+K(parsed.length)+"件）"; return;
+          }
+          msg.innerHTML=pre+'<br>すでに入っている日報と照らし合わせています…';
+          return gasCall("countNippouDup",[parsed.map(nipKey)]).then(function(r){
+            var dup=(r&&r.dup)||0, add=parsed.length-dup;
+            msg.innerHTML=pre
+              +'<br>すでにある日報と同じもの <b>'+K(dup)+'件</b> … 飛ばします'
+              +'<br>新しく入るもの <b style="color:var(--green)">'+K(add)+'件</b>'
+              +(r&&r.cur!=null?'<br><span style="opacity:.7">※ いま入っている日報は '+K(r.cur)+'件です</span>':'');
+            go.disabled=(add===0); go.textContent=(add===0?"入れるものはありません":"取り込む（"+K(add)+"件）");
+          }).catch(function(e){
+            msg.innerHTML=pre+'<br>照らし合わせができませんでした（'+e.message+'）。<b>取り込むときに重複は自動で飛ばします。</b>';
+            go.disabled=parsed.length===0; go.textContent="取り込む";
+          });
+        }).catch(function(e){ msg.innerHTML="読み込みエラー："+e.message; go.disabled=true; });
       };
-      go.onclick=function(){ if(!parsed||!parsed.length) return;
-        var mode=document.querySelector('input[name=csvmode]:checked').value;
-        go.disabled=true; msg.textContent="保存中…（"+parsed.length+"件）";
-        gasCall("importNippouCSV",[parsed, mode]).then(function(n){
-          msg.textContent="✅ "+n+" 件を保存しました。画面を更新します…";
-          setTimeout(function(){ location.reload(); },1200);
-        }).catch(function(e){ msg.textContent="保存エラー："+e; go.disabled=false; });
+      document.querySelectorAll('input[name=csvmode]').forEach(function(rb){ rb.onchange=function(){ if(f.files&&f.files.length) f.onchange(); }; });
+      /* 取り込みは400件ずつ送る（まとめて送ると大きすぎて失敗するため）。重複はGAS側でも必ず飛ばす */
+      go.onclick=function(){
+        if(!parsed||!parsed.length) return;
+        var md=curMode(), CH=400, i=0, added=0, skipped=0;
+        go.disabled=true;
+        function step(){
+          var part=parsed.slice(i,i+CH);
+          if(!part.length){
+            msg.innerHTML='✅ <b>'+K(added)+'件</b>を入れました。'+(skipped?'すでにあった <b>'+K(skipped)+'件</b>は飛ばしました。':'')+'<br>画面を更新します…';
+            setTimeout(function(){ location.reload(); },1800); return;
+          }
+          msg.innerHTML='保存中… '+K(Math.min(i+part.length,parsed.length))+' / '+K(parsed.length)+'件';
+          gasCall("importNippouCSV",[part, (i===0?md:"add")]).then(function(r){
+            if(r && typeof r==="object"){ added+=(r.added||0); skipped+=(r.skipped||0); } else { added+=part.length; }
+            i+=CH; step();
+          }).catch(function(e){ msg.innerHTML='保存エラー：'+e.message+'<br>（'+K(added)+'件まで入りました。もう一度「取り込む」を押すと、入ったぶんは飛ばして続きから入ります）'; go.disabled=false; });
+        }
+        step();
       };
     })();
     (function(){
