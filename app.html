@@ -84,8 +84,18 @@ body{font-family:"Noto Sans JP",-apple-system,"Hiragino Kaku Gothic ProN",sans-s
 .kanban{display:flex;gap:11px;overflow-x:auto;padding-bottom:8px;align-items:flex-start}
 .col{flex:0 0 232px;background:#eef1f3;border-radius:8px;padding:0 0 10px;display:flex;flex-direction:column;min-height:120px}
 .col.dragover{outline:2px dashed var(--green);outline-offset:-2px}
-.col .ch{color:#fff;font-size:11px;font-weight:700;padding:7px 11px;border-radius:8px 8px 0 0;display:flex;align-items:center;gap:7px}
+.col .ch{color:#fff;font-size:11px;font-weight:700;padding:6px 11px 7px;border-radius:8px 8px 0 0}
+.col .ch .r1{display:flex;align-items:center;gap:7px}
 .col .ch .c{margin-left:auto;background:rgba(255,255,255,.28);border-radius:20px;padding:0 7px;font-size:10px}
+.col .ch .amt{margin-top:2px;text-align:right;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.2px}
+/* 案件の合計（一覧・シートの一番下） */
+.anktot{border-top:2px solid var(--ink)}
+.anktot td{font-size:11.5px;padding:5px 8px;border-bottom:1px solid #eef1f2}
+.anktot .hd td{font-size:10.5px;color:var(--mute);font-weight:800;padding-top:9px;border-bottom:none}
+.anktot .sb td{color:var(--sub)}
+.anktot .tt td{font-weight:900;font-size:13px;border-top:1px solid var(--ink)}
+.anktot .ls td{color:var(--red);font-weight:700;border-top:1px dashed var(--line)}
+.anktot .r{text-align:right;font-variant-numeric:tabular-nums}
 .col .body{display:flex;flex-direction:column;gap:8px;padding:9px;min-height:40px}
 .deal{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 11px;cursor:grab}
 .deal:hover{border-color:#cdd3d8;box-shadow:0 2px 6px rgba(0,0,0,.05)}
@@ -106,7 +116,36 @@ body{font-family:"Noto Sans JP",-apple-system,"Hiragino Kaku Gothic ProN",sans-s
 .rep .hd b{font-size:12px}.rep .hd small{color:var(--sub);font-size:10px}
 .rep .hd .d{margin-left:auto;color:var(--sub);font-size:10px}
 .rep .bd{font-size:11.5px;line-height:1.7;color:#333;white-space:pre-wrap}
-.rep .meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.rep .meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;align-items:center}
+/* 日報の「確認した」（2026-12-15） */
+.rep.unseen{border-left:3px solid #e9a21c}
+.nsn{margin-left:auto;display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.nsnbtn{border:1px solid #cfd5d9;background:#fff;border-radius:7px;padding:4px 12px;font-size:11px;
+  font-weight:800;font-family:inherit;cursor:pointer;color:var(--sub)}
+.nsnbtn:hover{border-color:var(--green);color:var(--green-d);background:var(--green-l)}
+.nsnok{font-size:10px;font-weight:800;color:var(--green-d);background:var(--green-l);
+  border-radius:20px;padding:3px 10px}
+.nsnok .nm{font-weight:900}
+.nsntag{font-size:9.5px;font-weight:800;color:#8a5a06;background:#fdf1e0;border-radius:20px;padding:2px 9px}
+.nsnhdr{display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--line);
+  border-radius:10px;padding:9px 12px;margin-bottom:10px;font-size:12px}
+.nsnhdr .c{font-size:11px;font-weight:800;color:#8a5a06;background:#fdf1e0;border-radius:20px;padding:3px 11px}
+/* 工事担当者の枠 */
+.kjn{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;
+  border:1px solid #cfd5d9;border-radius:999px;padding:4px 7px 4px 12px;background:#fff}
+.kjn i{font-style:normal;color:var(--mute);cursor:pointer;font-size:14px;line-height:1;
+  width:17px;height:17px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.kjn i:hover{background:#fbe9e6;color:var(--red)}
+.kjp{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;border:1px dashed #cfd5d9;
+  border-radius:999px;padding:3px 11px;background:#fafbfb;color:var(--sub);cursor:pointer;margin:0 5px 5px 0}
+.kjp:hover{border-style:solid;border-color:var(--green);color:var(--green-d);background:var(--green-l);font-weight:700}
+/* 一度入れた言葉を覚える */
+.sugbox{position:fixed;z-index:1200;background:#fff;border:1px solid #cfd5d9;border-radius:9px;
+  box-shadow:0 10px 26px rgba(16,22,28,.16);overflow:auto;max-height:244px;display:none}
+.sugbox b{display:block;font-size:10px;font-weight:800;color:var(--mute);padding:7px 11px 4px}
+.sugbox div{padding:7px 11px;font-size:13.5px;cursor:pointer;border-top:1px solid #f1f4f5}
+.sugbox div:hover{background:var(--green-l);color:var(--green-d);font-weight:700}
+.nsnhdr button{margin-left:auto}
 /* テーブル */
 table{width:100%;border-collapse:collapse;font-size:12px}
 th{text-align:left;color:var(--sub);font-size:10px;font-weight:700;padding:9px 11px;border-bottom:1px solid var(--line);background:#fafbfb}
@@ -260,7 +299,7 @@ tr:hover td{background:#fafbfb}
 .calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
 .cwh{text-align:center;font-size:10.5px;font-weight:700;color:var(--sub);padding:2px 0}
 .cwh.sun{color:#c02718}.cwh.sat{color:#2563eb}
-.cxl{min-height:62px;border:1px solid var(--line);border-radius:8px;padding:6px 7px;position:relative;background:#fff}
+.cxl{min-height:62px;border:1px solid var(--line);border-radius:8px;padding:6px 7px;position:relative;background:#fff;min-width:0;overflow:hidden}
 .cxl.blank{border:0;background:transparent}
 .cxl .dn{font-size:11px;font-weight:700;color:#4a535b}
 .cxl .dn.sun{color:#c02718}.cxl .dn.sat{color:#2563eb}
@@ -345,6 +384,43 @@ select.scell{cursor:pointer}
 .callegend span{display:inline-flex;align-items:center;gap:5px}
 .callegend i{width:12px;height:12px;border-radius:3px;display:inline-block}
 @media(max-width:820px){ .calgrid{gap:3px;padding:8px} .cxl{min-height:46px;padding:4px 5px} .cxl .dn{font-size:10px} .cxl.miss .x,.cxl.ok .cnt,.cxl.tdy .tn{font-size:8px;left:5px;bottom:3px} .cxl .hol{font-size:7px;top:3px;right:4px;max-width:40px} }
+/* ===== スマホ幅（700px以下）のカレンダー：マスは「数字＋色の点」だけにして、中身は下のリストへ ===== */
+.callist{display:none;background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:9px;overflow:hidden}
+.callist .clh{font-size:10.5px;font-weight:800;color:var(--sub);padding:8px 11px 6px;background:#fafbfb;border-bottom:1px solid var(--line)}
+.callist .clh b{color:var(--red);margin-left:6px}
+.callist .clr{display:flex;align-items:center;gap:9px;padding:9px 11px;border-bottom:1px solid #f1f3f4;font-size:12.5px;cursor:pointer}
+.callist .clr:last-child{border-bottom:0}
+.callist .clr .cld{font-weight:800;font-variant-numeric:tabular-nums;min-width:52px}
+.callist .clr .clw{font-size:10.5px;color:var(--mute)}
+.callist .clr .clgo{margin-left:auto;font-size:11px;font-weight:800;color:#fff;background:var(--green);border-radius:6px;padding:4px 10px}
+.callist .clnone{padding:11px;font-size:12px;color:var(--mute);text-align:center}
+.calbars{display:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 11px}
+.calbars .cbh{font-size:10.5px;color:var(--sub);font-weight:700;margin:0 0 6px}
+.calbars .cbr{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #f4f6f7}
+.calbars .cbr:last-child{border-bottom:0}
+.calbars .cbr .cbn{font-size:12px;font-weight:700;min-width:74px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calbars .cbr .cbb{flex:1;display:flex;gap:2px;min-width:0}
+.calbars .cbr .cbb i{flex:1;height:12px;border-radius:2px;display:block;min-width:0}
+.calbars .cbr .cbm{font-size:11px;font-weight:800;color:var(--sub);min-width:24px;text-align:right}
+.calbars .cbr .cbm.bad{color:var(--red)}
+.callegend .lgsm{display:none}
+.callegend .lgsm i{border-radius:50%;width:9px;height:9px}
+@media(max-width:700px){
+  .calgrid .cxl{min-height:40px;padding:3px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+  .calgrid .cxl .dn{font-size:12px}
+  .calgrid .cxl .cnt,.calgrid .cxl .x,.calgrid .cxl .tn,.calgrid .cxl .hol{display:none}
+  .calgrid .cxl.ok::after,.calgrid .cxl.miss::after,.calgrid .cxl.tdy::after{content:"";width:6px;height:6px;border-radius:50%;display:block;flex:none}
+  .calgrid .cxl.ok::after{background:#2f9170}
+  .calgrid .cxl.miss::after{background:#e4574a}
+  .calgrid .cxl.tdy::after{background:#e9c558}
+  .calgrid .cxl .ywrap{position:absolute;top:3px;right:4px;margin:0;width:5px;height:5px;border-radius:50%;background:#2563eb;gap:0;overflow:hidden}
+  .calgrid .cxl .ywrap .ypill{display:none}
+  .callist{display:block}
+  .calmatrix{display:none}
+  .calbars{display:block}
+  .callegend .lgsm{display:inline-flex}
+  .callegend .lgbig{display:none}
+}
 
 /* ===== スマホ：完全レスポンシブ仕上げ ===== */
 @media(max-width:820px){
@@ -384,6 +460,27 @@ select.scell{cursor:pointer}
 .nsug.fix{background:var(--green-l);border-color:#bcdccf;cursor:default}
 .nhint{font-size:11.5px;color:var(--sub);margin-top:5px;line-height:1.6}
 .ndone{display:none;border:1px solid #bcdccf;background:var(--green-l);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;color:var(--green-d)}
+/* 日報を保存したあとの「案件にする／ステータスを変える」パネル（2026-12-15） */
+.nank{border:1px solid #bcdccf;border-radius:9px;background:#fff;margin-top:9px;overflow:hidden}
+.nank .nh{font-size:11.5px;font-weight:800;color:var(--green-d);padding:8px 11px 6px;background:var(--green-l)}
+.nank .nh2{font-size:11.5px;font-weight:800;color:var(--sub);padding:8px 11px 6px;background:#fafbfb;border-top:1px solid #eef1f2}
+.nank .nb{padding:9px 11px;border-top:1px solid #eef1f2}
+.nank .nb:first-child{border-top:0}
+.nank .nt{font-size:12.5px;font-weight:700;color:var(--ink)}
+.nank .nbd{display:inline-block;font-size:10px;font-weight:800;color:#fff;border-radius:5px;padding:1px 8px;vertical-align:1px}
+.nank .ns,.nank .ns2{font-size:11px;color:var(--mute);margin-top:3px;line-height:1.5}
+.nank .ns b{color:var(--green-d)}
+.nank .nrow{margin-top:8px;display:flex;gap:7px;flex-wrap:wrap}
+.nank .nstp{display:flex;gap:4px;flex-wrap:wrap;margin-top:7px}
+.nank .nstp button{border:1px solid #cfd5d9;background:#fff;border-radius:999px;padding:3px 10px;
+  font-size:11px;font-weight:700;font-family:inherit;cursor:pointer;color:var(--sub)}
+.nank .nstp button:hover{border-color:var(--green);color:var(--green-d);background:var(--green-l)}
+.nguess{border:1px solid #e4cfa6;background:#fdf6e8;border-radius:9px;padding:9px 11px;margin-top:9px}
+.nguess .g1{font-size:12px;color:#6b4a06;line-height:1.55}
+.nguess .g1 b{color:#8a5a06}
+.nguess .g1 q{font-style:normal;background:#fff;border-radius:4px;padding:1px 5px;border:1px solid #e9dcc0}
+.nguess .nrow{margin-top:8px;display:flex;gap:7px;flex-wrap:wrap}
+.nguess .btn.pri{background:#8a5a06;border-color:#8a5a06}
 
 /* ===== 要確認（棚卸し）／最後に動いた日 ===== */
 .ykband{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid #f3c6bf;background:#fdeceb;color:#8a2017;border-radius:11px;padding:11px 14px;font-size:13.5px;font-weight:700;margin-bottom:12px}
@@ -483,7 +580,7 @@ select.scell{cursor:pointer}
   <div class="box">
     <h2 id="npTtl">会議室予約だけ使えます</h2>
     <p id="npSub">このアカウントで開けるのは会議室予約だけです。</p>
-    <button class="go" id="npGo" onclick="location.href=KAIGI_URL">会議室予約をひらく</button>
+    <button class="go" id="npGo" onclick="openKaigi()">会議室予約をひらく</button>
     <div class="hint">ページを増やしたいときは、管理者に伝えてください。</div>
   </div>
 </div>
@@ -545,7 +642,7 @@ select.scell{cursor:pointer}
         <div class="rectabs" id="ankTabs"><a class="on" data-f="" onclick="ankTab(this)">すべて</a><a data-f="mine" onclick="ankTab(this)">自分の担当</a><a data-f="open" onclick="ankTab(this)">進行中</a><a data-f="lost" onclick="ankTab(this)">失注</a></div>
         <div id="ankYK"></div>
         <div class="kanban" id="kanban"></div>
-        <div id="ankList" style="display:none"><div class="card" style="padding:2px"><table><thead><tr><th>現場名</th><th>種別</th><th>ステータス</th><th>営業</th><th>役員</th><th>発注者</th><th>工種</th><th style="text-align:right">見積金額</th></tr></thead><tbody id="ankListBody"></tbody></table></div></div>
+        <div id="ankList" style="display:none"><div class="card" style="padding:2px"><table><thead><tr><th>現場名</th><th>種別</th><th>ステータス</th><th>営業</th><th>役員</th><th>発注者</th><th>工種</th><th style="text-align:right">見積金額</th></tr></thead><tbody id="ankListBody"></tbody><tfoot id="ankListFoot" class="anktot"></tfoot></table></div></div>
         <div id="ankSheet" style="display:none"></div>
       </section>
       <!-- 日報 -->
@@ -612,7 +709,7 @@ select.scell{cursor:pointer}
       <div class="fld"><label>現場名 *</label><input id="d_site" placeholder="例：大井川マンション 外構改修"></div>
       <div class="fld row2"><div class="fld"><label>発注者</label><input id="d_client" placeholder="例：大野不動産㈱"></div><div class="fld"><label>ステータス</label><select id="d_status"></select></div></div>
       <div class="fld row2"><div class="fld"><label>種別</label><select id="d_type"><option>材料</option><option>工事</option></select></div><div class="fld"><label>見積金額（円）</label><input id="d_amount" type="text" inputmode="numeric" class="money" placeholder="例：4,800,000"></div></div>
-      <div class="fld" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px"><div class="fld"><label>営業担当者</label><input id="d_rep" placeholder="氏名"></div><div class="fld"><label>工事担当者</label><input id="d_koujiRep" placeholder="氏名"></div><div class="fld"><label>担当役員</label><input id="d_officer" placeholder="氏名"></div></div>
+      <div class="fld" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px"><div class="fld"><label>営業担当者</label><input id="d_rep" placeholder="氏名"></div><div class="fld"><label>工事担当者</label><select id="d_koujiRep" onchange="koujiRepPick()"><option value="">— 選んでください —</option></select><div id="d_koujiRepFree" style="display:none;margin-top:7px"><input id="d_koujiRepTxt" placeholder="氏名を打つ"><div class="sub" style="font-size:10.5px;color:var(--green-d);font-weight:700;margin-top:4px">打った名前は、次から候補に出ます</div></div></div><div class="fld"><label>担当役員</label><input id="d_officer" placeholder="氏名"></div></div>
       <div class="fld row2"><div class="fld"><label>受注区分</label><input id="d_kubun" placeholder="例：元請"></div><div class="fld"><label>工種</label><input id="d_koushu" placeholder="例：外構"></div></div>
       <div class="fld row2"><div class="fld"><label>自（着手）</label><input id="d_from" placeholder="例：2026-11-01"></div><div class="fld"><label>至（完了）</label><input id="d_to" placeholder="例：2026-12-20"></div></div>
       <div class="fld"><label>業者</label><input id="d_gyousha" placeholder="施工予定業者／仕入業者"></div>
@@ -682,6 +779,16 @@ select.scell{cursor:pointer}
 var GAS_URL = "https://script.google.com/macros/s/AKfycbyw2jiKYjytfEjtWhtTB_PbjT8I8SZ7KrtaJ4XJL4xK4S-eO9EYzthrwltsf6PuUMzxvg/exec";
 /* ===== 会議室予約（別画面）。同じ場所に kaigi.html を置くので相対パスでよい ===== */
 var KAIGI_URL = "kaigi.html";
+/* いま開いているページ（レールで "on" が付いている項目）を返す */
+function curView(){ try{ var n=document.querySelector(".rail .ri.on[data-v]"); return (n&&n.dataset.v)||"dash"; }catch(e){ return "dash"; } }
+/* 会議室へ：新しいタブを開かず、同じ画面で切り替える（タブの行き来が苦手な人のため）。
+   どのページから来たかを ?from= で渡し、会議室の「もどる」で同じ場所へ帰す。 */
+function openKaigi(){
+  var v=curView();
+  /* 帰り道を控えておく（本番はローダーのindex.html、手元は営業管理システム.html と場所が違うため） */
+  try{ sessionStorage.setItem("eigyo_back", JSON.stringify({u:location.pathname+location.search, v:v})); }catch(e){}
+  location.href = KAIGI_URL+(KAIGI_URL.indexOf("?")<0?"?":"&")+"from="+encodeURIComponent(v);
+}
 /* ===== LINE（下準備）＝LIFF登録後にLIFF IDを入れる。空なら従来の仮ログインのまま ===== */
 var LIFF_ID = "2009149815-hXigktE9";
 var LINE_USERID = "", LINE_NAME = "", LINE_LINK_MODE = false, LIFF_PENDING = false;
@@ -736,7 +843,7 @@ var SAMPLE={
 };
 /* ===== 状態 ===== */
 var DATA={customers:[],anken:[],reports:[]};
-var ANK=[], REP=[], CUST=[];
+var ANK=[], REP=[], CUST=[], KOUJI=[];
 var TOKUI=[], TOKUI_LOADED=false, TOKUI_LOADING=false;  // 得意先マスタ（弥生）＝顧客タブを開いた時だけ遅延読込
 var USING_SAMPLE=false, editIdx=-1;
 var _ankenLoaded=false, _reportsLoaded=false;  // 3分割読込の完了フラグ（未完了は「読み込み中」表示にして0件に見せない）
@@ -799,7 +906,7 @@ function gasRead(fn, tries){
 /* 社員シート（クラウド）をログインの名簿として採用。getMembers と getCore のどちらが先に返っても効くように関数化 */
 function adoptMembers(){
   if(!(DATA.members && DATA.members.length)) return false;
-  MEMBERS = DATA.members.map(function(m){ return {name:m["氏名"]||m.name||"", role:m["役割"]||m.role||"", line:m["LINE_ID"]||m.line||"", noti:!!(m["日報通知"]!=null?m["日報通知"]:(m["通知を受取"]||m.noti)), kaigi:parseNeed(m["会議室通知"]!=null?m["会議室通知"]:m.kaigi), need:parseNeed(m["日報必須"]!=null?m["日報必須"]:m.need), pages:parsePages(m["開けるページ"])}; }).filter(function(m){return m.name;});
+  MEMBERS = DATA.members.map(function(m){ return {name:m["氏名"]||m.name||"", role:m["役割"]||m.role||"", line:m["LINE_ID"]||m.line||"", noti:!!(m["日報通知"]!=null?m["日報通知"]:(m["通知を受取"]||m.noti)), kaigi:parseNeed(m["会議室通知"]!=null?m["会議室通知"]:m.kaigi), need:parseNeed(m["日報必須"]!=null?m["日報必須"]:m.need), pages:parsePages(m["開けるページ"]), canSeen:isOnTrue(m["日報確認"]), goal:nn(m["売上目標"]), gpGoal:nn(m["粗利目標"])}; }).filter(function(m){return m.name;});
   return true;
 }
 /* 名簿（社員シート）から消されていたら、この端末の記憶を捨ててログイン画面に戻す。
@@ -834,6 +941,7 @@ function boot(){
     if(!membersOK && c && c.members){ DATA.members=c.members; }
     DATA.anken=((c&&c.anken)||[]).map(adaptAnken);
     DATA.customers=(c&&c.customers)||[];
+    if(c && c.kouji) KOUJI=(c.kouji||[]).map(function(n){return String(n||"").trim();}).filter(Boolean);
     _ankenLoaded=true; USING_SAMPLE=false; afterLoad("クラウド共有に接続");
   }).catch(function(e){ console.warn("getCore", e);
     if(!membersOK){ useSample("GASに接続できませんでした"); }
@@ -1055,6 +1163,7 @@ function adaptReport(o){
     kettei:Number(String(o["決定売上"]||0).replace(/[,\s]/g,""))||0,
     arari:Number(String(o["粗利額"]||0).replace(/[,\s]/g,""))||0,
     memo:String(o["報告事項"]||""),
+    seen:String(o["確認"]||""),
     _id:o["id"]||"", _start:o["開始時刻"]||"", _end:o["終了時刻"]||"", _yaku:o["役職"]||"", _upd:o["更新日時"]||""
   };
 }
@@ -1070,6 +1179,15 @@ function adaptAnken(a){
   };
 }
 
+/* 会議室から「もどる」で帰ってきたとき（#v=nippou など）に、元のページを開き直す */
+function applyHashView(){
+  try{
+    var m=String(location.hash||"").match(/^#v=([a-z]+)$/); if(!m) return;
+    var n=document.querySelector('.rail .ri[data-v="'+m[1]+'"]');
+    if(n && n.offsetParent!==null) n.click();      /* 開けないページなら何もしない */
+    history.replaceState(null,"",location.pathname+location.search);
+  }catch(e){}
+}
 function afterLoad(connMsg){
   ANK=DATA.anken.map(function(a,i){a._i=i;return a;});
   REP=DATA.reports.map(function(r,i){r._i=i; r._nsite=normSite(r.site); r._ncust=normSite(r.cust); return r;});
@@ -1094,6 +1212,8 @@ function afterLoad(connMsg){
   renderDash(); renderAnken(); renderNippou(); renderCustomer(); fillStatusSelect(); fillCustList(); fillAnkenSiteList(); fillCalTarget(); renderCalendar(); try{renderBI();}catch(e){} try{initReportView();}catch(e){}
   try{ checkStillMember(); }catch(e){}         // 名簿から消されていたらログイン画面へ戻す
   if(ME){ try{ afterLoginUi(); }catch(e){} }   // 記憶済み：ログイン画面を出さず各種デフォルト(自分の日報/カレンダー/管理者判定)を適用
+  try{ applyHashView(); }catch(e){}
+  setTimeout(function(){ try{ applyHashView(); }catch(e){} },600);
 }
 function buildFilters(){
   // 担当プルダウンは「社員」シート（MEMBERS）から取る（日報・案件データからは取らない＝会社名混入を防ぐ）
@@ -1109,6 +1229,128 @@ function buildFilters(){
 }
 function statusOptions(cur){ var a=STATUS.slice(); if(cur && a.indexOf(cur)<0) a.unshift(cur); return a; }
 function fillStatusSelect(cur){ $("d_status").innerHTML=statusOptions(cur).map(function(s){return '<option>'+esc(s)+'</option>';}).join(""); }
+/* ===== 一度入れた言葉を覚える（2026-12-15）=====
+   これまでにこのシステムに入っている言葉を、よく使う順に候補として出す（押すと入る）。 */
+function wordsFor(key){
+  var raw=[];
+  function add(v){ v=String(v==null?"":v).trim(); if(v) raw.push(v); }
+  try{
+    if(key==="client"){ (ANK||[]).forEach(function(a){ add(a.client); });
+                        (CUST||[]).forEach(function(c){ add(c&&c.name); });
+                        (TOKUI||[]).forEach(function(t){ add(t&&t["顧客名"]); }); }
+    else if(key==="kubun"){   (ANK||[]).forEach(function(a){ add(a.kubun); }); }
+    else if(key==="koushu"){  (ANK||[]).forEach(function(a){ add(a.koushu); }); }
+    else if(key==="gyousha"){ (ANK||[]).forEach(function(a){ add(a.gyousha); }); }
+    else if(key==="aite"){    (REP||[]).forEach(function(r){ add(r.aite); }); }
+    else if(key==="purpose"){ (REP||[]).forEach(function(r){ add(r.purpose); });
+                              (typeof YOTEI!=="undefined"?YOTEI:[]).forEach(function(y){ add(y&&y.purpose); }); }
+    else if(key==="product"){ (REP||[]).forEach(function(r){ add(r.product); }); }
+  }catch(e){}
+  var cnt={}, ord=[];
+  raw.forEach(function(v){ if(cnt[v]==null){ cnt[v]=0; ord.push(v); } cnt[v]++; });
+  ord.sort(function(x,y){ return cnt[y]-cnt[x] || x.localeCompare(y); });
+  return ord;
+}
+var SUGBOX=null, SUGIN=null;
+function sugEl(){
+  if(!SUGBOX){
+    SUGBOX=document.createElement("div"); SUGBOX.className="sugbox"; document.body.appendChild(SUGBOX);
+    SUGBOX.addEventListener("mousedown",function(e){
+      var t=e.target.closest("div[data-v]"); if(!t||!SUGIN) return;
+      e.preventDefault();
+      SUGIN.value=t.getAttribute("data-v");
+      try{ SUGIN.dispatchEvent(new Event("input",{bubbles:true})); }catch(_){}
+      try{ SUGIN.dispatchEvent(new Event("change",{bubbles:true})); }catch(_){}
+      sugHide();
+    });
+  }
+  return SUGBOX;
+}
+function sugHide(){ if(SUGBOX) SUGBOX.style.display="none"; SUGIN=null; }
+function sugShow(inp,key,title){
+  var q=String(inp.value||"").trim(), list=wordsFor(key);
+  var k=""; try{ k=q?coKey(q):""; }catch(e){}
+  var hit=list.filter(function(v){
+    if(!q) return true;
+    if(v.indexOf(q)>=0) return true;
+    try{ return !!k && coKey(v).indexOf(k)>=0; }catch(e){ return false; }
+  }).slice(0,20);
+  if(!hit.length){ sugHide(); return; }
+  var box=sugEl(), r=inp.getBoundingClientRect();
+  box.innerHTML='<b>'+esc(title)+'</b>'+hit.map(function(v){ return '<div data-v="'+aesc(v)+'">'+esc(v)+'</div>'; }).join("");
+  box.style.left=Math.round(r.left)+"px";
+  box.style.width=Math.round(r.width)+"px";
+  box.style.top=Math.round(r.bottom+4)+"px";
+  box.style.maxHeight=Math.max(120, Math.round(window.innerHeight-r.bottom-16))+"px";
+  box.style.display="block";
+  SUGIN=inp;
+}
+function sugAttach(id,key,title){
+  var inp=$(id); if(!inp || inp._sug) return; inp._sug=1;
+  inp.setAttribute("autocomplete","off");
+  inp.addEventListener("focus",function(){ sugShow(inp,key,title); });
+  inp.addEventListener("input",function(){ sugShow(inp,key,title); });
+  inp.addEventListener("blur",function(){ setTimeout(sugHide,130); });
+}
+function sugInit(){
+  sugAttach("d_client","client","これまでに入れた発注者");
+  sugAttach("d_kubun","kubun","これまでに入れた受注区分");
+  sugAttach("d_koushu","koushu","これまでに入れた工種");
+  sugAttach("d_gyousha","gyousha","これまでに入れた業者");
+  sugAttach("n_aite","aite","これまでに入れた相手");
+  sugAttach("n_purpose","purpose","これまでに入れた目的");
+  sugAttach("n_product","product","これまでに入れた販売内容");
+  sugAttach("y_purpose","purpose","これまでに入れた目的");
+}
+window.addEventListener("scroll",sugHide,true);
+window.addEventListener("resize",sugHide);
+
+/* ===== 会社名：新しく登録するときだけ、書き方のゆれを見る（2026-12-15） =====
+   ・半角カタカナ→全角、全角の英数字→半角、余分な空白　は自動でそろえる
+   ・㈱／㈲／株式会社の位置は勝手に変えない。似た会社がすでにあれば聞くだけ      */
+var CO_HK="ｧｱｨｲｩｳｪｴｫｵｶｷｸｹｺｻｼｽｾｿﾀﾁｯﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓｬﾔｭﾕｮﾖﾗﾘﾙﾚﾛﾜｦﾝ";
+var CO_ZK="ァアィイゥウェエォオカキクケコサシスセソタチッツテトナニヌネノハヒフヘホマミムメモャヤュユョヨラリルレロワヲン";
+function coKana(s){
+  s=String(s==null?"":s);
+  s=s.replace(/[ｶ-ﾎ]ﾞ/g,function(m){ var i=CO_HK.indexOf(m.charAt(0)); return i<0?m:String.fromCharCode(CO_ZK.charCodeAt(i)+1); });
+  s=s.replace(/[ﾊ-ﾎ]ﾟ/g,function(m){ var i=CO_HK.indexOf(m.charAt(0)); return i<0?m:String.fromCharCode(CO_ZK.charCodeAt(i)+2); });
+  return s.replace(/[ｦ-ﾟ]/g,function(c){ var i=CO_HK.indexOf(c); return i<0?c:CO_ZK.charAt(i); });
+}
+function coTidy(s){
+  s=coKana(s);
+  s=s.replace(/[Ａ-Ｚａ-ｚ０-９]/g,function(c){ return String.fromCharCode(c.charCodeAt(0)-0xFEE0); });
+  return s.replace(/　/g," ").replace(/\s+/g," ").trim();
+}
+function coKey(s){
+  s=coTidy(s).toLowerCase();
+  s=s.replace(/株式会社|有限会社|合同会社|合資会社|㈱|㈲|\(株\)|\(有\)|（株）|（有）/g,"");
+  return s.replace(/[\s・,.\-‐－—、。]/g,"");
+}
+function coNames(){
+  var out=[], seen={};
+  function add(n){ n=String(n==null?"":n).trim(); if(!n||seen[n])return; seen[n]=1; out.push(n); }
+  try{ (CUST||[]).forEach(function(c){ add(c&&c.name); }); }catch(e){}
+  try{ (ANK||[]).forEach(function(a){ add(a&&a.client); }); }catch(e){}
+  try{ (TOKUI||[]).forEach(function(t){ add(t&&t["顧客名"]); }); }catch(e){}
+  return out;
+}
+/* 打たれた会社名を整えて返す。はじめて出てくる名前で、似た会社があるときだけ聞く */
+function coFix(v){
+  var t=coTidy(v); if(!t) return t;
+  var names=coNames(), i;
+  for(i=0;i<names.length;i++){ if(names[i]===t) return t; }   /* すでにある名前＝新規ではない */
+  var k=coKey(t); if(!k) return t;
+  for(i=0;i<names.length;i++){
+    if(coKey(names[i])===k){
+      if(confirm("「"+t+"」は、すでにある\n「"+names[i]+"」と同じ会社のようです。\n\n［OK］　　　 すでにある「"+names[i]+"」にする\n［キャンセル］ 打ったまま「"+t+"」で登録する"))
+        return names[i];
+      return t;
+    }
+  }
+  return t;
+}
+/* 「TRUE/true/1/はい」だけを ON とみなす（空欄は OFF） */
+function isOnTrue(v){ var t=String(v==null?"":v).trim().toUpperCase(); return t==="TRUE"||t==="1"||t==="ON"||t==="はい"||t==="YES"||v===true; }
 function fillCustList(){ var names=CUST.map(function(c){return c.name;}).concat(ANK.map(function(a){return a.client;})).filter(Boolean); var uniq=[]; names.forEach(function(n){if(uniq.indexOf(n)<0)uniq.push(n);}); $("custList").innerHTML=uniq.slice(0,500).map(function(n){return '<option value="'+esc(n).replace(/"/g,"")+'">';}).join(""); }
 function fillAnkenSiteList(){ var sites=ANK.map(function(a){return a.site;}).filter(Boolean); var uniq=[]; sites.forEach(function(s){if(uniq.indexOf(s)<0)uniq.push(s);}); var el=$("ankenSiteList"); if(el) el.innerHTML=uniq.slice(0,500).map(function(s){return '<option value="'+esc(s).replace(/"/g,"")+'">';}).join(""); }
 /* 案件⇔日報：現場名で突合（空白無視・部分一致）。現場名が空の日報は訪問先で補助 */
@@ -1130,27 +1372,132 @@ function ankenForSite(site){
   var s=normSite(site); if(!s) return null;
   return ANK.filter(function(a){ var as=normSite(a.site); return as && (as===s||as.indexOf(s)>=0||s.indexOf(as)>=0); })[0]||null;
 }
+var NIPLAST=null, NIPGOFF=false;
+/* 日報を保存したあとに出すパネル用のデータを控えるだけ。勝手にステータスは変えない（2026-12-15） */
 function reflectToAnken(r,picked){
   if(USING_SAMPLE) return;
-  var site=(r.site||"").trim(); if(!site && !picked) return;
-  var ket=nn(r.kettei), mik=nn(r.mikomi);
-  var hit=picked||ankenForSite(site);
-  var PRE=["営業中","見積提出中"];   // 受注(決定)まで反映。施工以降は触らない
-  if(hit){
-    if(ket>0 && PRE.indexOf(hit.status)>=0){
-      if(confirm("日報の受注を案件に反映します。\n案件「"+(hit.site||"")+"」を『決定（受注）』に更新しますか？"+(nn(hit.amount)?"":"\n（見積金額に "+ket.toLocaleString()+" 円も設定）"))){
-        hit.status="決定"; if(!nn(hit.amount)) hit.amount=ket;
-        renderAnken(); renderDash(); pushAnken(hit,false,"日報から案件を更新しました");
+  NIPLAST={r:r, picked:picked||null}; NIPGOFF=false;
+  try{ nipDoneBar(null); }catch(e){}
+}
+/* 報告事項から、はっきりした言葉だけを拾う（AIは使わない）。
+   文を「。、改行」で区切り、その言葉が入っている一文だけを見る＝「〜する予定」は拾わない */
+var NIPRULES=[
+ {s:"失注",      k:["失注","他社に決","他社で決","見送り","断られ","お断り"]},
+ {s:"決定",      k:["受注","内示","決まりました","決定しました","契約を交わ","契約書を交わ","発注書","発注をいただ"]},
+ {s:"見積提出中",k:["見積書を提出","見積を提出","見積提出","見積を出し","見積書を渡","見積を渡","見積書を持参"]},
+ {s:"施工中",    k:["着工","施工開始","工事が始ま","現場が始ま","工事に入り"]},
+ {s:"完了",      k:["引渡","完工","工事完了","工事が完了"]}
+];
+var NIPSKIP=/予定|つもり|したい|する方向|かもしれ|検討|依頼され|作成中/;
+function nipGuess(txt){
+  var parts=String(txt==null?"":txt).split(/[。．\n、,，]/);
+  for(var i=0;i<NIPRULES.length;i++){
+    for(var j=0;j<NIPRULES[i].k.length;j++){
+      var k=NIPRULES[i].k[j];
+      for(var n=0;n<parts.length;n++){
+        if(parts[n].indexOf(k)<0) continue;
+        if(NIPSKIP.test(parts[n])) continue;
+        if(STATUS.indexOf(NIPRULES[i].s)<0) continue;   /* ステータス名を変えたら、その分は黙って止まる */
+        return {s:NIPRULES[i].s, k:k};
       }
     }
-  } else if(ket>0 || mik>0){
-    if(confirm("この現場「"+site+"」の案件がありません。\n日報から新規の案件を作成しますか？")){
-      var st = ket>0?"決定":(mik>0?"見積提出中":"営業中");
-      var rec={type:"工事",status:st,rep:r.rep||"",koujiRep:"",officer:"",client:r.cust||"",site:site,kubun:"",koushu:"",amount:(ket||mik||0),from:"",to:"",gyousha:"",memo:"（日報から作成）"};
-      rec._i=ANK.length?Math.max.apply(null,ANK.map(function(x){return x._i;}))+1:0; ANK.push(rec);
-      renderAnken(); renderDash(); fillAnkenSiteList(); pushAnken(rec,true,"日報から案件を作成しました");
+  }
+  return null;
+}
+function nipAnkRow(a,days){
+  var col=(typeof STATUS_COL!=="undefined" && STATUS_COL[a.status])||"#64748b", sub=[];
+  if(a.client) sub.push(esc(a.client));
+  if(nn(a.amount)) sub.push("¥"+nn(a.amount).toLocaleString());
+  if(a.rep) sub.push("担当 "+esc(a.rep));
+  if(days===-1) sub.push("この案件の日報がありません");
+  else if(days>0) sub.push(days+"日 動いていません");
+  var h='<div class="nb"><div class="nt">'+esc(a.site||"（現場名なし）")
+    +' <span class="nbd" style="background:'+col+'">'+esc(a.status||"")+'</span></div>'
+    +(sub.length?'<div class="ns2">'+sub.join("　／　")+'</div>':'')
+    +'<div class="nstp">'+STATUS.map(function(st){
+        var on=(st===a.status);
+        return '<button'+(on?' style="background:'+((STATUS_COL&&STATUS_COL[st])||"#64748b")+';border-color:transparent;color:#fff"':'')
+             +' onclick="nipSetStatus('+a._i+',\''+st+'\')">'+esc(st)+'</button>'; }).join("")+'</div></div>';
+  return h;
+}
+/* 自分のほかの案件で、しばらく動いていないもの（上位3件） */
+function nipStale(r,hit){
+  var me=String(r.rep||(typeof ME!=="undefined"?ME:"")||"").trim(); if(!me) return [];
+  var OPEN=/営業中|見積中|見積提出中|決定|施工予定|施工中|納入中/, out=[];
+  ANK.forEach(function(a){
+    if(hit && a._i===hit._i) return;
+    if(String(a.rep||"").trim()!==me) return;
+    if(!OPEN.test(String(a.status||""))) return;
+    var d=-1;
+    try{ var reps=reportsForAnken(a); if(reps && reps.length){ var l=ykYmd(reps[0].date); if(l) d=ykDays(l); } }catch(e){}
+    out.push({a:a,d:d});
+  });
+  out.sort(function(x,y){ return (y.d<0?99999:y.d)-(x.d<0?99999:x.d); });
+  return out.filter(function(x){ return x.d<0 || x.d>=14; }).slice(0,3);
+}
+function nipAnkPanel(){
+  if(!NIPLAST || !NIPLAST.r) return "";
+  var r=NIPLAST.r, site=String(r.site||"").trim();
+  var hit=NIPLAST.picked||(site?ankenForSite(site):null);
+  var h='<div class="nank">';
+  if(hit){
+    h+='<div class="nh">この現場の案件</div>'+nipAnkRow(hit,0);
+  }else if(site){
+    var ket=nn(r.kettei), mik=nn(r.mikomi), amt=ket||mik||0;
+    var st=(ket>0)?"決定":((mik>0)?"見積提出中":"営業中");
+    if(STATUS.indexOf(st)<0) st=STATUS[0]||"営業中";
+    h+='<div class="nh">この現場の案件は、まだありません</div>'
+      +'<div class="nb"><div class="ns">'+esc(site)+(r.cust?'　／　'+esc(r.cust):'')+'<br>'
+      +(amt?('案件にすると <b>¥'+amt.toLocaleString()+'・'+esc(st)+'</b> で登録します。')
+           :('金額は空のまま、<b>'+esc(st)+'</b> で登録します。'))
+      +'</div><div class="nrow"><button class="btn pri" onclick="nipMakeAnken(0)">＋ 案件にする</button>'
+      +'<button class="btn" onclick="nipMakeAnken(1)">案件にして、すぐ開く</button></div></div>';
+  }else{
+    h+='<div class="nh">現場名が空なので、案件とはつなげていません</div>';
+  }
+  var sl=nipStale(r,hit);
+  if(sl.length) h+='<div class="nh2">自分のほかの案件（しばらく動いていません）</div>'
+    + sl.map(function(x){ return nipAnkRow(x.a,x.d); }).join("");
+  h+='</div>';
+  if(hit && !NIPGOFF){
+    var g=nipGuess(r.memo);
+    if(g && g.s!==hit.status){
+      h+='<div class="nguess"><div class="g1">報告事項に <q>'+esc(g.k)+'</q> とあります。<br>'
+        +'この案件を <b>'+esc(g.s)+'</b> にしますか？</div>'
+        +'<div class="nrow"><button class="btn pri" onclick="nipSetStatus('+hit._i+',\''+g.s+'\')">'+esc(g.s)+' にする</button>'
+        +'<button class="btn" onclick="nipGuessOff()">ちがう</button></div></div>';
     }
   }
+  return h;
+}
+function nipGuessOff(){ NIPGOFF=true; try{ nipDoneBar(null); }catch(e){} }
+function nipSetStatus(i,st){
+  var a=ANK.filter(function(x){return x._i===i;})[0]; if(!a) return;
+  if(a.status===st){ return; }
+  a.status=st; NIPGOFF=true;
+  try{ renderAnken(); renderDash(); }catch(e){}
+  try{ pushAnken(a,false,"ステータスを「"+st+"」にしました"); }catch(e){}
+  try{ nipDoneBar(null); }catch(e){}
+}
+function nipMakeAnken(openIt){
+  if(!NIPLAST || !NIPLAST.r) return;
+  var r=NIPLAST.r, site=String(r.site||"").trim(); if(!site) return;
+  var ket=nn(r.kettei), mik=nn(r.mikomi);
+  var st=(ket>0)?"決定":((mik>0)?"見積提出中":"営業中");
+  if(STATUS.indexOf(st)<0) st=STATUS[0]||"営業中";
+  var memo=["（日報から作成 "+(r.date||todayStr())+"）"], d2=[];
+  if(r.aite) d2.push("相手："+r.aite);
+  if(r.purpose) d2.push("目的："+r.purpose);
+  if(r.product) d2.push("販売内容："+r.product);
+  if(d2.length) memo.push(d2.join("／"));
+  var rec={type:"工事",status:st,rep:r.rep||"",koujiRep:"",officer:"",client:r.cust||"",site:site,
+    kubun:"",koushu:"",amount:(ket||mik||0),from:"",to:"",gyousha:"",memo:memo.join("\n")};
+  rec._i=ANK.length?Math.max.apply(null,ANK.map(function(x){return x._i;}))+1:0;
+  ANK.push(rec); NIPLAST.picked=rec;
+  try{ renderAnken(); renderDash(); fillAnkenSiteList(); }catch(e){}
+  try{ pushAnken(rec,true,"日報から案件を作成しました"); }catch(e){}
+  if(openIt){ try{ closeNippou(); openDeal(rec._i); }catch(e){} }
+  else { try{ nipDoneBar(null); }catch(e){} }
 }
 
 /* ===== ダッシュボード ===== */
@@ -1229,7 +1576,7 @@ function renderAnken(){
   else renderAnkenSheet(rows);
 }
 /* 全体シート：全項目をセル直接編集（→自動でクラウド保存） */
-var SHEET_COLS=[["type","種別","sel",70],["status","ステータス","stat",116],["rep","営業担当者","txt",104],["koujiRep","工事担当者","txt",104],["officer","担当役員","txt",92],["client","発注者","txt",150],["site","現場名","txt",200],["kubun","受注区分","txt",92],["koushu","工種","txt",92],["amount","見積金額","num",112],["from","自","txt",100],["to","至","txt",100],["gyousha","業者","txt",140],["memo","打合せ事項","txt",240]];
+var SHEET_COLS=[["type","種別","sel",70],["status","ステータス","stat",116],["rep","営業担当者","txt",104],["koujiRep","工事担当者","kouji",104],["officer","担当役員","txt",92],["client","発注者","txt",150],["site","現場名","txt",200],["kubun","受注区分","txt",92],["koushu","工種","txt",92],["amount","見積金額","num",112],["from","自","txt",100],["to","至","txt",100],["gyousha","業者","txt",140],["memo","打合せ事項","txt",240]];
 function renderAnkenSheet(rows){
   var host=$("ankSheet"); if(!host) return;
   rows=rows.slice().sort(function(a,b){return STATUS.indexOf(a.status)-STATUS.indexOf(b.status)||nn(b.amount)-nn(a.amount);});
@@ -1241,13 +1588,18 @@ function renderAnkenSheet(rows){
     var tds=SHEET_COLS.map(function(c){ var k=c[0],t=c[2],v=a[k];
       if(t==="stat"){ var col=STATUS_COL[a.status]||"#888"; return '<td class="shc"><select class="scell" data-i="'+a._i+'" data-k="status" style="color:'+col+';font-weight:700">'+statusOptions(a.status).map(function(s){return '<option'+(s===a.status?' selected':'')+'>'+esc(s)+'</option>';}).join("")+'</select></td>'; }
       if(t==="sel"){ return '<td class="shc"><select class="scell" data-i="'+a._i+'" data-k="'+k+'">'+["材料","工事"].map(function(o){return '<option'+(o===v?' selected':'')+'>'+o+'</option>';}).join("")+'</select></td>'; }
+      if(t==="kouji"){ var cu=String(v||"").trim(), fd=false, op='<option value="">—</option>';
+        koujiRepList().forEach(function(gr){ op+='<optgroup label="'+aesc(gr.g)+'">'+gr.items.map(function(n){ if(n===cu)fd=true; return '<option'+(n===cu?' selected':'')+'>'+aesc(n)+'</option>'; }).join("")+'</optgroup>'; });
+        if(cu&&!fd) op+='<option selected>'+aesc(cu)+'</option>';   /* 名簿にない名前も消さずに残す */
+        return '<td class="shc"><select class="scell" data-i="'+a._i+'" data-k="'+k+'">'+op+'</select></td>'; }
       if(t==="num"){ return '<td class="shc"><input class="scell num money" type="text" inputmode="numeric" data-i="'+a._i+'" data-k="'+k+'" value="'+(nn(v)?nn(v).toLocaleString():"")+'"></td>'; }
       return '<td class="shc"><input class="scell" data-i="'+a._i+'" data-k="'+k+'" value="'+aesc(v||"")+'"></td>';
     }).join("");
     return '<tr>'+tds+'</tr>';
   }).join("");
   host.innerHTML='<div class="note ok" style="margin-bottom:10px">全'+rows.length+'件を全項目で表示。セルを直接編集すると<b>自動でクラウド保存</b>されます（ステータス・種別はプルダウン）。横にスクロールできます。</div>'
-    +'<div class="card" style="padding:0;overflow-x:auto"><table class="shtbl" style="min-width:'+total+'px">'+cg+'<thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>';
+    +'<div class="card" style="padding:0;overflow-x:auto"><table class="shtbl" style="min-width:'+total+'px">'+cg+'<thead>'+head+'</thead><tbody>'+body+'</tbody>'
+    +'<tfoot class="anktot">'+ankTotalRows(rows,SHEET_COLS.length)+'</tfoot></table></div>';
   bindSheetCells();
 }
 function bindSheetCells(){
@@ -1259,11 +1611,40 @@ function bindSheetCells(){
     };
   });
 }
+/* ステータスごとの合計金額（カンバンの見出し・一覧/シートの下・印刷で共通に使う）
+   失注は「進行中の合計」に混ぜず、別枠で持つ */
+function ankTotals(rows){
+  var map={}, order=[];
+  rows.forEach(function(a){ var s=a.status||"（未設定）";
+    if(!map[s]){ map[s]={s:s,n:0,amt:0}; order.push(s); }
+    map[s].n++; map[s].amt+=nn(a.amount);
+  });
+  var seq=STATUS.filter(function(s){return map[s];}).concat(order.filter(function(s){return STATUS.indexOf(s)<0;}));
+  var list=seq.map(function(s){return map[s];});
+  var open={n:0,amt:0}, lost={n:0,amt:0};
+  list.forEach(function(x){ var t=(x.s==="失注")?lost:open; t.n+=x.n; t.amt+=x.amt; });
+  return {list:list, open:open, lost:lost, map:map};
+}
+function yenC(v){ return "¥"+nn(v).toLocaleString(); }
+/* 一覧・シートの一番下に出す合計（colspan は呼ぶ側の列数に合わせる） */
+function ankTotalRows(rows,cols){
+  var t=ankTotals(rows); if(!t.list.length) return "";
+  var c1=Math.max(1,cols-2);
+  var r='<tr class="hd"><td colspan="'+cols+'">ステータスごとの合計</td></tr>';
+  t.list.forEach(function(x){ if(x.s==="失注") return;
+    r+='<tr class="sb"><td colspan="'+c1+'">'+esc(x.s)+'</td><td>'+x.n+'件</td><td class="r">'+yenC(x.amt)+'</td></tr>'; });
+  r+='<tr class="tt"><td colspan="'+c1+'">進行中の合計</td><td>'+t.open.n+'件</td><td class="r">'+yenC(t.open.amt)+'</td></tr>';
+  if(t.lost.n) r+='<tr class="ls"><td colspan="'+c1+'">失注</td><td>'+t.lost.n+'件</td><td class="r">'+yenC(t.lost.amt)+'</td></tr>';
+  return r;
+}
 function renderKanban(rows){
   var extra=[]; rows.forEach(function(a){ if(a.status && STATUS.indexOf(a.status)<0 && extra.indexOf(a.status)<0) extra.push(a.status); });
   $("kanban").innerHTML=STATUS.concat(extra).map(function(s){
     var ds=rows.filter(function(a){return a.status===s;});
-    return '<div class="col" data-status="'+esc(s)+'"><div class="ch" style="background:'+(STATUS_COL[s]||"#64748b")+'">'+esc(s)+'<span class="c">'+ds.length+'</span></div><div class="body" data-status="'+esc(s)+'">'+
+    var amt=0; ds.forEach(function(a){ amt+=nn(a.amount); });
+    return '<div class="col" data-status="'+esc(s)+'"><div class="ch" style="background:'+(STATUS_COL[s]||"#64748b")+'">'+
+      '<div class="r1">'+esc(s)+'<span class="c">'+ds.length+'件</span></div>'+
+      '<div class="amt">'+(ds.length?yenC(amt):"—")+'</div></div><div class="body" data-status="'+esc(s)+'">'+
       ds.map(function(a){return dealCard(a);}).join("")+'</div></div>';
   }).join("");
   bindDnD();
@@ -1273,6 +1654,7 @@ function renderAnkenList(rows){
   $("ankListBody").innerHTML=rows.length?rows.map(function(a){var col=STATUS_COL[a.status]||"#888";var cited=reportsForAnken(a).some(function(r){return nn(r.kettei)>0;});
     return '<tr style="cursor:pointer" onclick="openDeal('+a._i+')"><td><b>'+esc(a.site||"")+'</b>'+(cited?' <span class="pill" style="background:var(--green-l);color:var(--green-d)" title="日報で受注が報告されています">📋日報</span>':'')+'</td><td><span class="pill g">'+esc(a.type||"")+'</span></td><td><span class="pill" style="background:'+col+'22;color:'+col+'">'+esc(a.status||"")+'</span></td><td>'+esc(a.rep||"")+'</td><td>'+esc(a.officer||"")+'</td><td>'+esc(a.client||"")+'</td><td>'+esc(a.koushu||"")+'</td><td style="text-align:right;font-variant-numeric:tabular-nums">'+(nn(a.amount)?"¥"+nn(a.amount).toLocaleString():"—")+'</td></tr>';
   }).join(""):'<tr><td colspan="8" class="empty">該当する案件がありません</td></tr>';
+  if($("ankListFoot")) $("ankListFoot").innerHTML=rows.length?ankTotalRows(rows,8):"";
 }
 function dealCard(a){
   var tags=[]; if(a.type)tags.push(a.type); if(a.kubun)tags.push(a.kubun);
@@ -1310,10 +1692,48 @@ function openDeal(i){
   fillStatusSelect(a.status);
   $("d_site").value=a.site||""; $("d_client").value=a.client||""; $("d_status").value=a.status||"営業中";
   $("d_type").value=a.type||"工事"; $("d_amount").value=nn(a.amount)?nn(a.amount).toLocaleString():""; $("d_rep").value=a.rep||"";
-  $("d_koujiRep").value=a.koujiRep||""; $("d_officer").value=a.officer||""; $("d_kubun").value=a.kubun||""; $("d_koushu").value=a.koushu||"";
+  fillKoujiRep(a.koujiRep||""); $("d_officer").value=a.officer||""; $("d_kubun").value=a.kubun||""; $("d_koushu").value=a.koushu||"";
   $("d_from").value=a.from||""; $("d_to").value=a.to||""; $("d_gyousha").value=a.gyousha||""; $("d_memo").value=a.memo||"";
   renderDealLinked(editIdx>=0?a:null);
+  try{ sugInit(); }catch(e){}
   $("dealScrim").classList.add("on");
+}
+/* ===== 工事担当者のプルダウン =====
+   候補＝社員名簿の全員（所属ごとにまとめる）＋これまでに工事担当者として入れられた名前。
+   名簿にいない人は「＋ 名簿にない人を打つ」で打てる（打った名前は次から候補に出る）。 */
+var KOUJI_FREE="__free";
+function koujiRepList(){
+  var seen={}, groups=[], gmap={};
+  function add(g,n){ n=String(n||"").trim(); if(!n||seen[n]) return; seen[n]=1;
+    if(!gmap[g]){ gmap[g]={g:g,items:[]}; groups.push(gmap[g]); } gmap[g].items.push(n); }
+  (KOUJI||[]).forEach(function(n){ add("工事担当者", n); });
+  ANK.forEach(function(a){ add("これまでに入れた名前", a.koujiRep); });
+  /* 枠がまだ空のとき（GASを入れ替える前）は、今までどおり社員名簿を出す＝急に選べなくならない */
+  if(!(KOUJI||[]).length) MEMBERS.forEach(function(m){ add("社員名簿", m.name); });
+  return groups;
+}
+function fillKoujiRep(cur){
+  var sel=$("d_koujiRep"), free=$("d_koujiRepFree"), txt=$("d_koujiRepTxt"); if(!sel) return;
+  cur=String(cur||"").trim();
+  var html='<option value="">— 選んでください —</option>', found=false;
+  koujiRepList().forEach(function(gr){
+    html+='<optgroup label="'+aesc(gr.g)+'">'+gr.items.map(function(n){
+      if(n===cur) found=true;
+      return '<option'+(n===cur?' selected':'')+'>'+aesc(n)+'</option>'; }).join("")+'</optgroup>';
+  });
+  html+='<option value="'+KOUJI_FREE+'">＋ 名簿にない人を打つ</option>';
+  sel.innerHTML=html;
+  if(cur && !found){ sel.value=KOUJI_FREE; free.style.display="block"; txt.value=cur; }
+  else { sel.value=found?cur:""; free.style.display="none"; txt.value=""; }
+}
+function koujiRepPick(){
+  var sel=$("d_koujiRep"), free=$("d_koujiRepFree"), txt=$("d_koujiRepTxt");
+  if(sel.value===KOUJI_FREE){ free.style.display="block"; txt.focus(); }
+  else { free.style.display="none"; txt.value=""; }
+}
+function koujiRepVal(){
+  var sel=$("d_koujiRep"); if(!sel) return "";
+  return (sel.value===KOUJI_FREE) ? String($("d_koujiRepTxt").value||"").trim() : String(sel.value||"").trim();
 }
 /* 案件モーダル内：関連する日報の一覧＋「この案件の日報を書く」 */
 function renderDealLinked(a){
@@ -1346,8 +1766,9 @@ function openNippouOn(ds){
 function closeDeal(){ $("dealScrim").classList.remove("on"); }
 function saveDeal(){
   var site=$("d_site").value.trim(); if(!site){ alert("現場名を入力してください"); return; }
-  var rec={type:$("d_type").value,status:$("d_status").value,rep:$("d_rep").value.trim(),koujiRep:$("d_koujiRep").value.trim(),officer:$("d_officer").value.trim(),
-    client:$("d_client").value.trim(),site:site,kubun:$("d_kubun").value.trim(),koushu:$("d_koushu").value.trim(),
+  var client=coFix($("d_client").value); $("d_client").value=client;   /* 会社名のゆれを整える（新規のときだけ聞く） */
+  var rec={type:$("d_type").value,status:$("d_status").value,rep:$("d_rep").value.trim(),koujiRep:koujiRepVal(),officer:$("d_officer").value.trim(),
+    client:client,site:site,kubun:$("d_kubun").value.trim(),koushu:$("d_koushu").value.trim(),
     amount:nn($("d_amount").value),from:$("d_from").value.trim(),to:$("d_to").value.trim(),gyousha:$("d_gyousha").value.trim(),memo:$("d_memo").value.trim()};
   var target;
   if(editIdx>=0){ var a=ANK.filter(function(x){return x._i===editIdx;})[0]; for(var k in rec)a[k]=rec[k]; target=a; }
@@ -1392,13 +1813,70 @@ function nipRows(){
     return true;
   }).sort(function(a,b){return String(b.date).localeCompare(String(a.date));});
 }
+/* ===== 日報の「確認した」（2026-12-15）===== */
+function nipMe(){ return (typeof ME!=="undefined" && ME)?String(ME):""; }
+function nipSeenList(r){
+  var t=String((r&&r.seen)||""); if(!t) return [];
+  return t.split(",").map(function(x){
+    var p=String(x).split("|");
+    return { n:String(p[0]||"").trim(), d:String(p[1]||"").slice(5).replace("-","/") };
+  }).filter(function(x){ return x.n; });
+}
+function nipDidSee(r){ var me=nipMe(); if(!me) return false;
+  return nipSeenList(r).some(function(x){ return x.n===me; }); }
+function nipAnySeen(){ try{ return (MEMBERS||[]).some(function(m){ return m.canSeen; }); }catch(e){ return false; } }
+function nipCanSeen(){ try{ var me=nipMe(); if(!me) return false;
+  var m=(MEMBERS||[]).filter(function(x){ return x.name===me; })[0]; return !!(m&&m.canSeen); }catch(e){ return false; } }
+function nipSeenTag(L){
+  var ns=L.map(function(x){ return '<span class="nm">'+esc(x.n)+'</span>'; });
+  var head=(ns.length<=3)? ns.join("、") : (ns.slice(0,2).join("、")+"　ほか"+(ns.length-2)+"人");
+  var all=L.map(function(x){ return x.n+"（"+x.d+"）"; }).join("\n");
+  return '<span class="nsnok" title="'+aesc(all)+'">✓ 確認済　'+head+'（'+esc(L[L.length-1].d)+'）</span>';
+}
+function nipMarkSeen(i){
+  var r=REP.filter(function(x){ return x._i===i; })[0]; if(!r) return;
+  var me=nipMe(); if(!me || nipDidSee(r)) return;
+  r.seen=(String(r.seen||"")? r.seen+"," : "")+me+"|"+todayStr();
+  renderNippou();
+  if(typeof USING_SAMPLE!=="undefined" && USING_SAMPLE) return;
+  gasCall("seenNippouMany",[[r._id||""], me])
+    .then(function(res){ if(res && res.ok===false) toast("⚠ "+(res.error||"確認を保存できませんでした")); })
+    .catch(function(e){ toast("⚠ 確認の保存エラー："+((e&&e.message)||e)); });
+}
+function nipMarkAllSeen(){
+  var me=nipMe(); if(!me) return;
+  var rows=nipRows().filter(function(r){ return !nipDidSee(r); });
+  if(!rows.length) return;
+  if(!confirm("いま出ている日報 "+rows.length+"件を、ぜんぶ『確認済』にします。よろしいですか？")) return;
+  var ids=[];
+  rows.forEach(function(r){ r.seen=(String(r.seen||"")? r.seen+"," : "")+me+"|"+todayStr(); if(r._id) ids.push(r._id); });
+  renderNippou();
+  if(typeof USING_SAMPLE!=="undefined" && USING_SAMPLE) return;
+  gasCall("seenNippouMany",[ids, me])
+    .then(function(res){ if(res && res.ok===false) toast("⚠ "+(res.error||"確認を保存できませんでした")); else toast("✓ "+rows.length+"件を確認済にしました"); })
+    .catch(function(e){ toast("⚠ 確認の保存エラー："+((e&&e.message)||e)); });
+}
 function renderNippou(){
-  var rows=nipRows();
+  var rows=nipRows(), useSeen=nipAnySeen(), canS=nipCanSeen();
   $("nipSub").textContent="全"+REP.length+"件中 "+rows.length+"件";
-  $("nippou").innerHTML=rows.length?rows.slice(0,200).map(function(r){
+  var head="";
+  if(useSeen && canS){
+    var un=rows.filter(function(r){ return !nipDidSee(r); }).length;
+    head='<div class="nsnhdr">あなたがまだ確認していない日報　<span class="c">未確認 '+un+'件</span>'
+       +(un?'<button class="btn sm" onclick="nipMarkAllSeen()">ぜんぶ確認済にする</button>':'')+'</div>';
+  }
+  $("nippou").innerHTML=rows.length? head+rows.slice(0,200).map(function(r){
     var meta=[]; if(nn(r.kettei))meta.push('<span class="pill">受注 '+yenS(r.kettei)+'円</span>'); if(nn(r.mikomi))meta.push('<span class="pill b">見込 '+yenS(r.mikomi)+'円</span>'); if(r.site)meta.push('<span class="pill g">'+esc(r.site)+'</span>'); if(r.purpose)meta.push('<span class="pill g">'+esc(r.purpose)+'</span>');
-    return '<div class="rep" style="cursor:pointer" onclick="openNippou('+r._i+')"><div class="hd"><span class="av">'+esc(avatar(r.rep))+'</span><div><b>'+esc(r.rep||"")+'</b> <small>'+esc(r.cust||"")+(r.aite?"／"+esc(r.aite):"")+'</small></div><span class="d">'+esc(r.date||"")+' ✎</span></div>'+
-      '<div class="bd">'+esc(r.memo||"")+'</div>'+(meta.length?'<div class="meta">'+meta.join("")+'</div>':'')+'</div>';
+    var sn="", unseen=false;
+    if(useSeen){
+      var L=nipSeenList(r), b="";
+      if(L.length) b+=nipSeenTag(L);
+      if(canS && !nipDidSee(r)){ b+='<button class="nsnbtn" onclick="event.stopPropagation();nipMarkSeen('+r._i+')">確認した</button>'; unseen=true; }
+      if(!canS && !L.length) b+='<span class="pill g">まだ確認されていません</span>';
+      if(b) sn='<span class="nsn">'+b+'</span>';
+    }
+    return '<div class="rep'+(unseen?" unseen":"")+'" style="cursor:pointer" onclick="openNippou('+r._i+')"><div class="hd"><span class="av">'+esc(avatar(r.rep))+'</span><div><b>'+esc(r.rep||"")+'</b> <small>'+esc(r.cust||"")+(r.aite?"／"+esc(r.aite):"")+'</small></div>'+(unseen?'<span class="nsntag">未確認</span>':'')+'<span class="d">'+esc(r.date||"")+' ✎</span></div>'+
+      '<div class="bd">'+esc(r.memo||"")+'</div>'+((meta.length||sn)?'<div class="meta">'+meta.join("")+sn+'</div>':'')+'</div>';
   }).join(""):'<div class="empty">該当する日報がありません。</div>';
 }
 function openNippou(i){
@@ -1423,6 +1901,7 @@ function openNippou(i){
   if($("nippouSaveBtn")){ $("nippouSaveBtn").disabled=false; $("nippouSaveBtn").textContent="日報を保存"; }
   try{ nipClearSug(); buildPurChips(); nipSyncPurChips(); }catch(e){}
   try{ if(($("n_cust").value||"").trim()) onNipCustInput(); }catch(e){}   // 編集でも候補は出す（自動で入れるのは新規だけ）
+  try{ sugInit(); }catch(e){}
   $("nippouScrim").classList.add("on");
 }
 function closeNippou(){ $("nippouScrim").classList.remove("on"); }
@@ -1432,7 +1911,7 @@ function nipRecForSheet(){ return REP.map(function(x){return {date:x.date,rep:x.
 function toSheetRec(x){
   return { id:x._id||"", "日付":x.date||"", "氏名":x.rep||"", "開始時刻":x._start||"", "終了時刻":x._end||"",
     "訪問先":x.cust||"", "訪問先担当者":x.aite||"", "役職":x._yaku||"", "現場名":x.site||"", "目的":x.purpose||"",
-    "販売内容":x.product||"", "見込売上":nn(x.mikomi), "決定売上":nn(x.kettei), "粗利額":nn(x.arari), "報告事項":x.memo||"", "LINE_ID":"" };
+    "販売内容":x.product||"", "見込売上":nn(x.mikomi), "決定売上":nn(x.kettei), "粗利額":nn(x.arari), "報告事項":x.memo||"", "LINE_ID":"", "確認":x.seen||"" };
 }
 
 
@@ -1464,8 +1943,8 @@ function normCo(x){
   return t.toLowerCase();
 }
 var NIP_ORD=["見積提出中","営業中","施工中","納入中","施工予定","決定","完了","失注"];
-/* 会社名から法人格・カッコ書きを外した形（「株式会社南部建設」と「南部建設㈱」を同じにする）
-   ※こちらは完全一致のときだけ使う＝「南部建設」と「南部建設工業」を混ぜない */
+/* 会社名から法人格・カッコ書きを外した形（「株式会社○○」と「○○㈱」を同じにする）
+   ※こちらは完全一致のときだけ使う＝「○○」と「○○工業」を混ぜない */
 function coreCo(x){
   return normCo(x).replace(/[(][^)]*[)]/g,"").replace(/㈱|㈲|株式会社|有限会社|合同会社|合資会社|合名会社/g,"");
 }
@@ -1556,8 +2035,12 @@ function nipSyncPurChips(){
 /* 保存後：続けてもう1件 */
 function nipDoneBar(msg){
   var b=$("n_doneBar"); if(!b) return;
+  var _refresh=(msg==null);
+  if(!_refresh) b.setAttribute("data-msg",String(msg)); else msg=b.getAttribute("data-msg")||"保存しました";
+  if(_refresh && b.style.display!=="block") return;   /* 画面に出ていないときの描き直しは何もしない */
   b.style.display="block";
   b.innerHTML='<b>'+esc(msg)+'</b>　つづけて入れられます。'
+    +(function(){ try{ return nipAnkPanel(); }catch(e){ return ""; } })()
     +'<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">'
     +'<button class="btn" onclick="nipAgain()">＋ 続けてもう1件（'+esc(($("n_rep")&&$("n_rep").value)||"")+'・'+esc(($("n_date")&&$("n_date").value)||"")+' のまま）</button>'
     +'<button class="btn" onclick="closeNippou()">閉じる</button></div>';
@@ -1570,7 +2053,8 @@ function nipAgain(){
   nipClearSug(); nipSyncPurChips();
   if($("n_rep")) $("n_rep").value=rep0;
   if($("n_date")) $("n_date").value=date0;
-  var b=$("n_doneBar"); if(b){ b.style.display="none"; b.innerHTML=""; }
+  var b=$("n_doneBar"); if(b){ b.style.display="none"; b.innerHTML=""; b.removeAttribute("data-msg"); }
+  NIPLAST=null; NIPGOFF=false;
   if($("nippouSaveBtn")){ $("nippouSaveBtn").disabled=false; $("nippouSaveBtn").textContent="日報を保存"; }
   if($("nippouDelBtn")) $("nippouDelBtn").style.display="none";
   if($("nippouTitle")) $("nippouTitle").textContent="日報を書く（続けて）";
@@ -1596,7 +2080,8 @@ function exportNippouCSV(){
 }
 
 function saveNippou(){
-  var rep=$("n_rep").value.trim(); var cust=$("n_cust").value.trim(); var memo=$("n_memo").value.trim();
+  var rep=$("n_rep").value.trim(); var memo=$("n_memo").value.trim();
+  var cust=coFix($("n_cust").value); $("n_cust").value=cust;   /* 会社名のゆれを整える（新規のときだけ聞く） */
   if(!rep){ alert("氏名を入力してください"); return; }
   if(!cust && !memo && !$("n_site").value.trim()){ alert("訪問先・現場・報告のいずれかを入力してください"); return; }
   var rec={date:$("n_date").value,rep:rep,cust:cust,aite:$("n_aite").value.trim(),site:$("n_site").value.trim(),
@@ -1605,7 +2090,7 @@ function saveNippou(){
   if(nipEdit>=0){ var r=REP.filter(function(x){return x._i===nipEdit;})[0]; if(r)for(var k in rec)r[k]=rec[k]; }
   else { rec._i=REP.length?Math.max.apply(null,REP.map(function(x){return x._i;}))+1:0; REP.unshift(rec); if(DATA.reports) DATA.reports.unshift(rec); }  // 遅延読込のrebuildREPで消えないようDATA側にも追加
   var _wasNew=(nipEdit<0), _pickedAnk=nipAnk;   // 2026-11-24：新規は閉じずに「続けてもう1件」を出す
-  var after=function(msg){ if(_wasNew){ try{ nipDoneBar(msg); }catch(e){ closeNippou(); } } else { closeNippou(); } renderNippou(); renderDash(); renderAnken(); renderCalendar(); buildFilters(); try{cacheSave();}catch(e){} toast(msg); };
+  var after=function(msg){ if(_wasNew){ NIPLAST={r:rec,picked:_pickedAnk}; NIPGOFF=false; try{ nipDoneBar(msg); }catch(e){ closeNippou(); } } else { closeNippou(); } renderNippou(); renderDash(); renderAnken(); renderCalendar(); buildFilters(); try{cacheSave();}catch(e){} toast(msg); };
   if(USING_SAMPLE){ after("（サンプル表示中：画面のみ）"); return; }
   $("nippouSaveBtn").disabled=true; $("nippouSaveBtn").textContent="保存中…";
   var ok=function(msg){ $("nippouSaveBtn").disabled=false; $("nippouSaveBtn").textContent="日報を保存"; after(msg); };
@@ -1819,9 +2304,12 @@ function renderCalendar(){
   // 本体
   $("calBody").innerHTML = (target==="__all__") ? calMatrixHtml(roster,idx) : calPersonHtml(target,idx);
   // 凡例
+  var LGSM='<span class="lgsm"><i style="background:#2f9170"></i>提出済</span>'
+          +'<span class="lgsm"><i style="background:#e4574a"></i>未提出</span>'
+          +'<span class="lgsm"><i style="background:#2563eb"></i>予定あり</span>';
   $("calLegend").innerHTML = (target==="__all__")
-    ? '<span><i style="background:#2f9170"></i>提出済</span><span><i style="background:#e4574a"></i>未提出</span><span><i style="background:#e9c558"></i>本日</span><span><i style="background:#eef1f3"></i>未来</span><span>（右端「未」＝当月の未提出 営業日数）</span>'
-    : '<span><i style="background:var(--green-l);border:1px solid #bfe0d2"></i>提出済</span><span><i style="background:#fdecea;border:1px solid #f3c6bf"></i>未提出（営業日）</span><span><i style="background:#fff8e8;border:1px solid #f0e2bb"></i>本日</span><span><i style="background:#eef3ff;border:1px solid #d6e2fb"></i>訪問予定</span><span><i style="background:#f6f7f8;border:1px solid var(--line)"></i>土日（対象外）</span><span style="color:#c02718">赤字＝祝日（出勤・提出対象）</span><span style="color:var(--sub)">未来日クリック＝予定追加／過去日＝日報作成</span>';
+    ? '<span class="lgbig"><i style="background:#2f9170"></i>提出済</span><span class="lgbig"><i style="background:#e4574a"></i>未提出</span><span class="lgbig"><i style="background:#e9c558"></i>本日</span><span class="lgbig"><i style="background:#eef1f3"></i>未来</span><span class="lgbig">（右端「未」＝当月の未提出 営業日数）</span><span class="lgsm"><i style="background:#2f9170"></i>提出済</span><span class="lgsm"><i style="background:#e4574a"></i>未提出</span>'
+    : '<span class="lgbig"><i style="background:var(--green-l);border:1px solid #bfe0d2"></i>提出済</span><span class="lgbig"><i style="background:#fdecea;border:1px solid #f3c6bf"></i>未提出（営業日）</span><span class="lgbig"><i style="background:#fff8e8;border:1px solid #f0e2bb"></i>本日</span><span class="lgbig"><i style="background:#eef3ff;border:1px solid #d6e2fb"></i>訪問予定</span><span class="lgbig"><i style="background:#f6f7f8;border:1px solid var(--line)"></i>土日（対象外）</span><span class="lgbig" style="color:#c02718">赤字＝祝日（出勤・提出対象）</span><span class="lgbig" style="color:var(--sub)">未来日クリック＝予定追加／過去日＝日報作成</span>'+LGSM;
 }
 function calPersonHtml(name, idx){
   var y=calYM.y, m=calYM.m, mp=idx[name]||{}, today=dstr(new Date());
@@ -1847,9 +2335,19 @@ function calPersonHtml(name, idx){
   }
   var head=["日","月","火","水","木","金","土"].map(function(w,i){ var c="cwh"+(i===0?" sun":(i===6?" sat":"")); return '<div class="'+c+'">'+w+'</div>'; }).join("");
   // 今後の予定（この人・今日以降）
+  /* スマホ用：この月の未提出を、日付つきの一覧で下に出す（マスの中に文字を詰めないため） */
+  var WDJ=["日","月","火","水","木","金","土"], msl=[];
+  for(var d2=1;d2<=days;d2++){ var ds2=ymd(y,m,d2), wd2=new Date(y,m,d2).getDay();
+    if(wd2>=1 && wd2<=5 && ds2<today && !(mp[ds2]||0)) msl.push({d:d2,ds:ds2,w:wd2}); }
+  var mslHtml='<div class="callist"><div class="clh">この月の未提出<b>'+msl.length+'日</b></div>'
+    + (msl.length ? msl.map(function(o){
+        return '<div class="clr" onclick="openNippouOn(\''+o.ds+'\')"><span class="cld">'+(m+1)+'/'+o.d+'</span>'
+             + '<span class="clw">（'+WDJ[o.w]+'）</span><span class="clgo">日報を書く</span></div>'; }).join("")
+      : '<div class="clnone">未提出はありません</div>')
+    + '</div>';
   var up=YOTEI.filter(function(yy){ return String(yy.rep||"").trim()===name && String(yy.date||"").slice(0,10)>=today; }).sort(function(a,b){return String(a.date).localeCompare(String(b.date));}).slice(0,8);
   var upHtml=up.length?('<div class="upwrap"><div class="uphd">今後の訪問予定</div>'+up.map(function(yy){return '<div class="uprow" onclick="openYotei(\''+aesc(yy.id)+'\')"><b>'+esc(fmtMD(yy.date))+'</b>'+(yy.start?' <span class="sub">'+esc(yy.start)+'</span>':'')+' '+esc(yy.cust||yy.site||"")+(yy.purpose?'<span class="sub">（'+esc(yy.purpose)+'）</span>':'')+'</div>';}).join("")+'</div>'):'';
-  return '<div class="calgrid">'+head+cells.join("")+'</div>'+upHtml;
+  return '<div class="calgrid">'+head+cells.join("")+'</div>'+mslHtml+upHtml;
 }
 function calMatrixHtml(roster, idx){
   var y=calYM.y, m=calYM.m, days=new Date(y,m+1,0).getDate(), today=dstr(new Date()), biz=[];
@@ -1864,7 +2362,17 @@ function calMatrixHtml(roster, idx){
     }).join("");
     return '<tr><td class="nmcol">'+esc(name)+'</td>'+tds+'<td class="misscol'+(miss>=2?' bad':'')+'">'+(miss||"")+'</td></tr>';
   }).join("");
-  return '<div class="calmatrix"><table class="mtx"><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table></div>';
+  /* スマホ用：1人1行の帯（横スクロールなしで月まるごと入る） */
+  var bars=roster.map(function(name){
+    var mp=idx[name]||{}, miss=0;
+    var cells=biz.map(function(d){ var ds=ymd(y,m,d), n=mp[ds]||0, c;
+      if(n>0) c="#2f9170"; else if(ds<today){ c="#e4574a"; miss++; } else if(ds===today) c="#e9c558"; else c="#eef1f3";
+      return '<i style="background:'+c+'"></i>'; }).join("");
+    return '<div class="cbr"><span class="cbn">'+esc(name)+'</span><span class="cbb">'+cells+'</span>'
+         + '<span class="cbm'+(miss>=2?' bad':'')+'">'+(miss||"—")+'</span></div>';
+  }).join("");
+  var barsHtml='<div class="calbars"><div class="cbh">1人1行（左＝1日　→　右＝月末）／右端＝未提出の日数</div>'+bars+'</div>';
+  return '<div class="calmatrix"><table class="mtx"><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table></div>'+barsHtml;
 }
 
 /* ===== ナビ ===== */
@@ -2015,8 +2523,424 @@ function renderBI(){
     +'<div class="seg" style="margin:2px 0 6px"><button class="segbtn'+(biView==="self"?" on":"")+'" onclick="setBiView(\'self\')">自己分析（自分）</button><button class="segbtn'+(biView==="all"?" on":"")+'" onclick="setBiView(\'all\')">全体</button></div>'
     +'<div id="biBody"></div>';
   var body=$("biBody");
+  if(!URI_LOADED && !URI_LOADING) uriLoad(function(){ try{ renderBI(); }catch(e){} });
   if(biView==="self"){ try{ renderBISelf(body); }catch(e){ body.innerHTML='<div class="card"><div class="empty">自己分析の表示でエラーが出ました</div></div>'; } }
   else renderBIAll(body);
+}
+/* ===== 売上目標（管理者が社員マスタで決める・7月はじまりの1年） =====
+   実績＝案件が「決定」になった金額を、受注日の年度で集計（失注は除く）。
+   受注日は「決定」にした日に自動で入ります。 */
+/* ===== 売上（弥生「商品別売上明細表」をブラウザで読んで集計したもの） =====
+   明細そのものはクラウドに置かない（原単価が入っているため）。
+   年月 × 担当者 × 取引先 の合計だけを「売上集計」シートに保存する。
+   見せる範囲＝自分の分は全員・他人の分は管理者だけ。 */
+var URI=[], URIP=[], URI_LOADED=false, URI_LOADING=false;
+function uriCanAll(){ try{ return isAdmin(); }catch(e){ return false; } }
+function uriNorm(o){
+  o=o||{};
+  return { ym:String(o["年月"]!=null?o["年月"]:(o.ym||"")).slice(0,7),
+           rep:String(o["担当者"]!=null?o["担当者"]:(o.rep||"")).replace(/　/g," ").trim(),
+           cl:String(o["取引先"]!=null?o["取引先"]:(o.cl||"")).trim(),
+           sale:nn(o["売上"]!=null?o["売上"]:o.sale), gp:nn(o["粗利"]!=null?o["粗利"]:o.gp), cnt:nn(o["件数"]!=null?o["件数"]:o.cnt) };
+}
+function uriNormP(o){
+  o=o||{};
+  return { ym:String(o["年月"]!=null?o["年月"]:(o.ym||"")).slice(0,7),
+           rep:String(o["担当者"]!=null?o["担当者"]:(o.rep||"")).replace(/\u3000/g," ").trim(),
+           prod:String(o["商品"]!=null?o["商品"]:(o.prod||"")).trim(),
+           sale:nn(o["売上"]!=null?o["売上"]:o.sale), gp:nn(o["粗利"]!=null?o["粗利"]:o.gp), cnt:nn(o["件数"]!=null?o["件数"]:o.cnt) };
+}
+function uriLoad(cb){
+  if(URI_LOADED || URI_LOADING){ if(cb)cb(); return; }
+  URI_LOADING=true;
+  var done=0;
+  function fin(){ if(++done>=2){ URI_LOADED=true; URI_LOADING=false; if(cb)cb(); } }
+  gasRead("getUriage").then(function(list){ URI=(list||[]).map(uriNorm); fin(); }).catch(fin);
+  gasRead("getUriageItem").then(function(list){ URIP=(list||[]).map(uriNormP); fin(); }).catch(fin);
+}
+/* 商品のざっくり分類 */
+function uriKind(t){
+  t=String(t||"").replace(/\u3000/g," ");
+  if(/生ｺﾝ|生コン/.test(t)) return "生コン";
+  if(/砂|砕石|原石|骨材|残土|玉石/.test(t)) return "砂・砂利";
+  if(/送料|運賃/.test(t)) return "送料";
+  return "その他";
+}
+var URI_KINDS=["生コン","砂・砂利","送料","その他"];
+function uriPFY(){
+  var fy=fyRange();
+  var rows=URIP.filter(function(r){ var d=r.ym+"-01"; return r.ym && d>=fy.from && d<=fy.to; });
+  if(!uriCanAll()) rows=rows.filter(function(r){ return r.rep===ME; });
+  return rows;
+}
+function uriByKind(repFilter){
+  var map={};
+  uriPFY().forEach(function(r){
+    if(repFilter && r.rep!==repFilter) return;
+    var k=uriKind(r.prod); var x=map[k]||(map[k]={name:k,sale:0,gp:0,cnt:0}); x.sale+=r.sale; x.gp+=r.gp; x.cnt+=r.cnt;
+  });
+  return URI_KINDS.map(function(k){ return map[k]||{name:k,sale:0,gp:0,cnt:0}; }).filter(function(x){ return x.sale!==0 || x.gp!==0; });
+}
+function uriByProd(){
+  var map={};
+  uriPFY().forEach(function(r){ if(!r.prod) return; var x=map[r.prod]||(map[r.prod]={name:r.prod,sale:0,gp:0,cnt:0}); x.sale+=r.sale; x.gp+=r.gp; x.cnt+=r.cnt; });
+  return Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){ return b.sale-a.sale; });
+}
+/* その人が主に売っているもの（いちばん売上の大きい分類） */
+function uriMainKind(rep){
+  var k=uriByKind(rep); if(!k.length) return null;
+  var tot=0; k.forEach(function(x){ tot+=x.sale; });
+  var top=k.slice().sort(function(a,b){ return b.sale-a.sale; })[0];
+  if(!tot||!top) return null;
+  return { name:top.name, share:Math.round(top.sale/tot*100), rate:(top.sale? top.gp/top.sale*100:0) };
+}
+function uriFY(){
+  var fy=fyRange();
+  var rows=URI.filter(function(r){ var d=r.ym+"-01"; return r.ym && d>=fy.from && d<=fy.to; });
+  if(!uriCanAll()) rows=rows.filter(function(r){ return r.rep===ME; });
+  return rows;
+}
+function uriFYAll(){   /* 営業部ぜんぶの合計は、誰でも見られる（個人は特定できないため） */
+  var fy=fyRange();
+  return URI.filter(function(r){ var d=r.ym+"-01"; return r.ym && d>=fy.from && d<=fy.to; });
+}
+function uriHas(){ return URI.length>0; }
+/* 営業部ぜんぶの粗利（目標が空のときの「割合」の分母） */
+function uriDeptGp(){ var t=0; uriFYAll().forEach(function(r){ t+=r.gp; }); return t; }
+/* 粗利のセル：目標があれば達成%、なければ「部の◯%」 */
+function gpShareCell(gp,goal,dept,sum){
+  if(goal>0) return goalBar(gp,goal);
+  if(sum||!dept||!gp) return '<span class="sub">—</span>';
+  var p=Math.round(gp/dept*1000)/10;
+  return '<div style="display:flex;align-items:center;gap:7px">'
+    +'<div style="flex:1;min-width:56px;height:7px;border-radius:4px;background:#e8ecee;overflow:hidden">'
+    +'<i style="display:block;height:100%;border-radius:4px;background:#7f8b94;width:'+Math.min(100,p)+'%"></i></div>'
+    +'<span style="font-size:11.5px;font-weight:800;color:var(--sub);font-variant-numeric:tabular-nums;min-width:44px;text-align:right">'+p.toFixed(1)+'%</span></div>';
+}
+function uriHasP(){ return URIP.length>0; }
+function uriLast(){ var a=URI.map(function(r){return r.ym;}).filter(Boolean).sort(); return a.length?a[a.length-1]:""; }
+function uriMonths(){
+  var fy=fyRange(), m={}, mine={};
+  uriFYAll().forEach(function(r){ var x=m[r.ym]||(m[r.ym]={ym:r.ym,sale:0,gp:0}); x.sale+=r.sale; x.gp+=r.gp; });
+  uriFY().forEach(function(r){ var x=mine[r.ym]||(mine[r.ym]={ym:r.ym,sale:0,gp:0}); x.sale+=r.sale; x.gp+=r.gp; });
+  var src=uriCanAll()?m:mine, out=[];
+  for(var i=0;i<12;i++){
+    var y=fy.y+(i<6?0:1), mo=((6+i)%12)+1, k=y+"-"+("0"+mo).slice(-2);
+    out.push(src[k]||{ym:k,sale:0,gp:0});
+  }
+  return out;
+}
+function uriByRep(){
+  var map={};
+  uriFY().forEach(function(r){ if(!r.rep) return; var x=map[r.rep]||(map[r.rep]={name:r.rep,sale:0,gp:0,cnt:0}); x.sale+=r.sale; x.gp+=r.gp; x.cnt+=r.cnt; });
+  return Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){ return b.sale-a.sale; });
+}
+function uriByClient(){
+  var map={};
+  uriFY().forEach(function(r){ if(!r.cl) return; var x=map[r.cl]||(map[r.cl]={name:r.cl,sale:0,gp:0,cnt:0}); x.sale+=r.sale; x.gp+=r.gp; x.cnt+=r.cnt; });
+  return Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){ return b.sale-a.sale; });
+}
+/* --- 取り込み（管理者だけ） --- */
+function uriComp(t){
+  t=String(t||"").trim(); if(!t) return "";
+  var m=t.match(/[（(]([^（）()]+)[）)]\s*$/);
+  if(m){ var c=m[1].replace(/様$/,"").replace(/^売り\s*/,"").trim(); if(c) return c; }
+  return t;
+}
+function uriRepName(t){
+  var p=String(t||"").replace(/　/g," ").trim().split(/\s+/);
+  return p.slice(0,2).join(" ");
+}
+function uriYM(v){
+  if(v==null||v==="") return "";
+  if(v instanceof Date) return v.getFullYear()+"-"+("0"+(v.getMonth()+1)).slice(-2);
+  var n=Number(v);
+  if(!isNaN(n) && n>20000 && n<80000){ var d=new Date(Date.UTC(1899,11,30)+n*864e5); return d.getUTCFullYear()+"-"+("0"+(d.getUTCMonth()+1)).slice(-2); }
+  var t=String(v).replace(/[\/年]/g,"-"), m=t.match(/(\d{4})-(\d{1,2})/);
+  return m ? m[1]+"-"+("0"+m[2]).slice(-2) : "";
+}
+function uriCellText(x){
+  if(x==null) return "";
+  if(typeof x==="object"){ if(x.text!=null) return String(x.text); if(x.result!=null) return String(x.result); if(x.richText) return x.richText.map(function(z){return z.text;}).join(""); }
+  return String(x);
+}
+function uriPick(){
+  if(!uriCanAll()){ toast("管理者のみ取り込めます"); return; }
+  var inp=document.createElement("input"); inp.type="file"; inp.accept=".xlsx,.xls";
+  inp.onchange=function(){ var f=inp.files&&inp.files[0]; if(f) uriRead(f); };
+  inp.click();
+}
+/* Excelの中身を読む本体。テストから直接呼べるように分けてある */
+function uriParseWS(ws){
+  var head=null, hr=0, i, v, t;
+  for(i=1;i<=Math.min(ws.rowCount,40);i++){
+    v=ws.getRow(i).values||[]; t=v.map(uriCellText);
+    if(t.indexOf("得意先名")>=0 && t.indexOf("粗利益")>=0){ head=t; hr=i; break; }
+  }
+  if(!head) return {error:"見出しが見つかりません（弥生の「商品別売上明細表」を選んでください）", list:[], used:0, skipped:0};
+  function ix(n){ return head.indexOf(n); }
+  var iD=ix("売上日"), iC=ix("得意先名"), iR=ix("担当者名"), iA=ix("金額"), iG=ix("粗利益");
+  if(iC<0||iA<0||iG<0) return {error:"必要な列（得意先名・金額・粗利益）が見つかりません", list:[], used:0, skipped:0};
+  var iP=ix("商品名/摘要"); if(iP<0) iP=ix("商品名");
+  var agg={}, pagg={}, used=0, skipped=0;
+  for(i=hr+1;i<=ws.rowCount;i++){
+    var row=ws.getRow(i).values||[];
+    var cl=uriCellText(row[iC]).trim();
+    if(!cl){ skipped++; continue; }                 /* 合計行・空行 */
+    var raw=row[iD]; if(raw && typeof raw==="object" && raw.result!=null) raw=raw.result;
+    var ym=(iD>=0)?uriYM(raw):"";
+    if(!ym){ skipped++; continue; }
+    var rep=(iR>=0)?uriRepName(uriCellText(row[iR])):"";
+    var sale=nn(uriCellText(row[iA])), gp=nn(uriCellText(row[iG]));
+    var cc=uriComp(cl), key=ym+"|"+rep+"|"+cc;
+    var x=agg[key]||(agg[key]={"年月":ym,"担当者":rep,"取引先":cc,"売上":0,"粗利":0,"件数":0});
+    x["売上"]+=sale; x["粗利"]+=gp; x["件数"]++;
+    if(iP>=0){
+      var pn=uriCellText(row[iP]).replace(/\u3000/g," ").trim();
+      if(pn){
+        var pk=ym+"|"+rep+"|"+pn;
+        var y=pagg[pk]||(pagg[pk]={"年月":ym,"担当者":rep,"商品":pn,"売上":0,"粗利":0,"件数":0});
+        y["売上"]+=sale; y["粗利"]+=gp; y["件数"]++;
+      }
+    }
+    used++;
+  }
+  function fin(o){ o["売上"]=Math.round(o["売上"]); o["粗利"]=Math.round(o["粗利"]); return o; }
+  var list=Object.keys(agg).map(function(k){ return fin(agg[k]); });
+  list.sort(function(a,b){ return a["年月"]<b["年月"]?-1:a["年月"]>b["年月"]?1:(b["売上"]-a["売上"]); });
+  var plist=Object.keys(pagg).map(function(k){ return fin(pagg[k]); });
+  plist.sort(function(a,b){ return a["年月"]<b["年月"]?-1:a["年月"]>b["年月"]?1:(b["売上"]-a["売上"]); });
+  return {error:"", list:list, plist:plist, used:used, skipped:skipped};
+}
+function uriRead(file){
+  if(typeof ExcelJS==="undefined"){ toast("Excelの部品がまだ読めていません。少し待ってもう一度"); return; }
+  toast("読み込み中…（少しかかります）");
+  var fr=new FileReader();
+  fr.onerror=function(){ toast("ファイルが読めませんでした"); };
+  fr.onload=function(){
+    var wb=new ExcelJS.Workbook();
+    wb.xlsx.load(fr.result).then(function(){
+      var ws=wb.worksheets[0];
+      if(!ws){ toast("シートが見つかりません"); return; }
+      var pr=uriParseWS(ws);
+      if(pr.error){ toast(pr.error); return; }
+      var list=pr.list, plist=pr.plist||[], used=pr.used;
+      if(!list.length){ toast("読めた行がありませんでした"); return; }
+      toast("保存中…（"+used.toLocaleString()+"行 → "+(list.length+plist.length).toLocaleString()+"行にまとめました）");
+      gasCall("replaceUriage",[list]).then(function(){
+        return plist.length ? gasCall("replaceUriageItem",[plist]) : null;
+      }).then(function(){
+        URI=list.map(uriNorm); URIP=plist.map(uriNormP); URI_LOADED=true;
+        toast("取り込みました（明細 "+used.toLocaleString()+"行）");
+        try{ renderBI(); }catch(e){}
+      }).catch(function(e){
+        toast("保存できませんでした："+(e&&e.message||e));
+      });
+    }).catch(function(e){ toast("Excelが読めませんでした："+(e&&e.message||e)); });
+  };
+  fr.readAsArrayBuffer(file);
+}
+function fyRange(d){
+  var t=d||new Date(), y=t.getFullYear(), m=t.getMonth()+1, sy=(m>=7)?y:(y-1);
+  return { y:sy, from:sy+"-07-01", to:(sy+1)+"-06-30", label:sy+"年7月 〜 "+(sy+1)+"年6月" };
+}
+function goalRows(){
+  var fy=fyRange(), map={};
+  function g(n){ n=String(n||"").trim(); if(!n) return null; return map[n]||(map[n]={name:n,goal:0,gpGoal:0,won:0,gp:0,cnt:0}); }
+  (typeof MEMBERS!=="undefined"?MEMBERS:[]).forEach(function(m){ var x=g(m.name); if(x){ x.goal=nn(m.goal); x.gpGoal=nn(m.gpGoal); } });
+  uriFY().forEach(function(r){ var x=g(r.rep); if(!x) return; x.won+=r.sale; x.gp+=r.gp; x.cnt+=r.cnt; });
+  var list=Object.keys(map).map(function(k){return map[k];})
+    .filter(function(x){ return x.goal>0 || x.gpGoal>0 || x.won>0; })
+    .sort(function(a,b){ return b.goal-a.goal || b.won-a.won; });
+  if(!uriCanAll()) list=list.filter(function(x){ return x.name===ME; });
+  return { fy:fy, list:list };
+}
+function goalBar(w,g){
+  var p=(g>0)?Math.round(w/g*100):0, col=(g<=0)?"#9aa4ae":((p>=70)?"var(--green)":"#c58a00");
+  return '<div style="display:flex;align-items:center;gap:7px">'
+    +'<div style="flex:1;min-width:56px;height:7px;border-radius:4px;background:#e8ecee;overflow:hidden">'
+    +'<i style="display:block;height:100%;border-radius:4px;background:'+col+';width:'+Math.min(100,Math.max(0,p))+'%"></i></div>'
+    +'<span style="font-size:11.5px;font-weight:800;color:'+col+';font-variant-numeric:tabular-nums;min-width:34px;text-align:right">'+((g>0)?p+"%":"—")+'</span></div>';
+}
+function goalTable(){
+  var r=goalRows(), list=r.list, fy=r.fy;
+  var head='<h3 style="margin:4px 0 8px;font-size:13px">売上目標　<span style="color:var(--sub);font-weight:500;font-size:11px">'+esc(fy.label)+'</span></h3>';
+  if(!list.length) return head+'<div class="card" style="margin-bottom:16px"><div class="empty">'
+    +(uriHas()?'まだ目標が入っていません。<b>管理者ページ → 社員マスタ</b>の「売上目標（年）」に入れてください。'
+              :'まだ売上データがありません。'+(uriCanAll()?'上の<b>「売上データを取り込む」</b>から、弥生の「商品別売上明細表」を読み込んでください。':'管理者が取り込むと出てきます。'))
+    +'</div></div>';
+  var tg=0,tgg=0,wn=0,wg=0; list.forEach(function(x){ tg+=x.goal; tgg+=x.gpGoal; wn+=x.won; wg+=x.gp; });
+  var dept=uriDeptGp(), GG=(tgg>0), DIV='border-left:2px solid #e3e8ea';
+  function row(x,sum){
+    return '<tr'+(sum?' style="font-weight:900;border-top:2px solid var(--ink);background:#fafbfb"':'')+'>'
+      +'<td>'+(sum?(uriCanAll()?'営業部ぜんぶ':'合計'):'<b>'+esc(x.name)+'</b>')+'</td>'
+      +'<td style="text-align:right;font-variant-numeric:tabular-nums;color:var(--sub)">'+(x.goal?yenC(x.goal):'—')+'</td>'
+      +'<td style="text-align:right;font-variant-numeric:tabular-nums">'+(x.won?yenC(x.won):'—')+'</td>'
+      +'<td style="width:130px">'+goalBar(x.won,x.goal)+'</td>'
+      +(GG?('<td style="text-align:right;font-variant-numeric:tabular-nums;color:var(--sub);'+DIV+'">'+(x.gpGoal?yenC(x.gpGoal):'—')+'</td>'):'')
+      +'<td style="text-align:right;font-variant-numeric:tabular-nums'+(GG?'':';'+DIV)+'"><b>'+(x.gp?yenC(x.gp):'—')+'</b></td>'
+      +'<td style="width:140px">'+gpShareCell(x.gp,x.gpGoal,dept,sum)+'</td></tr>';
+  }
+  return head+'<div class="card" style="padding:0;overflow-x:auto;margin-bottom:16px"><table style="min-width:'+(GG?880:760)+'px"><thead><tr>'
+    +'<th>担当者</th><th style="text-align:right">売上目標</th><th style="text-align:right">売上</th><th>達成</th>'
+    +(GG?'<th style="text-align:right;'+DIV+'">粗利目標</th>':'')
+    +'<th style="text-align:right'+(GG?'':';'+DIV)+'">粗利（評価）</th><th>'+(GG?'達成':'部に占める割合')+'</th>'
+    +'</tr></thead><tbody>'+list.map(function(x){return row(x,false);}).join("")+((list.length>1)?row({name:"",goal:tg,gpGoal:tgg,won:wn,gp:wg},true):"")+'</tbody></table>'
+    +'<div class="sub" style="padding:9px 12px 11px;font-size:11.5px"><b>評価は右の「粗利（評価）」で見ます。</b>粗利率は売っている商品でほぼ決まる（同じ商品なら人による差は±0.1%でした）ので、<b>いくら持ってきたかの金額</b>のほうが本人の仕事を表します。'
+    +(tgg>0?'':'<br><b>粗利目標はまだ空です。</b>空のあいだは、かわりに<b>営業部の粗利のうち何%を持ってきたか</b>を出しています。目標を入れると達成%に変わります。')
+    +'<br>売上・粗利は<b>弥生の売上明細</b>から自動（取り込んだところまで）。目標は<b>管理者ページ → 社員マスタ</b>で入れます。</div></div>';
+}
+function uriMiniBar(v,max,col){
+  var p=max>0?Math.round(v/max*100):0;
+  return '<div style="height:7px;border-radius:4px;background:#e8ecee;overflow:hidden;min-width:56px"><i style="display:block;height:100%;border-radius:4px;background:'+(col||"var(--green)")+';width:'+Math.min(100,Math.max(0,p))+'%"></i></div>';
+}
+function uriRateCell(gp,sale){
+  var r=sale? (gp/sale*100):0, col=(r>=5)?"var(--green)":"#c58a00";
+  return '<span style="font-weight:800;color:'+col+';font-variant-numeric:tabular-nums">'+(sale?r.toFixed(1)+"%":"—")+'</span>';
+}
+/* 取り込みバー（管理者だけ） */
+function uriBar(){
+  if(!uriCanAll()) return "";
+  var last=uriLast();
+  return '<div class="card" style="margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">'
+    +'<div style="flex:1;min-width:220px"><b style="font-size:13px">売上データ（弥生）</b><div class="sub" style="font-size:11.5px">'
+    +(last? '取り込みずみ：<b>'+esc(last.slice(0,4))+'年'+(+last.slice(5,7))+'月</b>まで　／　'+URI.length.toLocaleString()+'行'
+          : 'まだ取り込んでいません。弥生の「商品別売上明細表」を選んでください。')
+    +'</div></div>'
+    +'<button class="btn primary" onclick="uriPick()">売上データを取り込む</button></div>';
+}
+/* 月ごと（目標に対して） */
+function uriMonthTable(){
+  if(!uriHas()) return "";
+  var r=goalRows(), tg=0, tgg=0; r.list.forEach(function(x){ tg+=x.goal; tgg+=x.gpGoal; });
+  var mg=tg/12, mgg=tgg/12, ms=uriMonths(), GG=(tgg>0);
+  var tS=0,tG=0; ms.forEach(function(m){ tS+=m.sale; tG+=m.gp; });
+  var last=uriLast();
+  var rows=ms.map(function(m){
+    var done=(m.sale>0), ach=(mg>0)?Math.round(m.sale/mg*100):0, col=(ach>=100)?"var(--green)":"#c58a00";
+    var isLast=(m.ym===last);
+    return '<tr'+(done?'':' style="color:var(--mute)"')+'>'
+      +'<td><b>'+(+m.ym.slice(5,7))+'月</b>'+(isLast?' <span style="font-size:10px;font-weight:800;color:#8a6b00;background:#fcfaef;border:1px solid #e0d6a6;border-radius:999px;padding:1px 7px">途中</span>':'')+'</td>'
+      +'<td style="text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)">'+(mg>0?yenC(Math.round(mg)):'—')+'</td>'
+      +'<td style="text-align:right;font-variant-numeric:tabular-nums"><b>'+(done?yenC(m.sale):'—')+'</b></td>'
+      +'<td style="width:140px">'+((mg>0&&done)?('<div style="display:flex;align-items:center;gap:7px"><div style="flex:1">'+uriMiniBar(Math.min(ach,130),130,col)+'</div><span style="font-size:11.5px;font-weight:800;color:'+col+';min-width:38px;text-align:right">'+ach+'%</span></div>'):'<span class="sub">—</span>')+'</td>'
+      +(GG?('<td style="text-align:right;font-variant-numeric:tabular-nums;color:var(--sub);border-left:2px solid #e3e8ea">'+yenC(Math.round(mgg))+'</td>'):'')
+      +'<td style="text-align:right;font-variant-numeric:tabular-nums'+(GG?'':';border-left:2px solid #e3e8ea')+'"><b>'+(done?yenC(m.gp):'—')+'</b></td>'
+      +(GG?('<td style="width:130px">'+(done?goalBar(m.gp,mgg):'<span class="sub">—</span>')+'</td>'):'')
+      +'<td style="text-align:right">'+(done?uriRateCell(m.gp,m.sale):'—')+'</td></tr>';
+  }).join("");
+  var ach=(mg>0)?Math.round(tS/(mg*12)*100):0;
+  return '<h3 style="margin:4px 0 8px;font-size:13px">月ごと　<span style="color:var(--sub);font-weight:500;font-size:11px">目標に対して、その月がどうだったか</span></h3>'
+    +'<div class="card" style="padding:0;overflow-x:auto;margin-bottom:16px"><table style="min-width:'+(GG?900:700)+'px"><thead><tr>'
+    +'<th>月</th><th style="text-align:right">月の売上目標</th><th style="text-align:right">売上</th><th>達成</th>'
+    +(GG?'<th style="text-align:right;border-left:2px solid #e3e8ea">月の粗利目標</th>':'')
+    +'<th style="text-align:right'+(GG?'':';border-left:2px solid #e3e8ea')+'">粗利</th>'+(GG?'<th>達成</th>':'')+'<th style="text-align:right">粗利率</th>'
+    +'</tr></thead><tbody>'+rows
+    +'<tr style="font-weight:900;border-top:2px solid var(--ink);background:#fafbfb"><td>年の合計</td>'
+    +'<td style="text-align:right;font-variant-numeric:tabular-nums;color:var(--sub)">'+(tg?yenC(tg):'—')+'</td>'
+    +'<td style="text-align:right;font-variant-numeric:tabular-nums">'+yenC(tS)+'</td>'
+    +'<td>'+(tg?'<span style="font-size:11.5px;font-weight:800">'+ach+'%</span>':'—')+'</td>'
+    +(GG?('<td style="text-align:right;font-variant-numeric:tabular-nums;color:var(--sub);border-left:2px solid #e3e8ea">'+yenC(tgg)+'</td>'):'')
+    +'<td style="text-align:right;font-variant-numeric:tabular-nums'+(GG?'':';border-left:2px solid #e3e8ea')+'">'+yenC(tG)+'</td>'
+    +(GG?('<td><span style="font-size:11.5px;font-weight:800">'+Math.round(tG/tgg*100)+'%</span></td>'):'')
+    +'<td style="text-align:right">'+uriRateCell(tG,tS)+'</td></tr>'
+    +'</tbody></table><div class="sub" style="padding:9px 12px 11px;font-size:11.5px">月の目標＝<b>年の目標 ÷ 12</b>'+(GG?'（売上・粗利とも）':'')+'。'
+    +(uriCanAll()?'':'あなたの分だけを出しています。')+'</div></div>';
+}
+/* 担当者ごとの粗利 */
+function uriRepTable(){
+  if(!uriHas()) return "";
+  var list=uriByRep(); if(!list.length) return "";
+  var maxR=0; list.forEach(function(x){ var r=x.sale?x.gp/x.sale*100:0; if(r>maxR) maxR=r; });
+  var tS=0,tG=0,tC=0; list.forEach(function(x){ tS+=x.sale; tG+=x.gp; tC+=x.cnt; });
+  var rows=list.map(function(x){
+    var r=x.sale?x.gp/x.sale*100:0, col=(r>=5)?"var(--green)":"#c58a00";
+    return '<tr><td><b>'+esc(x.name)+'</b></td>'
+      +'<td style="text-align:right;font-variant-numeric:tabular-nums">'+yenC(x.sale)+'</td>'
+      +'<td style="text-align:right;font-variant-numeric:tabular-nums">'+yenC(x.gp)+'</td>'
+      +'<td style="width:150px"><div style="display:flex;align-items:center;gap:7px"><div style="flex:1">'+uriMiniBar(r,maxR||1,col)+'</div><span style="font-size:11.5px;font-weight:800;color:'+col+';min-width:40px;text-align:right">'+r.toFixed(1)+'%</span></div></td>'
+      +'<td>'+uriMainCell(x.name)+'</td>'
+      +'<td style="text-align:right;font-variant-numeric:tabular-nums">'+x.cnt.toLocaleString()+'</td></tr>';
+  }).join("");
+  return '<h3 style="margin:4px 0 8px;font-size:13px">担当者ごとの粗利　<span style="color:var(--sub);font-weight:500;font-size:11px">率の棒が短いほど薄い仕事</span></h3>'
+    +'<div class="card" style="padding:0;overflow-x:auto;margin-bottom:16px"><table style="min-width:640px"><thead><tr>'
+    +'<th>担当者</th><th style="text-align:right">売上</th><th style="text-align:right">粗利</th><th>粗利率</th><th>主に売っているもの</th><th style="text-align:right">明細件数</th>'
+    +'</tr></thead><tbody>'+rows
+    +'<tr style="font-weight:900;border-top:2px solid var(--ink);background:#fafbfb"><td>合計</td>'
+    +'<td style="text-align:right;font-variant-numeric:tabular-nums">'+yenC(tS)+'</td>'
+    +'<td style="text-align:right;font-variant-numeric:tabular-nums">'+yenC(tG)+'</td>'
+    +'<td>'+uriRateCell(tG,tS)+'</td><td></td>'
+    +'<td style="text-align:right;font-variant-numeric:tabular-nums">'+tC.toLocaleString()+'</td></tr>'
+    +'</tbody></table>'
+    +(uriHasP()?'<div class="sub" style="padding:9px 12px 11px;font-size:11.5px"><b>粗利率の差は、売っているものの違いで決まります。</b>下の「商品ごとの粗利」も合わせて見てください。</div>':'')
+    +(uriCanAll()?'':'<div class="sub" style="padding:9px 12px 11px;font-size:11.5px">あなたの分だけを出しています。ほかの人の粗利は管理者だけが見られます。</div>')+'</div>';
+}
+/* 主に売っているもの（担当者テーブルのセル） */
+function uriMainCell(rep){
+  if(!uriHasP()) return '<span class="sub">—</span>';
+  var m=uriMainKind(rep); if(!m) return '<span class="sub">—</span>';
+  var col=(m.rate>=5)?"var(--green)":"#c58a00";
+  return '<span style="font-size:12px"><b>'+esc(m.name)+'</b> <span class="sub">'+m.share+'%</span> '
+    +'<span style="color:'+col+';font-weight:800">'+m.rate.toFixed(1)+'%</span></span>';
+}
+/* 商品ごとの粗利 */
+var URI_PROD_MODE="kind", URI_PROD_ALL=false;
+function uriProdMode(m){ URI_PROD_MODE=m; URI_PROD_ALL=false; renderBI(); }
+function uriProdMore(){ URI_PROD_ALL=!URI_PROD_ALL; renderBI(); }
+function uriProdTable(){
+  if(!uriHasP()) return "";
+  var kind=(URI_PROD_MODE==="kind");
+  var all=kind?uriByKind(""):uriByProd();
+  if(!all.length) return "";
+  var list=(kind||URI_PROD_ALL)?all:all.slice(0,20);
+  var tS=0,tG=0,tC=0; all.forEach(function(x){ tS+=x.sale; tG+=x.gp; tC+=x.cnt; });
+  var maxS=1; all.forEach(function(x){ if(x.sale>maxS) maxS=x.sale; });
+  var rows=list.map(function(x){
+    var r=x.sale?x.gp/x.sale*100:0, col=(r>=5)?"var(--green)":"#c58a00";
+    return '<tr><td><b>'+esc(x.name)+'</b></td>'
+      +'<td style="width:110px">'+uriMiniBar(x.sale,maxS,"#9aa4ae")+'</td>'
+      +'<td style="text-align:right;font-variant-numeric:tabular-nums">'+yenC(x.sale)+'</td>'
+      +'<td style="text-align:right;font-variant-numeric:tabular-nums">'+yenC(x.gp)+'</td>'
+      +'<td style="width:140px"><div style="display:flex;align-items:center;gap:7px"><div style="flex:1">'+uriMiniBar(Math.min(r,20),20,col)+'</div><span style="font-size:11.5px;font-weight:800;color:'+col+';min-width:40px;text-align:right">'+r.toFixed(1)+'%</span></div></td>'
+      +'<td style="text-align:right;font-variant-numeric:tabular-nums">'+x.cnt.toLocaleString()+'</td></tr>';
+  }).join("");
+  return '<h3 style="margin:4px 0 8px;font-size:13px">商品ごとの粗利　<span style="color:var(--sub);font-weight:500;font-size:11px">'
+    +(kind?'まとめて4つ':'商品ごと・全'+all.length+'種類')+'</span></h3>'
+    +'<div class="seg" style="margin:0 0 8px"><button class="segbtn'+(kind?' on':'')+'" onclick="uriProdMode(\'kind\')">まとめて</button>'
+    +'<button class="segbtn'+(kind?'':' on')+'" onclick="uriProdMode(\'prod\')">商品ごと</button></div>'
+    +'<div class="card" style="padding:0;overflow-x:auto;margin-bottom:16px"><table style="min-width:720px"><thead><tr>'
+    +'<th>'+(kind?'種類':'商品')+'</th><th>売上の大きさ</th><th style="text-align:right">売上</th><th style="text-align:right">粗利</th><th>粗利率</th><th style="text-align:right">明細件数</th>'
+    +'</tr></thead><tbody>'+rows
+    +'<tr style="font-weight:900;border-top:2px solid var(--ink);background:#fafbfb"><td>合計</td><td></td>'
+    +'<td style="text-align:right;font-variant-numeric:tabular-nums">'+yenC(tS)+'</td>'
+    +'<td style="text-align:right;font-variant-numeric:tabular-nums">'+yenC(tG)+'</td>'
+    +'<td>'+uriRateCell(tG,tS)+'</td>'
+    +'<td style="text-align:right;font-variant-numeric:tabular-nums">'+tC.toLocaleString()+'</td></tr>'
+    +'</tbody></table>'
+    +((!kind && all.length>20)?'<div style="padding:9px 12px 11px"><button class="btn" onclick="uriProdMore()">'+(URI_PROD_ALL?'上位20だけにする':'ぜんぶ見る（'+all.length+'種類）')+'</button></div>':'')
+    +'</div>';
+}
+/* 取引先ごとの粗利 */
+var URI_CLI_ALL=false;
+function uriCliMore(){ URI_CLI_ALL=!URI_CLI_ALL; renderBI(); }
+function uriClientTable(){
+  if(!uriHas()) return "";
+  var all=uriByClient(); if(!all.length) return "";
+  var list=URI_CLI_ALL?all:all.slice(0,15);
+  var rows=list.map(function(x){
+    var r=x.sale?x.gp/x.sale*100:0, col=(r>=5)?"var(--green)":"#c58a00";
+    return '<tr><td><b>'+esc(x.name)+'</b></td>'
+      +'<td style="text-align:right;font-variant-numeric:tabular-nums">'+yenC(x.sale)+'</td>'
+      +'<td style="text-align:right;font-variant-numeric:tabular-nums">'+yenC(x.gp)+'</td>'
+      +'<td style="width:150px"><div style="display:flex;align-items:center;gap:7px"><div style="flex:1">'+uriMiniBar(Math.min(r,20),20,col)+'</div><span style="font-size:11.5px;font-weight:800;color:'+col+';min-width:40px;text-align:right">'+r.toFixed(1)+'%</span></div></td>'
+      +'<td style="text-align:right;font-variant-numeric:tabular-nums">'+x.cnt.toLocaleString()+'</td></tr>';
+  }).join("");
+  return '<h3 style="margin:4px 0 8px;font-size:13px">取引先ごとの粗利　<span style="color:var(--sub);font-weight:500;font-size:11px">売上の大きい順・全'+all.length+'社</span></h3>'
+    +'<div class="card" style="padding:0;overflow-x:auto;margin-bottom:16px"><table style="min-width:640px"><thead><tr>'
+    +'<th>取引先</th><th style="text-align:right">売上</th><th style="text-align:right">粗利</th><th>粗利率</th><th style="text-align:right">明細件数</th>'
+    +'</tr></thead><tbody>'+rows+'</tbody></table>'
+    +(all.length>15?'<div style="padding:9px 12px 11px"><button class="btn" onclick="uriCliMore()">'+(URI_CLI_ALL?'上位15社だけにする':'ぜんぶ見る（'+all.length+'社）')+'</button></div>':'')
+    +'</div>';
 }
 function renderBIAll(host){
   // 担当者別（日報=訪問/受注/粗利、案件=案件数/パイプライン/失注）
@@ -2055,8 +2979,14 @@ function renderBIAll(host){
   var followTbl='<div class="card" style="padding:0;overflow-x:auto"><table style="min-width:620px"><thead><tr><th>顧客名</th><th>自社担当</th><th>先方の担当者</th><th style="text-align:right">最終訪問</th><th style="text-align:right">経過</th></tr></thead><tbody>'
     +(cs.length?cs.slice(0,100).map(function(c){var warn=c.daysSince>=90;return '<tr style="cursor:pointer" data-ck="'+aesc(c.key)+'"><td><b class="lnk">'+esc(c.name)+'</b></td><td>'+(c.mainRep?esc(c.mainRep):'—')+'</td><td>'+(c.contacts.length?esc(c.contacts.slice(0,2).join("・")):'—')+'</td><td style="text-align:right">'+esc(c.lastVisit)+'</td><td style="text-align:right'+(warn?';color:var(--red);font-weight:700':'')+'">'+c.daysSince+'日</td></tr>';}).join(""):'<tr><td colspan="5" class="empty">30日以上訪問していない顧客はいません</td></tr>')
     +'</tbody></table></div>';
-  host.innerHTML='<div class="sub" style="margin:2px 2px 10px">日報・案件から自動集計（受注額は日報の報告ベース）</div>'
-    +'<h3 style="margin:4px 0 8px;font-size:13px">担当者別 実績</h3>'+repTbl
+  host.innerHTML='<div class="sub" style="margin:2px 2px 10px">売上・粗利は<b>弥生の売上明細</b>／訪問・案件は日報と案件から自動集計</div>'
+    +uriBar()
+    +goalTable()
+    +uriMonthTable()
+    +uriRepTable()
+    +uriProdTable()
+    +uriClientTable()
+    +'<h3 style="margin:4px 0 8px;font-size:13px">担当者別 実績　<span style="color:var(--sub);font-weight:500;font-size:11px">日報・案件ベース</span></h3>'+repTbl
     +'<h3 style="margin:4px 0 8px;font-size:13px">種別別（工事 / 材料）</h3>'+typeTbl
     +monTbl
     +'<h3 style="margin:4px 0 8px;font-size:13px">フォロー漏れ（最終訪問から30日以上）</h3>'+followTbl;
@@ -2317,14 +3247,24 @@ function printWeek(){
   });
 }
 /* 案件：工程会議資料（材料・工事別・A3） */
-function ankenSectionHtml(tp,rows,today,offset,total,pno,pall){
+/* 印刷用：ステータスごとの小計表（最後のページの表の下に付ける） */
+function ankenAggHtml(rows){
+  var t=ankTotals(rows); if(!t.list.length) return "";
+  var r='<tr><th class="nw">ステータス</th><th class="nw">件数</th><th class="nw">見積金額</th></tr>';
+  t.list.forEach(function(x){ if(x.s==="失注") return;
+    r+='<tr><td class="nw">'+esc(x.s)+'</td><td class="r nw">'+x.n+'</td><td class="r nw">'+nn(x.amt).toLocaleString()+'</td></tr>'; });
+  r+='<tr style="background:#f0f0f0;font-weight:bold"><td class="nw">進行中 合計</td><td class="r nw">'+t.open.n+'</td><td class="r nw">'+nn(t.open.amt).toLocaleString()+'</td></tr>';
+  if(t.lost.n) r+='<tr><td class="nw">失注</td><td class="r nw">'+t.lost.n+'</td><td class="r nw">'+nn(t.lost.amt).toLocaleString()+'</td></tr>';
+  return '<table style="width:auto;margin-top:7px">'+r+'</table>';
+}
+function ankenSectionHtml(tp,rows,today,offset,total,pno,pall,aggRows){
   var mat=(tp==="材料");
   offset=offset||0; total=total||rows.length;
   var pgtxt=(pall&&pall>1)?('　<span style="font-weight:normal">'+pno+' / '+pall+'</span>'):'';
   var head='<table class="plain" style="width:100%;table-layout:fixed;margin-bottom:6px"><tr>'
    +'<td style="width:20%;font-size:14px;font-weight:bold;vertical-align:middle">'+(mat?"【材料】":"【工事】")+'</td>'
    +'<td style="width:60%;text-align:center;font-size:18px;font-weight:bold;vertical-align:middle">第'+KIKI+'期 営業部工程会議資料</td>'
-   +'<td style="width:20%;text-align:right;vertical-align:middle">'+today.replace(/-/g,".")+'　全'+total+'件'+pgtxt+'</td></tr></table>';
+   +'<td style="width:20%;text-align:right;vertical-align:middle">'+today.replace(/-/g,".")+' 時点　全'+total+'件'+pgtxt+'</td></tr></table>';
   var thead;
   if(mat) thead='<tr><th class="nw">No.</th><th class="nw">ステータス</th><th class="nw">営業担当者</th><th class="nw">工事担当者</th><th class="nw">担当役員</th><th>発注者</th><th>現場名</th><th class="nw">工種</th><th class="nw">見積金額</th><th class="nw">自</th><th class="nw">至</th><th>仕入業者</th><th>打合せ事項</th></tr>';
   else     thead='<tr><th class="nw">No.</th><th class="nw">ステータス</th><th class="nw">営業担当者</th><th class="nw">工事担当者</th><th class="nw">担当役員</th><th>発注者</th><th>現場名</th><th class="nw">受注区分</th><th class="nw">工種</th><th class="nw">見積金額</th><th class="nw">自</th><th class="nw">至</th><th>施工予定業者</th><th>打合せ事項</th></tr>';
@@ -2333,7 +3273,8 @@ function ankenSectionHtml(tp,rows,today,offset,total,pno,pall){
     var tail='<td class="nw">'+esc(a.koushu||"")+'</td><td class="r nw">'+amt+'</td><td class="nw">'+shortD(a.from)+'</td><td class="nw">'+shortD(a.to)+'</td><td>'+esc(a.gyousha||"")+'</td><td>'+esc(a.memo||"")+'</td></tr>';
     return mat ? '<tr>'+common+tail : '<tr>'+common+'<td class="nw">'+esc(a.kubun||"")+'</td>'+tail;
   }).join("");
-  return head+'<table style="width:100%;table-layout:auto">'+'<thead>'+thead+'</thead><tbody>'+body+'</tbody></table>';
+  return head+'<table style="width:100%;table-layout:auto">'+'<thead>'+thead+'</thead><tbody>'+body+'</tbody></table>'
+    +(aggRows?ankenAggHtml(aggRows):"");
 }
 var ANKEN_PER_PAGE=34;   /* A3横 1枚に入れる行数（読める大きさを優先） */
 function printAnken(){
@@ -2348,7 +3289,7 @@ function printAnken(){
     var pall=Math.max(1, Math.ceil(rs.length/ANKEN_PER_PAGE));
     var per=Math.ceil(rs.length/pall);          /* 枚数を決めてから均等に割る＝最後の1枚が数行だけ、を防ぐ */
     for(var i=0;i<rs.length;i+=per){
-      pages.push(pg(ankenSectionHtml(tp, rs.slice(i,i+per), today, i, rs.length, Math.floor(i/per)+1, pall)));
+      pages.push(pg(ankenSectionHtml(tp, rs.slice(i,i+per), today, i, rs.length, Math.floor(i/per)+1, pall, (i+per>=rs.length)?rs:null)));
     }
   });
   if(!pages.length){alert("印刷対象がありません（上の『工事／材料』の絞り込みを確認）");return;}
@@ -2489,7 +3430,10 @@ function renderAdmin(){
     return '<tr>'
       +'<td><input class="ain" data-mi="'+i+'" data-mk="name" value="'+aesc(m.name)+'"></td>'
       +'<td><input class="ain" data-mi="'+i+'" data-mk="role" value="'+aesc(m.role||"")+'" placeholder="例：営業／総務／工事" list="roleList"></td>'
+      +'<td><input class="ain" style="text-align:right;font-variant-numeric:tabular-nums" data-mi="'+i+'" data-mk="goal" inputmode="numeric" value="'+(nn(m.goal)?nn(m.goal).toLocaleString():"")+'" placeholder="例：30,000,000"></td>'
+      +'<td><input class="ain" style="text-align:right;font-variant-numeric:tabular-nums" data-mi="'+i+'" data-mk="gpGoal" inputmode="numeric" value="'+(nn(m.gpGoal)?nn(m.gpGoal).toLocaleString():"")+'" placeholder="空でOK"></td>'
       +'<td><input class="ain" data-mi="'+i+'" data-mk="line" value="'+aesc(m.line||"")+'" placeholder="LINE連携後に自動で入ります"></td>'
+      +'<td class="ctr"><input type="checkbox" data-mi="'+i+'" data-mk="canSeen"'+(m.canSeen?" checked":"")+'></td>'
       +'<td class="ctr"><input type="checkbox" data-mi="'+i+'" data-mk="need"'+((m.need!==false)?" checked":"")+'></td>'
       +'<td class="ctr"><input type="checkbox" data-mi="'+i+'" data-mk="noti"'+(m.noti?" checked":"")+'></td>'
       +'<td class="ctr"><input type="checkbox" data-mi="'+i+'" data-mk="kaigi"'+((m.kaigi!==false)?" checked":"")+'></td>'
@@ -2505,10 +3449,19 @@ function renderAdmin(){
       +'<button class="btn pri" id="meGo">このユーザーでログイン</button>'
       +(ME?'<span class="aok">ログイン中：'+aesc(ME)+'</span>':'<span class="amut" style="margin:0">未ログイン</span>')+'</div></div>'
     +'<div class="acard"><h3>社員マスタ</h3>'
-      +'<p class="amut">日報を書く人・通知を受け取る人を登録します。初期値は<b>既存の日報・案件の担当者名から自動で収集</b>しました（'+MEMBERS.length+'人）。過不足はここで直してください。<br><b>「日報必須」</b>にチェックした人だけ、未提出カレンダー／未提出アラートの対象になります（チェックを外すと対象外）。<br>通知は<b>2つに分かれています</b>。<b>「日報の通知」</b>＝夕方にその日の提出・未提出をまとめて受け取る人（管理者向け）。<b>「会議室の通知」</b>＝自分が参加者に入った会議の予約が届く（ふだんはONのままで大丈夫）。<br><b>会議室予約だけ使う人（総務・工事など）は、下の「＋ 会議室だけの人を追加」で足してください。</b>日報必須が外れた状態で入るので、<b>未提出カレンダーにも夕方のまとめにも出てきません</b>。<br><b>「開けるページ」</b>＝その人の画面に出すページを選びます。<b>外したページは開けません</b>（案件を外せば案件を変えられません）。何も触らなければ<b>ぜんぶ</b>のままです。</p>'
-      +'<table class="atbl"><thead><tr><th style="width:150px">氏名</th><th style="width:110px">役割</th><th style="width:230px">LINE ID</th><th class="ctr" style="width:90px">日報必須</th><th class="ctr" style="width:108px">日報の通知</th><th class="ctr" style="width:108px">会議室の通知</th><th style="width:150px">開けるページ</th><th style="width:70px"></th></tr></thead><tbody>'+rows+'</tbody></table>'
+      +'<p class="amut">日報を書く人・通知を受け取る人を登録します。初期値は<b>既存の日報・案件の担当者名から自動で収集</b>しました（'+MEMBERS.length+'人）。過不足はここで直してください。<br><b>「日報必須」</b>にチェックした人だけ、未提出カレンダー／未提出アラートの対象になります（チェックを外すと対象外）。<br>通知は<b>2つに分かれています</b>。<b>「日報の通知」</b>＝夕方にその日の提出・未提出をまとめて受け取る人（管理者向け）。<b>「会議室の通知」</b>＝自分が参加者に入った会議の予約が届く（ふだんはONのままで大丈夫）。<br><b>会議室予約だけ使う人（総務・工事など）は、下の「＋ 会議室だけの人を追加」で足してください。</b>日報必須が外れた状態で入るので、<b>未提出カレンダーにも夕方のまとめにも出てきません</b>。<br><b>「日報を確認する」</b>＝チェックした人の日報一覧に<b>「確認した」ボタン</b>が出ます。押すと日報に「✓ 確認済 お名前（日付）」が付き、書いた本人にも見えます。<b>確認は人ごと</b>なので、チェックした人がそれぞれ押せます。<b>全員のチェックを外せば、この機能は出てきません。</b><br><b>「売上目標（年）」</b>＝その人の<b>1年ぶんの売上目標</b>です（7月はじまり）。入れると<b>分析タブの「売上目標」</b>に達成状況が出ます。空のままなら出てきません。<br><b>「粗利目標（年）」</b>＝<b>空のままで大丈夫です。</b>粗利率は売っている商品でほぼ決まるので、本人の評価は<b>粗利の金額</b>で見ます。目標が空のあいだは、分析の表に<b>「営業部の粗利のうち何%を持ってきたか」</b>が出ます。入れると達成%に切り替わります（目安＝売上目標 × その人のいまの粗利率）。<br><b>「開けるページ」</b>＝その人の画面に出すページを選びます。<b>外したページは開けません</b>（案件を外せば案件を変えられません）。何も触らなければ<b>ぜんぶ</b>のままです。</p>'
+      +'<table class="atbl"><thead><tr><th style="width:150px">氏名</th><th style="width:110px">役割</th><th style="width:132px">売上目標（年）</th><th style="width:132px">粗利目標（年）</th><th style="width:230px">LINE ID</th><th class="ctr" style="width:108px;white-space:nowrap">日報を確認する</th><th class="ctr" style="width:90px">日報必須</th><th class="ctr" style="width:108px">日報の通知</th><th class="ctr" style="width:108px">会議室の通知</th><th style="width:150px">開けるページ</th><th style="width:70px"></th></tr></thead><tbody>'+rows+'</tbody></table>'
       +'<datalist id="roleList"><option>営業</option><option>部長</option><option>管理者</option><option>総務</option><option>工事</option><option>土木</option></datalist>'
       +'<div class="arow"><button class="btn" id="mAdd">＋ 社員を追加</button><button class="btn" id="mAddK">＋ 会議室だけの人を追加</button><button class="btn pri" id="mSave">保存</button><span class="amut" id="mMsg" style="margin:0"></span></div></div>'
+    +'<div class="acard"><h3>工事担当者</h3>'
+      +'<p class="amut">案件の<b>「工事担当者」で選べる名前</b>です。<b>社員マスタとは別の名簿</b>なので、日報を書かない人・社外の監督も、ここに入れておけば選べます。<br>'
+      +'ここが<b>空のあいだは、今までどおり社員マスタの全員</b>が候補に出ます。</p>'
+      +'<div class="arow"><input class="ain" id="kjNew" style="max-width:260px" placeholder="名前を打つ（例：山崎 浩）">'
+      +'<button class="btn pri" id="kjAdd">＋ 追加</button>'
+      +'<select class="ain" id="kjFrom" style="max-width:210px"></select></div>'
+      +'<div id="kjList" style="display:flex;flex-wrap:wrap;gap:6px"></div>'
+      +'<div id="kjPool" style="margin-top:10px"></div>'
+      +'<div class="arow" style="margin-top:10px"><button class="btn pri" id="kjSave">保存</button><span class="amut" id="kjMsg" style="margin:0"></span></div></div>'
     +'<div class="acard"><h3>通知</h3>'
       +'<label class="arow" style="margin:0"><input type="checkbox" id="notiOn"'+(NOTI.on?" checked":"")+'> <span style="font-size:13.5px">日報の通知を使う</span></label>'
       +'<p class="amut" style="margin-top:10px"><b>日報は1件ごとに送りません。</b>夕方17時に、その日の「提出◯人／未提出◯人」を<b>まとめて1通</b>送ります（日報は月150件ほどあり、1件ごとに送るとLINEの無料枠200通/月を使い切ってしまうため）。<br>'
@@ -2682,8 +3635,11 @@ function renderAdmin(){
   var g=$("meGo"); if(g) g.onclick=function(){ var v=$("meSel").value; ME=v; saveAdmin(); renderMe(); renderAdmin(); };
   host.querySelectorAll("[data-mi]").forEach(function(el){
     el.onchange=function(){ var i=+el.dataset.mi,k=el.dataset.mk;
+      if(k==="goal"){ var g=nn(el.value); MEMBERS[i].goal=g; el.value=g?g.toLocaleString():""; try{ renderBI(); }catch(e){} return; }
+      if(k==="gpGoal"){ var g2=nn(el.value); MEMBERS[i].gpGoal=g2; el.value=g2?g2.toLocaleString():""; try{ renderBI(); }catch(e){} return; }
       MEMBERS[i][k]= (el.type==="checkbox") ? el.checked : el.value;
-      if(k==="noti"||k==="kaigi"||k==="name") renderAdmin(); };
+      if(k==="noti"||k==="kaigi"||k==="name") renderAdmin();
+      if(k==="canSeen"){ try{ renderNippou(); }catch(e){} } };
   });
   host.querySelectorAll("[data-mpg]").forEach(function(b){ b.onclick=function(){ pgOpen(+b.dataset.mpg); }; });
   host.querySelectorAll("[data-mdel]").forEach(function(b){
@@ -2696,11 +3652,50 @@ function renderAdmin(){
     var mm=$("mMsg"); if(mm) mm.textContent="保存中…";
     if(typeof USING_SAMPLE!=="undefined" && USING_SAMPLE){ renderAdmin(); if($("mMsg")){$("mMsg").textContent="（サンプル表示中：保存されません）";} return; }
     // 役割・日報通知・会議室通知・日報必須 をスプレッドシートの社員シートへ反映（LINE_ID・認証コードは消さない）
-    var list=MEMBERS.map(function(m){ return {"氏名":m.name, "役割":m.role||"", "日報通知": !!m.noti, "会議室通知": (m.kaigi!==false), "日報必須": (m.need!==false), "開けるページ": (m.pages? m.pages.join("、") : "")}; });
+    var list=MEMBERS.map(function(m){ return {"氏名":m.name, "役割":m.role||"", "日報通知": !!m.noti, "会議室通知": (m.kaigi!==false), "日報必須": (m.need!==false), "開けるページ": (m.pages? m.pages.join("、") : ""), "日報確認": !!m.canSeen, "売上目標": nn(m.goal)||0, "粗利目標": nn(m.gpGoal)||0}; });
     gasCall("saveMemberFields",[list]).then(function(){ renderAdmin(); if($("mMsg")){ $("mMsg").textContent="保存しました（クラウド）"; setTimeout(function(){ if($("mMsg"))$("mMsg").textContent=""; },2500);} })
       .catch(function(e){ if($("mMsg")) $("mMsg").textContent="保存エラー："+((e&&e.message)||e); });
   };
+  try{ kjRender(); }catch(e){}
   var no=$("notiOn"); if(no) no.onchange=function(){ NOTI.on=no.checked; saveAdmin(); };
+}
+
+/* ===== 工事担当者の枠（2026-12-15）===== */
+function kjPoolNames(){
+  var inList={}; (KOUJI||[]).forEach(function(n){ inList[n]=1; });
+  var seen={}, out=[];
+  (ANK||[]).forEach(function(a){ var n=String(a.koujiRep||"").trim();
+    if(n && !inList[n] && !seen[n]){ seen[n]=1; out.push(n); } });
+  return out;
+}
+function kjRender(){
+  var L=$("kjList"); if(!L) return;
+  L.innerHTML=(KOUJI||[]).length ? KOUJI.map(function(n,i){
+      return '<span class="kjn">'+esc(n)+'<i data-kjx="'+i+'" title="消す">×</i></span>'; }).join("")
+    : '<span class="amut" style="margin:0;font-size:12px">まだ誰も入っていません（いまは社員マスタの全員が候補に出ます）</span>';
+  var P=$("kjPool"), pool=kjPoolNames();
+  if(P) P.innerHTML = pool.length
+    ? '<div class="amut" style="margin:0 0 6px">案件で打たれた名前（まだ枠に入っていません）</div>'
+      + pool.map(function(n){ return '<span class="kjp" data-kjp="'+aesc(n)+'">＋ '+esc(n)+'</span>'; }).join("")
+    : "";
+  var F=$("kjFrom");
+  if(F) F.innerHTML='<option value="">社員マスタから足す…</option>'
+    + (MEMBERS||[]).map(function(m){return m.name;}).filter(function(n){ return n && KOUJI.indexOf(n)<0; })
+        .map(function(n){ return '<option>'+esc(n)+'</option>'; }).join("");
+  var A=$("kjAdd"); if(A) A.onclick=function(){ var i=$("kjNew"); kjAdd(i.value); i.value=""; i.focus(); };
+  var N=$("kjNew"); if(N) N.onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); $("kjAdd").click(); } };
+  if(F) F.onchange=function(){ if(F.value){ kjAdd(F.value); F.value=""; } };
+  L.querySelectorAll("[data-kjx]").forEach(function(x){ x.onclick=function(){ KOUJI.splice(+x.getAttribute("data-kjx"),1); kjRender(); }; });
+  if(P) P.querySelectorAll("[data-kjp]").forEach(function(x){ x.onclick=function(){ kjAdd(x.getAttribute("data-kjp")); }; });
+  var S=$("kjSave"); if(S) S.onclick=kjSave;
+}
+function kjAdd(n){ n=String(n||"").trim(); if(!n) return; if(KOUJI.indexOf(n)<0) KOUJI.push(n); kjRender(); }
+function kjSave(){
+  var m=$("kjMsg"); if(m) m.textContent="保存中…";
+  if(typeof USING_SAMPLE!=="undefined" && USING_SAMPLE){ if(m) m.textContent="（サンプル表示中：保存されません）"; return; }
+  gasCall("saveKoujiReps",[KOUJI.slice()])
+    .then(function(){ if(m){ m.textContent="保存しました（クラウド）"; setTimeout(function(){ if($("kjMsg")) $("kjMsg").textContent=""; },2500); } })
+    .catch(function(e){ if(m) m.textContent="保存エラー："+((e&&e.message)||e); });
 }
 
 /* ===== 仮ログイン＋スマホUI制御 ===== */
@@ -2708,7 +3703,7 @@ function renderLogin(){
   var sel=document.getElementById("loginSel"); if(!sel) return;
   // ログイン候補＝スプレッドシートの「社員」シートのみ（日報・案件・古いlocalStorageは一切使わない）
   if(typeof DATA!=="undefined" && DATA.members && DATA.members.length){
-    MEMBERS = DATA.members.map(function(m){ return {name:String(m["氏名"]||m.name||"").trim(), role:m["役割"]||m.role||"", line:m["LINE_ID"]||m.line||"", noti:!!(m["日報通知"]!=null?m["日報通知"]:(m["通知を受取"]||m.noti)), kaigi:parseNeed(m["会議室通知"]!=null?m["会議室通知"]:m.kaigi), need:parseNeed(m["日報必須"]!=null?m["日報必須"]:m.need), pages:parsePages(m["開けるページ"]), needCode:!!m["_needCode"], linked:!!m["_linked"]}; }).filter(function(m){return m.name;});
+    MEMBERS = DATA.members.map(function(m){ return {name:String(m["氏名"]||m.name||"").trim(), role:m["役割"]||m.role||"", line:m["LINE_ID"]||m.line||"", noti:!!(m["日報通知"]!=null?m["日報通知"]:(m["通知を受取"]||m.noti)), kaigi:parseNeed(m["会議室通知"]!=null?m["会議室通知"]:m.kaigi), need:parseNeed(m["日報必須"]!=null?m["日報必須"]:m.need), pages:parsePages(m["開けるページ"]), canSeen:isOnTrue(m["日報確認"]), goal:nn(m["売上目標"]), gpGoal:nn(m["粗利目標"]), needCode:!!m["_needCode"], linked:!!m["_linked"]}; }).filter(function(m){return m.name;});
   } else {
     MEMBERS = [];
   }
@@ -2947,7 +3942,7 @@ function applyDeepLink(){
   var ri=document.querySelector('.rail .ri[data-v="'+v+'"]'); if(ri) ri.click();
   if(v==="nippou"){ try{ openNippou(); }catch(e){} }
 }
-function afterLoginUi(){ VIEW_AS=""; try{ applyAdminGate(); }catch(e){} try{ applyPages(); }catch(e){} try{ renderDash(); if($("calTarget")){ fillCalTarget(); if(calRoster().indexOf(ME)>=0) $("calTarget").value=ME; renderCalendar(); } if($("nFilterRep")){ $("nFilterRep").value=ME||""; renderNippou(); } if($("kFilterRep")) $("kFilterRep").value=""; try{ ankTabSet("mine"); }catch(e){} renderAnken(); try{initReportView();}catch(e){} try{ renderBI(); }catch(e){} applyDeepLink(); }catch(e){} }
+function afterLoginUi(){ VIEW_AS=""; try{ setTimeout(function(){ try{ ensureTokuisaki(); }catch(e){} },4000); }catch(e){} try{ applyAdminGate(); }catch(e){} try{ applyPages(); }catch(e){} try{ renderDash(); if($("calTarget")){ fillCalTarget(); if(calRoster().indexOf(ME)>=0) $("calTarget").value=ME; renderCalendar(); } if($("nFilterRep")){ $("nFilterRep").value=ME||""; renderNippou(); } if($("kFilterRep")) $("kFilterRep").value=""; try{ ankTabSet("mine"); }catch(e){} renderAnken(); try{initReportView();}catch(e){} try{ renderBI(); }catch(e){} applyDeepLink(); }catch(e){} }
 /* 管理者メニューの出し分け：管理者LINE IDのみ表示。非管理者が管理者画面にいたらダッシュへ戻す */
 function applyAdminGate(){
   var show=isAdmin();
@@ -3034,7 +4029,7 @@ function bindMobileNav(){
   // レール「会議室」→ 会議室予約を別の画面で開く（営業ツールとは別アプリ）
   var kb=document.getElementById("railKaigi");
   if(kb) kb.onclick=function(){
-    try{ window.open(KAIGI_URL, "_blank"); }catch(e){ location.href=KAIGI_URL; }
+    openKaigi();
     var rail=document.getElementById("rail"), sc=document.getElementById("railScrim");
     if(rail) rail.classList.remove("open"); if(sc) sc.classList.remove("on");
   };

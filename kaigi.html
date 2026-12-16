@@ -9,6 +9,9 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans 
 header{background:var(--green);color:#fff;padding:13px 16px;position:sticky;top:0;z-index:20}
 header .in{max-width:1000px;margin:0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 header h1{margin:0;font-size:16px;font-weight:900;letter-spacing:.02em}
+header .back{font:inherit;font-size:12.5px;font-weight:700;color:#fff;background:rgba(255,255,255,.16);
+  border:1px solid rgba(255,255,255,.32);border-radius:9px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+header .back:hover{background:rgba(255,255,255,.26)}
 header .sp{flex:1}
 header select{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:8px;padding:6px 9px;font:inherit;font-size:12.5px}
 header select option{color:#1f2328}
@@ -142,6 +145,7 @@ textarea{min-height:66px;resize:vertical}
 </style></head><body>
 
 <header><div class="in">
+  <button type="button" class="back" id="backBtn" onclick="goBackApp()" title="営業管理システムにもどる">← もどる</button>
   <h1>会議室予約</h1>
   <span class="sp"></span>
   <span class="who" id="whoWrap" style="display:none"><span id="whoName"></span><button type="button" onclick="chName()">変える</button></span>
@@ -261,6 +265,25 @@ var VIEW="day";   /* day＝その日のタイムライン ／ month＝1か月ま
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); setTimeout(function(){t.classList.remove("on");},2000); }
+/* 営業管理システムへもどる。
+   ・同じ画面で来た場合は history.back() ＝ 前のページがそのまま（スクロール位置も）復元される
+   ・直接この画面を開いた場合（LINEのメニューなど）は、もどる所が無いのでボタンを隠す */
+function goBackApp(){
+  var m=String(location.search||"").match(/[?&]from=([a-z]+)/);
+  var v=m?m[1]:"";
+  /* 営業ツールが控えておいた「帰り道」を使う（history.back は読み直しになって元のページを忘れるため使わない） */
+  try{
+    var b=JSON.parse(sessionStorage.getItem("eigyo_back")||"null");
+    if(b && b.u){ location.href = b.u + "#v=" + (v || b.v || "dash"); return; }
+  }catch(e){}
+  location.href = "./" + (v ? "#v="+v : "");
+}
+(function(){
+  /* 営業ツールから来ていないとき（LINEのメニューから直接など）は「もどる」を出さない */
+  var fromApp=false;
+  try{ fromApp = (document.referrer && document.referrer.indexOf(location.origin)===0) || /[?&]from=/.test(location.search); }catch(e){}
+  if(!fromApp){ var b=document.getElementById("backBtn"); if(b) b.style.display="none"; }
+})();
 /* ログイン情報は営業管理システムのものを引用するだけ（この画面では作らない・変えない） */
 function getCk(n){ try{ var m=document.cookie.match("(?:^|; )"+String(n).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"=([^;]*)"); return m?decodeURIComponent(m[1]):""; }catch(e){ return ""; } }
 function meGet(){ var v=getCk("eigyo_me"); if(!v){ try{ v=localStorage.getItem("eigyo_me")||""; }catch(e){} } return v||""; }
