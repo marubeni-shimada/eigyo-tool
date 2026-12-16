@@ -2677,10 +2677,13 @@ function uriParseWS(ws){
     v=ws.getRow(i).values||[]; t=v.map(uriCellText);
     if(t.indexOf("得意先名")>=0 && t.indexOf("粗利益")>=0){ head=t; hr=i; break; }
   }
-  if(!head) return {error:"見出しが見つかりません（弥生の「商品別売上明細表」を選んでください）", list:[], used:0, skipped:0};
+  if(!head) return {error:"この表は読めません。弥生の『商品別売上明細表』を選んでください。", list:[], used:0, skipped:0};
   function ix(n){ return head.indexOf(n); }
   var iD=ix("売上日"), iC=ix("得意先名"), iR=ix("担当者名"), iA=ix("金額"), iG=ix("粗利益");
-  if(iC<0||iA<0||iG<0) return {error:"必要な列（得意先名・金額・粗利益）が見つかりません", list:[], used:0, skipped:0};
+  if(iC<0||iA<0||iG<0||iD<0||iR<0){
+    var miss=[]; if(iD<0) miss.push("売上日"); if(iR<0) miss.push("担当者名"); if(iC<0) miss.push("得意先名"); if(iA<0) miss.push("金額"); if(iG<0) miss.push("粗利益");
+    return {error:"このファイルには「"+miss.join("・")+"」の列がありません。\n\n弥生の『商品別売上明細表』を選んでください。\n『得意先別売上分析表（分析表）』は、売上日・担当者名・金額が入っていないので使えません。", list:[], used:0, skipped:0};
+  }
   var iP=ix("商品名/摘要"); if(iP<0) iP=ix("商品名");
   var agg={}, pagg={}, used=0, skipped=0;
   for(i=hr+1;i<=ws.rowCount;i++){
