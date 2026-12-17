@@ -770,6 +770,14 @@ select.scell{cursor:pointer}
     <div class="mf"><button class="btn" id="yoteiDelBtn" onclick="deleteYoteiUI()" style="margin-right:auto;color:var(--red);border-color:#f3c6bf;display:none">削除</button><button class="btn" onclick="closeYotei()">キャンセル</button><button class="btn pri" onclick="saveYotei()">予定を保存</button></div>
   </div>
 </div>
+<!-- 目標を入れる（管理者だけ） -->
+<div class="scrim" id="mokScrim">
+  <div class="modal" style="max-width:720px">
+    <div class="mh"><h3>🎯 目標を入れる</h3><span id="mokFy" style="margin-left:auto;margin-right:10px;color:var(--sub);font-size:11.5px;font-weight:700"></span><span class="x" onclick="mokClose()">×</span></div>
+    <div class="mb" id="mokBody"></div>
+    <div class="mf"><button class="btn" onclick="mokClose()">やめる</button><button class="btn pri" onclick="mokSave()">保存する</button></div>
+  </div>
+</div>
 <datalist id="custList"></datalist>
 <datalist id="ankenSiteList"></datalist>
 <div class="toast" id="toast"></div>
@@ -2540,6 +2548,7 @@ function uriNorm(o){
   o=o||{};
   return { ym:String(o["年月"]!=null?o["年月"]:(o.ym||"")).slice(0,7),
            rep:String(o["担当者"]!=null?o["担当者"]:(o.rep||"")).replace(/　/g," ").trim(),
+           kb:(String(o["区分"]!=null?o["区分"]:(o.kb||"")).trim()||"材料"),
            cl:String(o["取引先"]!=null?o["取引先"]:(o.cl||"")).trim(),
            sale:nn(o["売上"]!=null?o["売上"]:o.sale), gp:nn(o["粗利"]!=null?o["粗利"]:o.gp), cnt:nn(o["件数"]!=null?o["件数"]:o.cnt) };
 }
@@ -2554,9 +2563,10 @@ function uriLoad(cb){
   if(URI_LOADED || URI_LOADING){ if(cb)cb(); return; }
   URI_LOADING=true;
   var done=0;
-  function fin(){ if(++done>=2){ URI_LOADED=true; URI_LOADING=false; if(cb)cb(); } }
+  function fin(){ if(++done>=3){ URI_LOADED=true; URI_LOADING=false; if(cb)cb(); } }
   gasRead("getUriage").then(function(list){ URI=(list||[]).map(uriNorm); fin(); }).catch(fin);
   gasRead("getUriageItem").then(function(list){ URIP=(list||[]).map(uriNormP); fin(); }).catch(fin);
+  gasRead("getMokuhyo").then(function(list){ MOK=(list||[]).map(mokNorm); fin(); }).catch(fin);
 }
 /* 商品のざっくり分類 */
 function uriKind(t){
@@ -2595,14 +2605,12 @@ function uriMainKind(rep){
   return { name:top.name, share:Math.round(top.sale/tot*100), rate:(top.sale? top.gp/top.sale*100:0) };
 }
 function uriFY(){
-  var fy=fyRange();
-  var rows=URI.filter(function(r){ var d=r.ym+"-01"; return r.ym && d>=fy.from && d<=fy.to; });
+  var rows=actRows();
   if(!uriCanAll()) rows=rows.filter(function(r){ return r.rep===ME; });
   return rows;
 }
 function uriFYAll(){   /* 営業部ぜんぶの合計は、誰でも見られる（個人は特定できないため） */
-  var fy=fyRange();
-  return URI.filter(function(r){ var d=r.ym+"-01"; return r.ym && d>=fy.from && d<=fy.to; });
+  return actRows();
 }
 function uriHas(){ return URI.length>0; }
 /* 営業部ぜんぶの粗利（目標が空のときの「割合」の分母） */
@@ -2618,16 +2626,78 @@ function gpShareCell(gp,goal,dept,sum){
     +'<span style="font-size:11.5px;font-weight:800;color:var(--sub);font-variant-numeric:tabular-nums;min-width:44px;text-align:right">'+p.toFixed(1)+'%</span></div>';
 }
 function uriHasP(){ return URIP.length>0; }
+
+/* ===== 目標（画面で入れる。粗利目標は 売上目標×粗利率 で自動） =====
+   区分＝材料／骨材／民間工事。材料と骨材の実績は弥生から自動、
+   民間工事だけは弥生に入っていないので、この画面で実績も入れる。 */
+var MOK=[];
+var KB_ALL=["材料","骨材","民間工事"];
+var KB_RATE={"材料":6,"骨材":8,"民間工事":13};
+var URI_KB="";      /* 月ごとの表の区分（""＝ぜんぶ） */
+var URI_MON_REP=""; /* 月ごとの表を誰の分で見るか（""＝営業部ぜんぶ・管理者だけ） */
+function mokNorm(o){
+  o=o||{};
+  return { ym:String(o["年月"]!=null?o["年月"]:(o.ym||"")).slice(0,7),
+           rep:String(o["担当者"]!=null?o["担当者"]:(o.rep||"")).replace(/\u3000/g," ").trim(),
+           kb:(String(o["区分"]!=null?o["区分"]:(o.kb||"")).trim()||"材料"),
+           goal:nn(o["売上目標"]!=null?o["売上目標"]:o.goal),
+           rate:nn(o["粗利率"]!=null?o["粗利率"]:o.rate),
+           sale:nn(o["売上実績"]!=null?o["売上実績"]:o.sale),
+           gp:nn(o["粗利実績"]!=null?o["粗利実績"]:o.gp) };
+}
+function fyMonths(y){ var o=[]; for(var i=0;i<12;i++){ var yy=y+(i<6?0:1), mo=((6+i)%12)+1; o.push(yy+"-"+("0"+mo).slice(-2)); } return o; }
+function mokGet(rep,ym,kb){ for(var i=0;i<MOK.length;i++){ var m=MOK[i]; if(m.rep===rep&&m.ym===ym&&m.kb===kb) return m; } return null; }
+function mokRate(rep,kb){
+  var ms=fyMonths(fyRange().y);
+  for(var i=0;i<ms.length;i++){ var x=mokGet(rep,ms[i],kb); if(x&&x.rate>0) return x.rate; }
+  return KB_RATE[kb]||0;
+}
+/* その月の目標（区分・担当者でしぼる。空文字＝ぜんぶ） */
+function mokMonth(ym,kb,rep){
+  var g=0, gp=0;
+  MOK.forEach(function(m){
+    if(m.ym!==ym) return;
+    if(kb && m.kb!==kb) return;
+    if(rep && m.rep!==rep) return;
+    g+=m.goal; gp+=m.goal*(m.rate||KB_RATE[m.kb]||0)/100;
+  });
+  return { goal:Math.round(g), gp:Math.round(gp) };
+}
+function mokYear(kb,rep){
+  var g=0,gp=0;
+  fyMonths(fyRange().y).forEach(function(k){ var x=mokMonth(k,kb,rep); g+=x.goal; gp+=x.gp; });
+  return { goal:g, gp:gp };
+}
+function mokHas(){ for(var i=0;i<MOK.length;i++){ if(MOK[i].goal>0) return true; } return false; }
+/* 実績＝弥生（材料・骨材）＋ 手で入れた民間工事 */
+function actRows(){
+  var fy=fyRange(), out=[];
+  URI.forEach(function(r){
+    var d=r.ym+"-01"; if(!r.ym||d<fy.from||d>fy.to) return;
+    out.push({ym:r.ym,rep:r.rep,kb:r.kb||"材料",cl:r.cl,sale:r.sale,gp:r.gp,cnt:r.cnt});
+  });
+  MOK.forEach(function(m){
+    if(m.kb!=="民間工事") return;
+    var d=m.ym+"-01"; if(!m.ym||d<fy.from||d>fy.to) return;
+    if(!m.sale && !m.gp) return;
+    out.push({ym:m.ym,rep:m.rep,kb:"民間工事",cl:"",sale:m.sale,gp:m.gp,cnt:0});
+  });
+  return out;
+}
+/* 月ごとの表で、いま誰の分を見ているか */
+function uriMonPick(){ return uriCanAll() ? (URI_MON_REP||"") : ME; }
+function uriKbSet(k){ URI_KB=k; try{ renderBI(); }catch(e){} }
+function uriMonRep(v){ URI_MON_REP=v; try{ renderBI(); }catch(e){} }
 function uriLast(){ var a=URI.map(function(r){return r.ym;}).filter(Boolean).sort(); return a.length?a[a.length-1]:""; }
 function uriMonths(){
-  var fy=fyRange(), m={}, mine={};
-  uriFYAll().forEach(function(r){ var x=m[r.ym]||(m[r.ym]={ym:r.ym,sale:0,gp:0}); x.sale+=r.sale; x.gp+=r.gp; });
-  uriFY().forEach(function(r){ var x=mine[r.ym]||(mine[r.ym]={ym:r.ym,sale:0,gp:0}); x.sale+=r.sale; x.gp+=r.gp; });
-  var src=uriCanAll()?m:mine, out=[];
-  for(var i=0;i<12;i++){
-    var y=fy.y+(i<6?0:1), mo=((6+i)%12)+1, k=y+"-"+("0"+mo).slice(-2);
-    out.push(src[k]||{ym:k,sale:0,gp:0});
-  }
+  var fy=fyRange(), src={}, pick=uriMonPick();
+  actRows().forEach(function(r){
+    if(URI_KB && r.kb!==URI_KB) return;
+    if(pick && r.rep!==pick) return;
+    var x=src[r.ym]||(src[r.ym]={ym:r.ym,sale:0,gp:0}); x.sale+=r.sale; x.gp+=r.gp;
+  });
+  var out=[];
+  fyMonths(fy.y).forEach(function(k){ out.push(src[k]||{ym:k,sale:0,gp:0}); });
   return out;
 }
 function uriByRep(){
@@ -2647,9 +2717,30 @@ function uriComp(t){
   if(m){ var c=m[1].replace(/様$/,"").replace(/^売り\s*/,"").trim(); if(c) return c; }
   return t;
 }
-function uriRepName(t){
+/* 担当者名から「氏名」だけを取り出す。
+   「山田 太郎 生コン」→ 山田 太郎 ／「山田 太郎 080-…」→ 山田 太郎
+   「山田 生コン」のように名字だけのときは、あとで uriFixNames がフルネームに直す。 */
+function uriNameParts(t){
+  return String(t||"").replace(/　/g," ").trim().split(/\s+/).filter(function(w){
+    if(!w) return false;
+    if(/^[0-9][0-9\-()]{6,}$/.test(w)) return false;      /* 携帯番号 */
+    if(w==="生コン"||w==="生ｺﾝ"||w==="骨材") return false;  /* 商品ライン */
+    return true;
+  });
+}
+function uriRepName(t){ return uriNameParts(t).slice(0,2).join(" "); }
+/* 弥生の担当者名に「骨材」が入っていれば骨材。それ以外は材料。（民間工事は弥生に入っていない） */
+function uriKubunOf(t){
   var p=String(t||"").replace(/　/g," ").trim().split(/\s+/);
-  return p.slice(0,2).join(" ");
+  for(var i=0;i<p.length;i++) if(p[i]==="骨材") return "骨材";
+  return "材料";
+}
+/* 名字だけの行を、同じ取り込みの中のフルネームに合わせる（山田 → 山田 太郎） */
+function uriFixNames(rows){
+  var full={};
+  rows.forEach(function(r){ var q=r.rep.split(" "); if(q.length>1 && !full[q[0]]) full[q[0]]=r.rep; });
+  rows.forEach(function(r){ if(r.rep.indexOf(" ")<0 && full[r.rep]) r.rep=full[r.rep]; });
+  return rows;
 }
 function uriYM(v){
   if(v==null||v==="") return "";
@@ -2666,12 +2757,13 @@ function uriCellText(x){
 }
 function uriPick(){
   if(!uriCanAll()){ toast("管理者のみ取り込めます"); return; }
-  var inp=document.createElement("input"); inp.type="file"; inp.accept=".xlsx,.xls";
-  inp.onchange=function(){ var f=inp.files&&inp.files[0]; if(f) uriRead(f); };
+  var inp=document.createElement("input"); inp.type="file"; inp.accept=".xlsx,.xls"; inp.multiple=true;
+  inp.onchange=function(){ var fs=inp.files; if(fs&&fs.length) uriReadAll(Array.prototype.slice.call(fs)); };
   inp.click();
 }
 /* Excelの中身を読む本体。テストから直接呼べるように分けてある */
-function uriParseWS(ws){
+function uriParseWS(ws, acc){
+  var solo=!acc; acc=acc||{rows:[], used:0, skipped:0, files:0};
   var head=null, hr=0, i, v, t;
   for(i=1;i<=Math.min(ws.rowCount,40);i++){
     v=ws.getRow(i).values||[]; t=v.map(uriCellText);
@@ -2685,64 +2777,82 @@ function uriParseWS(ws){
     return {error:"このファイルには「"+miss.join("・")+"」の列がありません。\n\n弥生の『商品別売上明細表』を選んでください。\n『得意先別売上分析表（分析表）』は、売上日・担当者名・金額が入っていないので使えません。", list:[], used:0, skipped:0};
   }
   var iP=ix("商品名/摘要"); if(iP<0) iP=ix("商品名");
-  var agg={}, pagg={}, used=0, skipped=0;
   for(i=hr+1;i<=ws.rowCount;i++){
     var row=ws.getRow(i).values||[];
     var cl=uriCellText(row[iC]).trim();
-    if(!cl){ skipped++; continue; }                 /* 合計行・空行 */
+    if(!cl){ acc.skipped++; continue; }                 /* 合計行・空行 */
     var raw=row[iD]; if(raw && typeof raw==="object" && raw.result!=null) raw=raw.result;
     var ym=(iD>=0)?uriYM(raw):"";
-    if(!ym){ skipped++; continue; }
-    var rep=(iR>=0)?uriRepName(uriCellText(row[iR])):"";
-    var sale=nn(uriCellText(row[iA])), gp=nn(uriCellText(row[iG]));
-    var cc=uriComp(cl), key=ym+"|"+rep+"|"+cc;
-    var x=agg[key]||(agg[key]={"年月":ym,"担当者":rep,"取引先":cc,"売上":0,"粗利":0,"件数":0});
-    x["売上"]+=sale; x["粗利"]+=gp; x["件数"]++;
-    if(iP>=0){
-      var pn=uriCellText(row[iP]).replace(/\u3000/g," ").trim();
-      if(pn){
-        var pk=ym+"|"+rep+"|"+pn;
-        var y=pagg[pk]||(pagg[pk]={"年月":ym,"担当者":rep,"商品":pn,"売上":0,"粗利":0,"件数":0});
-        y["売上"]+=sale; y["粗利"]+=gp; y["件数"]++;
-      }
-    }
-    used++;
+    if(!ym){ acc.skipped++; continue; }
+    var rawRep=(iR>=0)?uriCellText(row[iR]):"";
+    var pn=(iP>=0)?uriCellText(row[iP]).replace(/\u3000/g," ").trim():"";
+    acc.rows.push({ ym:ym, rep:uriRepName(rawRep), kb:uriKubunOf(rawRep), cl:uriComp(cl), prod:pn,
+                    sale:nn(uriCellText(row[iA])), gp:nn(uriCellText(row[iG])) });
+    acc.used++;
   }
+  if(!solo) return {error:"", acc:acc};
+  var o=uriAgg(acc);
+  return {error:"", list:o.list, plist:o.plist, used:acc.used, skipped:acc.skipped};
+}
+/* ためた明細を 年月×担当者×区分×取引先 と 年月×担当者×商品 にまとめる */
+function uriAgg(acc){
+  uriFixNames(acc.rows);
+  var agg={}, pagg={};
+  acc.rows.forEach(function(r){
+    var key=r.ym+"|"+r.rep+"|"+r.kb+"|"+r.cl;
+    var x=agg[key]||(agg[key]={"年月":r.ym,"担当者":r.rep,"区分":r.kb,"取引先":r.cl,"売上":0,"粗利":0,"件数":0});
+    x["売上"]+=r.sale; x["粗利"]+=r.gp; x["件数"]++;
+    if(r.prod){
+      var pk=r.ym+"|"+r.rep+"|"+r.prod;
+      var y=pagg[pk]||(pagg[pk]={"年月":r.ym,"担当者":r.rep,"商品":r.prod,"売上":0,"粗利":0,"件数":0});
+      y["売上"]+=r.sale; y["粗利"]+=r.gp; y["件数"]++;
+    }
+  });
   function fin(o){ o["売上"]=Math.round(o["売上"]); o["粗利"]=Math.round(o["粗利"]); return o; }
   var list=Object.keys(agg).map(function(k){ return fin(agg[k]); });
   list.sort(function(a,b){ return a["年月"]<b["年月"]?-1:a["年月"]>b["年月"]?1:(b["売上"]-a["売上"]); });
   var plist=Object.keys(pagg).map(function(k){ return fin(pagg[k]); });
   plist.sort(function(a,b){ return a["年月"]<b["年月"]?-1:a["年月"]>b["年月"]?1:(b["売上"]-a["売上"]); });
-  return {error:"", list:list, plist:plist, used:used, skipped:skipped};
+  return {list:list, plist:plist};
 }
-function uriRead(file){
+function uriReadAll(files){
   if(typeof ExcelJS==="undefined"){ toast("Excelの部品がまだ読めていません。少し待ってもう一度"); return; }
-  toast("読み込み中…（少しかかります）");
-  var fr=new FileReader();
-  fr.onerror=function(){ toast("ファイルが読めませんでした"); };
-  fr.onload=function(){
-    var wb=new ExcelJS.Workbook();
-    wb.xlsx.load(fr.result).then(function(){
-      var ws=wb.worksheets[0];
-      if(!ws){ toast("シートが見つかりません"); return; }
-      var pr=uriParseWS(ws);
-      if(pr.error){ toast(pr.error); return; }
-      var list=pr.list, plist=pr.plist||[], used=pr.used;
-      if(!list.length){ toast("読めた行がありませんでした"); return; }
-      toast("保存中…（"+used.toLocaleString()+"行 → "+(list.length+plist.length).toLocaleString()+"行にまとめました）");
-      gasCall("replaceUriage",[list]).then(function(){
-        return plist.length ? gasCall("replaceUriageItem",[plist]) : null;
-      }).then(function(){
-        URI=list.map(uriNorm); URIP=plist.map(uriNormP); URI_LOADED=true;
-        toast("取り込みました（明細 "+used.toLocaleString()+"行）");
-        try{ renderBI(); }catch(e){}
-      }).catch(function(e){
-        toast("保存できませんでした："+(e&&e.message||e));
-      });
-    }).catch(function(e){ toast("Excelが読めませんでした："+(e&&e.message||e)); });
-  };
-  fr.readAsArrayBuffer(file);
+  var acc={rows:[], used:0, skipped:0, files:0}, i=0, names=[];
+  function next(){
+    if(i>=files.length){ uriFinishAll(acc,names); return; }
+    var f=files[i++];
+    toast("読み込み中… "+f.name+"（"+i+"/"+files.length+"）");
+    var fr=new FileReader();
+    fr.onerror=function(){ toast(f.name+" が読めませんでした"); };
+    fr.onload=function(){
+      var wb=new ExcelJS.Workbook();
+      wb.xlsx.load(fr.result).then(function(){
+        var ws=wb.worksheets[0];
+        if(!ws){ toast(f.name+"：シートが見つかりません"); return; }
+        var pr=uriParseWS(ws, acc);
+        if(pr.error){ toast(f.name+"：\n"+pr.error); return; }
+        acc.files++; names.push(f.name); next();
+      }).catch(function(e){ toast(f.name+" が読めませんでした："+(e&&e.message||e)); });
+    };
+    fr.readAsArrayBuffer(f);
+  }
+  next();
 }
+function uriFinishAll(acc,names){
+  var o=uriAgg(acc), list=o.list, plist=o.plist, used=acc.used;
+  if(!list.length){ toast("読めた行がありませんでした"); return; }
+  toast("保存中…（"+used.toLocaleString()+"行 → "+(list.length+plist.length).toLocaleString()+"行にまとめました）");
+  gasCall("replaceUriage",[list]).then(function(){
+    return plist.length ? gasCall("replaceUriageItem",[plist]) : null;
+  }).then(function(){
+    URI=list.map(uriNorm); URIP=plist.map(uriNormP); URI_LOADED=true;
+    toast("取り込みました（"+acc.files+"ファイル・明細 "+used.toLocaleString()+"行）");
+    try{ renderBI(); }catch(e){}
+  }).catch(function(e){
+    toast("保存できませんでした："+(e&&e.message||e));
+  });
+}
+function uriRead(file){ uriReadAll([file]); }
 function fyRange(d){
   var t=d||new Date(), y=t.getFullYear(), m=t.getMonth()+1, sy=(m>=7)?y:(y-1);
   return { y:sy, from:sy+"-07-01", to:(sy+1)+"-06-30", label:sy+"年7月 〜 "+(sy+1)+"年6月" };
@@ -2750,7 +2860,7 @@ function fyRange(d){
 function goalRows(){
   var fy=fyRange(), map={};
   function g(n){ n=String(n||"").trim(); if(!n) return null; return map[n]||(map[n]={name:n,goal:0,gpGoal:0,won:0,gp:0,cnt:0}); }
-  (typeof MEMBERS!=="undefined"?MEMBERS:[]).forEach(function(m){ var x=g(m.name); if(x){ x.goal=nn(m.goal); x.gpGoal=nn(m.gpGoal); } });
+  (typeof MEMBERS!=="undefined"?MEMBERS:[]).forEach(function(m){ var x=g(m.name); if(x){ var t=mokYear("",m.name); x.goal=t.goal; x.gpGoal=t.gp; } });
   uriFY().forEach(function(r){ var x=g(r.rep); if(!x) return; x.won+=r.sale; x.gp+=r.gp; x.cnt+=r.cnt; });
   var list=Object.keys(map).map(function(k){return map[k];})
     .filter(function(x){ return x.goal>0 || x.gpGoal>0 || x.won>0; })
@@ -2769,7 +2879,7 @@ function goalTable(){
   var r=goalRows(), list=r.list, fy=r.fy;
   var head='<h3 style="margin:4px 0 8px;font-size:13px">売上目標　<span style="color:var(--sub);font-weight:500;font-size:11px">'+esc(fy.label)+'</span></h3>';
   if(!list.length) return head+'<div class="card" style="margin-bottom:16px"><div class="empty">'
-    +(uriHas()?'まだ目標が入っていません。<b>管理者ページ → 社員マスタ</b>の「売上目標（年）」に入れてください。'
+    +(uriHas()?'まだ目標が入っていません。上の<b>「🎯 目標を入れる」</b>から、月ごとの売上目標を入れてください。'
               :'まだ売上データがありません。'+(uriCanAll()?'上の<b>「売上データを取り込む」</b>から、弥生の「商品別売上明細表」を読み込んでください。':'管理者が取り込むと出てきます。'))
     +'</div></div>';
   var tg=0,tgg=0,wn=0,wg=0; list.forEach(function(x){ tg+=x.goal; tgg+=x.gpGoal; wn+=x.won; wg+=x.gp; });
@@ -2791,7 +2901,7 @@ function goalTable(){
     +'</tr></thead><tbody>'+list.map(function(x){return row(x,false);}).join("")+((list.length>1)?row({name:"",goal:tg,gpGoal:tgg,won:wn,gp:wg},true):"")+'</tbody></table>'
     +'<div class="sub" style="padding:9px 12px 11px;font-size:11.5px"><b>評価は右の「粗利（評価）」で見ます。</b>粗利率は売っている商品でほぼ決まる（同じ商品なら人による差は±0.1%でした）ので、<b>いくら持ってきたかの金額</b>のほうが本人の仕事を表します。'
     +(tgg>0?'':'<br><b>粗利目標はまだ空です。</b>空のあいだは、かわりに<b>営業部の粗利のうち何%を持ってきたか</b>を出しています。目標を入れると達成%に変わります。')
-    +'<br>売上・粗利は<b>弥生の売上明細</b>から自動（取り込んだところまで）。目標は<b>管理者ページ → 社員マスタ</b>で入れます。</div></div>';
+    +'<br>売上・粗利は<b>弥生の売上明細</b>から自動（取り込んだところまで）。目標は上の<b>「🎯 目標を入れる」</b>で、月ごとに入れます。</div></div>';
 }
 function uriMiniBar(v,max,col){
   var p=max>0?Math.round(v/max*100):0;
@@ -2808,32 +2918,58 @@ function uriBar(){
   return '<div class="card" style="margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">'
     +'<div style="flex:1;min-width:220px"><b style="font-size:13px">売上データ（弥生）</b><div class="sub" style="font-size:11.5px">'
     +(last? '取り込みずみ：<b>'+esc(last.slice(0,4))+'年'+(+last.slice(5,7))+'月</b>まで　／　'+URI.length.toLocaleString()+'行'
-          : 'まだ取り込んでいません。弥生の「商品別売上明細表」を選んでください。')
+          : 'まだ取り込んでいません。弥生の売上明細表を選んでください。')
+    +'<br>営業部と環境の2つがあるときは、<b>2つまとめて選べます</b>（Ctrlを押しながらクリック）。'
+
     +'</div></div>'
+    +'<button class="btn" onclick="mokOpen()">🎯 目標を入れる</button>'
     +'<button class="btn primary" onclick="uriPick()">売上データを取り込む</button></div>';
 }
 /* 月ごと（目標に対して） */
+function uriKbHead(){
+  var pick=uriMonPick(), has={};
+  actRows().forEach(function(r){ if(pick && r.rep!==pick) return; has[r.kb]=1; });
+  MOK.forEach(function(m){ if(pick && m.rep!==pick) return; if(m.goal>0) has[m.kb]=1; });
+  var ks=KB_ALL.filter(function(k){ return has[k]; });
+  var h='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 9px">';
+  if(ks.length>1){
+    h+='<button class="btn sm'+(URI_KB===""?" pri":"")+'" onclick="uriKbSet(\'\')">ぜんぶ</button>';
+    ks.forEach(function(k){ h+='<button class="btn sm'+(URI_KB===k?" pri":"")+'" onclick="uriKbSet(\''+k+'\')">'+esc(k)+'</button>'; });
+  }
+  if(uriCanAll()){
+    var reps=uriByRep();
+    h+='<span style="flex:1"></span><select onchange="uriMonRep(this.value)" style="font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:5px 9px;background:#fff">'
+      +'<option value=""'+(URI_MON_REP?"":" selected")+'>営業部ぜんぶ</option>';
+    reps.forEach(function(x){ h+='<option value="'+esc(x.name)+'"'+(URI_MON_REP===x.name?" selected":"")+'>'+esc(x.name)+'</option>'; });
+    h+='</select>';
+  }
+  return h+'</div>';
+}
 function uriMonthTable(){
-  if(!uriHas()) return "";
-  var r=goalRows(), tg=0, tgg=0; r.list.forEach(function(x){ tg+=x.goal; tgg+=x.gpGoal; });
-  var mg=tg/12, mgg=tgg/12, ms=uriMonths(), GG=(tgg>0);
+  if(!uriHas() && !mokHas()) return "";
+  var pick=uriMonPick(), kb=URI_KB, fy=fyRange();
+  var ms=uriMonths(), last=uriLast();
+  var tg=0,tgg=0; fyMonths(fy.y).forEach(function(k){ var t=mokMonth(k,kb,pick); tg+=t.goal; tgg+=t.gp; });
+  var GG=(tgg>0);
   var tS=0,tG=0; ms.forEach(function(m){ tS+=m.sale; tG+=m.gp; });
-  var last=uriLast();
   var rows=ms.map(function(m){
-    var done=(m.sale>0), ach=(mg>0)?Math.round(m.sale/mg*100):0, col=(ach>=100)?"var(--green)":"#c58a00";
+    var t=mokMonth(m.ym,kb,pick), mg=t.goal, mgg=t.gp;
+    var done=(m.sale!==0||m.gp!==0), ach=(mg>0)?Math.round(m.sale/mg*100):0, col=(ach>=100)?"var(--green)":"#c58a00";
     var isLast=(m.ym===last);
     return '<tr'+(done?'':' style="color:var(--mute)"')+'>'
       +'<td><b>'+(+m.ym.slice(5,7))+'月</b>'+(isLast?' <span style="font-size:10px;font-weight:800;color:#8a6b00;background:#fcfaef;border:1px solid #e0d6a6;border-radius:999px;padding:1px 7px">途中</span>':'')+'</td>'
-      +'<td style="text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)">'+(mg>0?yenC(Math.round(mg)):'—')+'</td>'
+      +'<td style="text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)">'+(mg>0?yenC(mg):'—')+'</td>'
       +'<td style="text-align:right;font-variant-numeric:tabular-nums"><b>'+(done?yenC(m.sale):'—')+'</b></td>'
       +'<td style="width:140px">'+((mg>0&&done)?('<div style="display:flex;align-items:center;gap:7px"><div style="flex:1">'+uriMiniBar(Math.min(ach,130),130,col)+'</div><span style="font-size:11.5px;font-weight:800;color:'+col+';min-width:38px;text-align:right">'+ach+'%</span></div>'):'<span class="sub">—</span>')+'</td>'
-      +(GG?('<td style="text-align:right;font-variant-numeric:tabular-nums;color:var(--sub);border-left:2px solid #e3e8ea">'+yenC(Math.round(mgg))+'</td>'):'')
+      +(GG?('<td style="text-align:right;font-variant-numeric:tabular-nums;color:var(--sub);border-left:2px solid #e3e8ea">'+(mgg>0?yenC(mgg):'—')+'</td>'):'')
       +'<td style="text-align:right;font-variant-numeric:tabular-nums'+(GG?'':';border-left:2px solid #e3e8ea')+'"><b>'+(done?yenC(m.gp):'—')+'</b></td>'
-      +(GG?('<td style="width:130px">'+(done?goalBar(m.gp,mgg):'<span class="sub">—</span>')+'</td>'):'')
+      +(GG?('<td style="width:130px">'+((done&&mgg>0)?goalBar(m.gp,mgg):'<span class="sub">—</span>')+'</td>'):'')
       +'<td style="text-align:right">'+(done?uriRateCell(m.gp,m.sale):'—')+'</td></tr>';
   }).join("");
-  var ach=(mg>0)?Math.round(tS/(mg*12)*100):0;
+  var ach=(tg>0)?Math.round(tS/tg*100):0;
+  var who=(pick?esc(pick)+'さん':'営業部ぜんぶ')+(kb?('・'+esc(kb)):'');
   return '<h3 style="margin:4px 0 8px;font-size:13px">月ごと　<span style="color:var(--sub);font-weight:500;font-size:11px">目標に対して、その月がどうだったか</span></h3>'
+    +uriKbHead()
     +'<div class="card" style="padding:0;overflow-x:auto;margin-bottom:16px"><table style="min-width:'+(GG?900:700)+'px"><thead><tr>'
     +'<th>月</th><th style="text-align:right">月の売上目標</th><th style="text-align:right">売上</th><th>達成</th>'
     +(GG?'<th style="text-align:right;border-left:2px solid #e3e8ea">月の粗利目標</th>':'')
@@ -2847,9 +2983,161 @@ function uriMonthTable(){
     +'<td style="text-align:right;font-variant-numeric:tabular-nums'+(GG?'':';border-left:2px solid #e3e8ea')+'">'+yenC(tG)+'</td>'
     +(GG?('<td><span style="font-size:11.5px;font-weight:800">'+Math.round(tG/tgg*100)+'%</span></td>'):'')
     +'<td style="text-align:right">'+uriRateCell(tG,tS)+'</td></tr>'
-    +'</tbody></table><div class="sub" style="padding:9px 12px 11px;font-size:11.5px">月の目標＝<b>年の目標 ÷ 12</b>'+(GG?'（売上・粗利とも）':'')+'。'
-    +(uriCanAll()?'':'あなたの分だけを出しています。')+'</div></div>';
+    +'</tbody></table><div class="sub" style="padding:9px 12px 11px;font-size:11.5px">いま出しているのは <b>'+who+'</b> です。'
+    +'<br>月の目標＝<b>「🎯 目標を入れる」でその月に入れた数字</b>。粗利目標＝売上目標 × 粗利率（材料6%・骨材8%・民間工事13%）。'
+    +'<br>材料と骨材の売上・粗利は<b>弥生の売上明細から自動</b>。民間工事は弥生に入っていないので、<b>「🎯 目標を入れる」で実績も入れます</b>。'
+    +(uriCanAll()?'':'<br>あなたの分だけを出しています。')+'</div></div>';
 }
+/* ===== 目標を入れる画面（管理者だけ） ===== */
+var MOK_REP="", MOK_KB="材料", MOK_DRAFT=null;
+function mokRepList(){
+  var set={}, out=[];
+  (typeof MEMBERS!=="undefined"?MEMBERS:[]).forEach(function(m){ if(m.name && !set[m.name]){ set[m.name]=1; out.push(m.name); } });
+  URI.forEach(function(r){ if(r.rep && !set[r.rep]){ set[r.rep]=1; out.push(r.rep); } });
+  return out;
+}
+function mokKbList(rep){
+  var has={"材料":1,"民間工事":1};
+  URI.forEach(function(r){ if(r.rep===rep && r.kb) has[r.kb]=1; });
+  (MOK_DRAFT||[]).forEach(function(m){ if(m.rep===rep && (m.goal>0||m.sale>0)) has[m.kb]=1; });
+  return KB_ALL.filter(function(k){ return has[k]; });
+}
+function mokFind(rep,ym,kb){
+  for(var i=0;i<MOK_DRAFT.length;i++){ var m=MOK_DRAFT[i]; if(m.rep===rep&&m.ym===ym&&m.kb===kb) return m; }
+  return null;
+}
+function mokCell(rep,ym,kb){
+  var o=mokFind(rep,ym,kb);
+  if(!o){ o={ym:ym,rep:rep,kb:kb,goal:0,rate:0,sale:0,gp:0}; MOK_DRAFT.push(o); }
+  return o;
+}
+function mokDraftRate(rep,kb){
+  var ms=fyMonths(fyRange().y);
+  for(var i=0;i<ms.length;i++){ var x=mokFind(rep,ms[i],kb); if(x&&x.rate>0) return x.rate; }
+  return KB_RATE[kb]||0;
+}
+/* 弥生の実績（材料・骨材） */
+function yayoiOf(rep,ym,kb){
+  var sale=0,gp=0;
+  URI.forEach(function(r){ if(r.rep!==rep||r.ym!==ym) return; if((r.kb||"材料")!==kb) return; sale+=r.sale; gp+=r.gp; });
+  return {sale:sale,gp:gp};
+}
+function mokOpen(){
+  if(!uriCanAll()){ toast("管理者のみ入れられます"); return; }
+  MOK_DRAFT=MOK.map(function(m){ return {ym:m.ym,rep:m.rep,kb:m.kb,goal:m.goal,rate:m.rate,sale:m.sale,gp:m.gp}; });
+  var reps=mokRepList();
+  if(!MOK_REP || reps.indexOf(MOK_REP)<0) MOK_REP=reps[0]||"";
+  $("mokFy").textContent=fyRange().label;
+  $("mokScrim").classList.add("on");
+  mokRender();
+}
+function mokClose(){ $("mokScrim").classList.remove("on"); }
+function mokPick(v){ MOK_REP=v; mokRender(); }
+function mokKbPick(k){ MOK_KB=k; mokRender(); }
+function mokRender(){
+  var reps=mokRepList(), kbs=mokKbList(MOK_REP);
+  if(kbs.indexOf(MOK_KB)<0) MOK_KB=kbs[0]||"材料";
+  var rate=mokDraftRate(MOK_REP,MOK_KB), ms=fyMonths(fyRange().y), isMin=(MOK_KB==="民間工事");
+  var h='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">'
+    +'<select onchange="mokPick(this.value)" style="font-size:13px;font-weight:800;border:1.5px solid #cfd8dc;border-radius:8px;padding:6px 10px;background:#fff">'
+    + reps.map(function(n){ return '<option value="'+aesc(n)+'"'+(n===MOK_REP?" selected":"")+'>'+esc(n)+'</option>'; }).join("")
+    +'</select>'
+    +'<span style="color:var(--sub);font-size:12px;font-weight:700">粗利率</span>'
+    +'<input id="mok_rate" inputmode="decimal" value="'+rate+'" style="width:58px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums;border:1.5px solid #cfd8dc;border-radius:8px;padding:6px 8px">'
+    +'<span style="color:var(--sub);font-size:12px;font-weight:700">%</span>'
+    +'<span style="flex:1"></span>'
+    +'<input id="mok_bulk" inputmode="numeric" placeholder="まとめて入れる額" style="width:140px;text-align:right;font-variant-numeric:tabular-nums;border:1.5px solid #cfd8dc;border-radius:8px;padding:6px 8px">'
+    +'<button class="btn sm" onclick="mokBulk()">12か月に入れる</button></div>';
+  h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">'
+    + kbs.map(function(k){ return '<button class="btn sm'+(MOK_KB===k?" pri":"")+'" onclick="mokKbPick(\''+k+'\')">'+esc(k)+'</button>'; }).join("")
+    +'</div>';
+  h+='<div style="overflow-x:auto"><table style="width:100%;min-width:560px;border-collapse:collapse;font-size:12.5px"><thead><tr>'
+    +'<th style="text-align:left;padding:6px 8px;color:var(--sub);font-size:11px">月</th>'
+    +'<th style="text-align:right;padding:6px 8px;color:var(--sub);font-size:11px">売上目標</th>'
+    +'<th style="text-align:right;padding:6px 8px;color:var(--sub);font-size:11px">粗利目標</th>'
+    +'<th style="text-align:right;padding:6px 8px;color:var(--sub);font-size:11px;border-left:2px solid #e3e8ea">売上実績</th>'
+    +'<th style="text-align:right;padding:6px 8px;color:var(--sub);font-size:11px">粗利実績</th>'
+    +'</tr></thead><tbody>';
+  ms.forEach(function(ym){
+    var o=mokFind(MOK_REP,ym,MOK_KB)||{goal:0,sale:0,gp:0};
+    var act=isMin?{sale:o.sale,gp:o.gp}:yayoiOf(MOK_REP,ym,MOK_KB);
+    h+='<tr><td style="padding:4px 8px;font-weight:800">'+(+ym.slice(5,7))+'月</td>'
+      +'<td style="padding:4px 8px;text-align:right"><input class="mokin" data-ym="'+ym+'" data-k="goal" inputmode="numeric" value="'+(o.goal?o.goal.toLocaleString():"")+'"></td>'
+      +'<td style="padding:4px 8px;text-align:right;color:var(--sub);font-variant-numeric:tabular-nums" id="mokgp_'+ym+'">'+(o.goal?yenC(Math.round(o.goal*rate/100)):"—")+'</td>';
+    if(isMin){
+      h+='<td style="padding:4px 8px;text-align:right;border-left:2px solid #e3e8ea"><input class="mokin" data-ym="'+ym+'" data-k="sale" inputmode="numeric" value="'+(o.sale?o.sale.toLocaleString():"")+'"></td>'
+        +'<td style="padding:4px 8px;text-align:right"><input class="mokin" data-ym="'+ym+'" data-k="gp" inputmode="numeric" value="'+(o.gp?o.gp.toLocaleString():"")+'"></td>';
+    }else{
+      h+='<td style="padding:4px 8px;text-align:right;border-left:2px solid #e3e8ea;font-variant-numeric:tabular-nums;color:var(--green-d);font-weight:700">'+(act.sale?yenC(act.sale):'—')+'</td>'
+        +'<td style="padding:4px 8px;text-align:right;font-variant-numeric:tabular-nums;color:var(--green-d);font-weight:700">'+(act.gp?yenC(act.gp):'—')+'</td>';
+    }
+    h+='</tr>';
+  });
+  var tg=0; ms.forEach(function(ym){ var o=mokFind(MOK_REP,ym,MOK_KB); if(o) tg+=o.goal; });
+  h+='<tr style="font-weight:900;border-top:2px solid var(--ink);background:#fafbfb">'
+    +'<td style="padding:6px 8px">年の合計</td>'
+    +'<td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums" id="mok_tg">'+(tg?yenC(tg):'—')+'</td>'
+    +'<td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:var(--sub)" id="mok_tgp">'+(tg?yenC(Math.round(tg*rate/100)):'—')+'</td>'
+    +'<td colspan="2"></td></tr>';
+  h+='</tbody></table></div>';
+  h+='<p class="amut" style="margin:12px 0 0">入れるのは<b>売上目標</b>だけです。粗利目標は <b>売上目標 × 粗利率</b> で出ます（材料6%・骨材8%・民間工事13%。変えたいときは上の％を直してください）。'
+    +(isMin?'<br><b>民間工事は弥生に入っていない</b>ので、実績もここに入れてください。':'<br>売上実績・粗利実績は<b>弥生の売上明細から自動</b>です（取り込んだところまで）。')
+    +'<br>保存すると<b>スプレッドシートに残ります</b>。端末が変わっても消えません。</p>';
+  $("mokBody").innerHTML=h;
+  $("mokBody").querySelectorAll(".mokin").forEach(function(el){
+    el.style.cssText="width:118px;text-align:right;font-variant-numeric:tabular-nums;font-weight:700;border:1.5px solid #cfd8dc;border-radius:7px;padding:5px 8px;font-size:12.5px";
+    el.addEventListener("focus",function(){ el.value=String(nn(el.value)||""); });
+    el.addEventListener("input",function(){ mokIn(el); });
+    el.addEventListener("blur",function(){ var v=nn(el.value); el.value=v?v.toLocaleString():""; });
+  });
+  var ri=$("mok_rate");
+  ri.addEventListener("input",function(){ mokSetRate(nn(ri.value)); });
+}
+function mokIn(el){
+  var ym=el.dataset.ym, k=el.dataset.k, v=nn(el.value);
+  var o=mokCell(MOK_REP,ym,MOK_KB); o[k]=v;
+  if(k==="goal"){
+    var rate=nn($("mok_rate").value);
+    var g=$("mokgp_"+ym); if(g) g.textContent=v?yenC(Math.round(v*rate/100)):"—";
+    mokTot();
+  }
+}
+function mokTot(){
+  var ms=fyMonths(fyRange().y), tg=0, rate=nn($("mok_rate").value);
+  ms.forEach(function(ym){ var o=mokFind(MOK_REP,ym,MOK_KB); if(o) tg+=o.goal; });
+  $("mok_tg").textContent=tg?yenC(tg):"—";
+  $("mok_tgp").textContent=tg?yenC(Math.round(tg*rate/100)):"—";
+}
+function mokSetRate(r){
+  fyMonths(fyRange().y).forEach(function(ym){ mokCell(MOK_REP,ym,MOK_KB).rate=r; });
+  fyMonths(fyRange().y).forEach(function(ym){
+    var o=mokFind(MOK_REP,ym,MOK_KB), g=$("mokgp_"+ym);
+    if(g) g.textContent=(o&&o.goal)?yenC(Math.round(o.goal*r/100)):"—";
+  });
+  mokTot();
+}
+function mokBulk(){
+  var n=nn($("mok_bulk").value);
+  if(n<=0){ toast("まとめて入れる額を入れてください"); return; }
+  fyMonths(fyRange().y).forEach(function(ym){ mokCell(MOK_REP,ym,MOK_KB).goal=n; });
+  mokRender();
+}
+function mokSave(){
+  var list=[];
+  (MOK_DRAFT||[]).forEach(function(m){
+    if(!m.rep||!m.ym) return;
+    if(!m.goal && !m.sale && !m.gp) return;
+    list.push({"年月":m.ym,"担当者":m.rep,"区分":m.kb,"売上目標":Math.round(nn(m.goal)),
+               "粗利率":nn(m.rate)||KB_RATE[m.kb]||0,"売上実績":Math.round(nn(m.sale)),"粗利実績":Math.round(nn(m.gp))});
+  });
+  toast("保存中…");
+  gasCall("replaceMokuhyo",[list]).then(function(){
+    MOK=list.map(mokNorm);
+    mokClose(); toast("目標を保存しました（"+list.length.toLocaleString()+"行）");
+    try{ renderBI(); }catch(e){}
+  }).catch(function(e){ toast("保存できませんでした："+(e&&e.message||e)); });
+}
+
 /* 担当者ごとの粗利 */
 function uriRepTable(){
   if(!uriHas()) return "";
@@ -2875,7 +3163,7 @@ function uriRepTable(){
     +'<td>'+uriRateCell(tG,tS)+'</td><td></td>'
     +'<td style="text-align:right;font-variant-numeric:tabular-nums">'+tC.toLocaleString()+'</td></tr>'
     +'</tbody></table>'
-    +(uriHasP()?'<div class="sub" style="padding:9px 12px 11px;font-size:11.5px"><b>粗利率の差は、売っているものの違いで決まります。</b>下の「商品ごとの粗利」も合わせて見てください。</div>':'')
+    +(uriHasP()?'<div class="sub" style="padding:9px 12px 11px;font-size:11.5px"><b>粗利率の差は、売っているものの違いで決まります。</b>下の「商品ごとの粗利」も合わせて見てください。<br>この表の売上・粗利には<b>民間工事も入っています</b>（「商品ごとの粗利」は弥生の明細だけなので入りません）。</div>':'')
     +(uriCanAll()?'':'<div class="sub" style="padding:9px 12px 11px;font-size:11.5px">あなたの分だけを出しています。ほかの人の粗利は管理者だけが見られます。</div>')+'</div>';
 }
 /* 主に売っているもの（担当者テーブルのセル） */
@@ -3433,8 +3721,6 @@ function renderAdmin(){
     return '<tr>'
       +'<td><input class="ain" data-mi="'+i+'" data-mk="name" value="'+aesc(m.name)+'"></td>'
       +'<td><input class="ain" data-mi="'+i+'" data-mk="role" value="'+aesc(m.role||"")+'" placeholder="例：営業／総務／工事" list="roleList"></td>'
-      +'<td><input class="ain" style="text-align:right;font-variant-numeric:tabular-nums" data-mi="'+i+'" data-mk="goal" inputmode="numeric" value="'+(nn(m.goal)?nn(m.goal).toLocaleString():"")+'" placeholder="例：30,000,000"></td>'
-      +'<td><input class="ain" style="text-align:right;font-variant-numeric:tabular-nums" data-mi="'+i+'" data-mk="gpGoal" inputmode="numeric" value="'+(nn(m.gpGoal)?nn(m.gpGoal).toLocaleString():"")+'" placeholder="空でOK"></td>'
       +'<td><input class="ain" data-mi="'+i+'" data-mk="line" value="'+aesc(m.line||"")+'" placeholder="LINE連携後に自動で入ります"></td>'
       +'<td class="ctr"><input type="checkbox" data-mi="'+i+'" data-mk="canSeen"'+(m.canSeen?" checked":"")+'></td>'
       +'<td class="ctr"><input type="checkbox" data-mi="'+i+'" data-mk="need"'+((m.need!==false)?" checked":"")+'></td>'
@@ -3452,8 +3738,8 @@ function renderAdmin(){
       +'<button class="btn pri" id="meGo">このユーザーでログイン</button>'
       +(ME?'<span class="aok">ログイン中：'+aesc(ME)+'</span>':'<span class="amut" style="margin:0">未ログイン</span>')+'</div></div>'
     +'<div class="acard"><h3>社員マスタ</h3>'
-      +'<p class="amut">日報を書く人・通知を受け取る人を登録します。初期値は<b>既存の日報・案件の担当者名から自動で収集</b>しました（'+MEMBERS.length+'人）。過不足はここで直してください。<br><b>「日報必須」</b>にチェックした人だけ、未提出カレンダー／未提出アラートの対象になります（チェックを外すと対象外）。<br>通知は<b>2つに分かれています</b>。<b>「日報の通知」</b>＝夕方にその日の提出・未提出をまとめて受け取る人（管理者向け）。<b>「会議室の通知」</b>＝自分が参加者に入った会議の予約が届く（ふだんはONのままで大丈夫）。<br><b>会議室予約だけ使う人（総務・工事など）は、下の「＋ 会議室だけの人を追加」で足してください。</b>日報必須が外れた状態で入るので、<b>未提出カレンダーにも夕方のまとめにも出てきません</b>。<br><b>「日報を確認する」</b>＝チェックした人の日報一覧に<b>「確認した」ボタン</b>が出ます。押すと日報に「✓ 確認済 お名前（日付）」が付き、書いた本人にも見えます。<b>確認は人ごと</b>なので、チェックした人がそれぞれ押せます。<b>全員のチェックを外せば、この機能は出てきません。</b><br><b>「売上目標（年）」</b>＝その人の<b>1年ぶんの売上目標</b>です（7月はじまり）。入れると<b>分析タブの「売上目標」</b>に達成状況が出ます。空のままなら出てきません。<br><b>「粗利目標（年）」</b>＝<b>空のままで大丈夫です。</b>粗利率は売っている商品でほぼ決まるので、本人の評価は<b>粗利の金額</b>で見ます。目標が空のあいだは、分析の表に<b>「営業部の粗利のうち何%を持ってきたか」</b>が出ます。入れると達成%に切り替わります（目安＝売上目標 × その人のいまの粗利率）。<br><b>「開けるページ」</b>＝その人の画面に出すページを選びます。<b>外したページは開けません</b>（案件を外せば案件を変えられません）。何も触らなければ<b>ぜんぶ</b>のままです。</p>'
-      +'<table class="atbl"><thead><tr><th style="width:150px">氏名</th><th style="width:110px">役割</th><th style="width:132px">売上目標（年）</th><th style="width:132px">粗利目標（年）</th><th style="width:230px">LINE ID</th><th class="ctr" style="width:108px;white-space:nowrap">日報を確認する</th><th class="ctr" style="width:90px">日報必須</th><th class="ctr" style="width:108px">日報の通知</th><th class="ctr" style="width:108px">会議室の通知</th><th style="width:150px">開けるページ</th><th style="width:70px"></th></tr></thead><tbody>'+rows+'</tbody></table>'
+      +'<p class="amut">日報を書く人・通知を受け取る人を登録します。初期値は<b>既存の日報・案件の担当者名から自動で収集</b>しました（'+MEMBERS.length+'人）。過不足はここで直してください。<br><b>「日報必須」</b>にチェックした人だけ、未提出カレンダー／未提出アラートの対象になります（チェックを外すと対象外）。<br>通知は<b>2つに分かれています</b>。<b>「日報の通知」</b>＝夕方にその日の提出・未提出をまとめて受け取る人（管理者向け）。<b>「会議室の通知」</b>＝自分が参加者に入った会議の予約が届く（ふだんはONのままで大丈夫）。<br><b>会議室予約だけ使う人（総務・工事など）は、下の「＋ 会議室だけの人を追加」で足してください。</b>日報必須が外れた状態で入るので、<b>未提出カレンダーにも夕方のまとめにも出てきません</b>。<br><b>「日報を確認する」</b>＝チェックした人の日報一覧に<b>「確認した」ボタン</b>が出ます。押すと日報に「✓ 確認済 お名前（日付）」が付き、書いた本人にも見えます。<b>確認は人ごと</b>なので、チェックした人がそれぞれ押せます。<b>全員のチェックを外せば、この機能は出てきません。</b><br><b>売上目標は、ここではなく「分析」タブの「🎯 目標を入れる」で、月ごとに入れます。</b>粗利目標は売上目標×粗利率で自動です。<br><b>「開けるページ」</b>＝その人の画面に出すページを選びます。<b>外したページは開けません</b>（案件を外せば案件を変えられません）。何も触らなければ<b>ぜんぶ</b>のままです。</p>'
+      +'<table class="atbl"><thead><tr><th style="width:150px">氏名</th><th style="width:110px">役割</th><th style="width:230px">LINE ID</th><th class="ctr" style="width:108px;white-space:nowrap">日報を確認する</th><th class="ctr" style="width:90px">日報必須</th><th class="ctr" style="width:108px">日報の通知</th><th class="ctr" style="width:108px">会議室の通知</th><th style="width:150px">開けるページ</th><th style="width:70px"></th></tr></thead><tbody>'+rows+'</tbody></table>'
       +'<datalist id="roleList"><option>営業</option><option>部長</option><option>管理者</option><option>総務</option><option>工事</option><option>土木</option></datalist>'
       +'<div class="arow"><button class="btn" id="mAdd">＋ 社員を追加</button><button class="btn" id="mAddK">＋ 会議室だけの人を追加</button><button class="btn pri" id="mSave">保存</button><span class="amut" id="mMsg" style="margin:0"></span></div></div>'
     +'<div class="acard"><h3>工事担当者</h3>'
