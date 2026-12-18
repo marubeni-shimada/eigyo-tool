@@ -4476,8 +4476,28 @@ function msAfter(acc){
       saveAdmin(); renderMe(); applyLoginGate(); afterLoginUi(); renderLogin();
       return;
     }
-    MS_LINK_MODE=true;                             /* 初回だけ名前を選ぶ */
-    try{ renderLogin(); applyLoginGate(); }catch(e){}
+    /* まだ名簿と結び付いていない人＝Microsoftの表示名でそのまま入る（何も選ばせない）。
+       同じ名前が名簿にあればその人として扱い、無ければ名簿に足す。
+       LINEとの紐付けは、あとで管理者がやる。 */
+    var nm = MS_DISP || String(MS_MAIL).split("@")[0];
+    gasCall("addMemberSelf",[nm,""]).then(function(a){
+      var name=(a&&a.name)||nm;
+      return gasCall("linkMail",[name, MS_MAIL]).then(function(b){
+        if(b && b.ok===false) throw new Error(b.error||"結び付けに失敗");
+        ME=name; MS_LINK_MODE=false;
+        DATA.members=DATA.members||[];
+        if(!DATA.members.filter(function(m){return String(m["氏名"]||"").trim()===name;}).length){
+          DATA.members.push({"氏名":name,"役割":"","LINE_ID":"","会社メール":MS_MAIL,"日報通知":false,"会議室通知":true,"日報必須":false});
+        } else {
+          DATA.members.forEach(function(m){ if(String(m["氏名"]||"").trim()===name) m["会社メール"]=MS_MAIL; });
+        }
+        try{ adoptMembers(); }catch(e){}
+        saveAdmin(); renderMe(); applyLoginGate(); afterLoginUi(); renderLogin();
+      });
+    }).catch(function(){
+      MS_LINK_MODE=true;                           /* うまくいかない時だけ、名前を選んでもらう */
+      try{ renderLogin(); applyLoginGate(); }catch(e){}
+    });
   }).catch(function(){ MS_PENDING=false; try{ renderLogin(); }catch(e){} });
 }
 /* LIFFログインの骨組み（LIFF_ID未設定なら何もしない＝仮ログインのまま）。
