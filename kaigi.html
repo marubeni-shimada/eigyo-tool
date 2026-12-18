@@ -911,14 +911,14 @@ function takeFree(){
   $("bkFree").value=""; fillMemChips(); linePrev();
 }
 function linePrev(){
-  var booker=ME||"（自分）";
+  var booker=(edit && edit.booker) ? edit.booker : (ME||"（自分）");   /* 人の予約を直すときも、予約者はその人のまま */
   /* 届く人＝予約した自分＋参加者（Teamsのチャットと、LINEをつないでいる人はLINEにも） */
   var to=[booker].concat(sel.mem.filter(function(n){ return n!==booker; }));
-  var who=to.map(function(n){ return n===booker ? n+"（自分）" : n; }).join("、");
+  var who=to.map(function(n){ return lgNrm(n)===lgNrm(ME) ? n+"（自分）" : n; }).join("、");
   var L=label($("bkDate").value||DAY);
-  var txt="会議室の予約が入りました\n【"+(($("bkName").value||"").trim()||"会議")+"】\n"
-    +L.md+" "+($("bkStart").value||"")+"〜"+($("bkEnd").value||"")+"\n場所："+sel.room+"\n予約："+booker;
-  $("bkLine").innerHTML = '<label style="display:block;font-size:12px;font-weight:700;color:var(--sub);margin:4px 0 5px">届く人（'+to.length+'人）</label>'
+  var txt=(edit?"会議室の予約が変わりました":"会議室の予約が入りました")+"\n【"+(($("bkName").value||"").trim()||"会議")+"】\n"
+    +L.md+" "+($("bkStart").value||"")+"〜"+($("bkEnd").value||"")+"\n場所："+sel.room+"\n予約："+booker+(edit?"\n―――\n変わったところ（直した所だけ出ます）":"");
+  $("bkLine").innerHTML = '<label style="display:block;font-size:12px;font-weight:700;color:var(--sub);margin:4px 0 5px">'+(edit?"直すと、この人たちに届きます":"届く人")+'（'+to.length+'人）</label>'
     +'<div class="mini-l" style="margin:0 0 5px">'+esc(who)+'</div><div class="linep">'+esc(txt)+'</div>';
 }
 /* かぶりチェック：同じ部屋・同じ日で時間が重なっていないか */
@@ -956,7 +956,7 @@ function saveBk(){
       DAY=d; closeBk(); draw();
       if(!ok){ toast("⚠ クラウドに保存できませんでした（この端末にだけ残っています）"); return; }
       var n=rec.mem.filter(function(x){return x!==rec.booker;}).length;
-      toast(isNew?("予約しました（自分"+(n?"＋参加者"+n+"人":"")+"に通知）"):"直しました");
+      toast(isNew?("予約しました（自分"+(n?"＋参加者"+n+"人":"")+"に通知）"):("直しました（"+(n+1)+"人に通知）"));
       reloadBk();
     });
   });
@@ -967,11 +967,12 @@ function delBk(){
   if(!confirm((mine?"この予約を消しますか？":("これは "+(edit.booker||"")+" さんの予約です。消しますか？"))
       +"\n"+(edit.name||"")+"　"+edit.start+"〜"+edit.end)) return;
   var id=edit.id;
+  var delN=((edit.mem||[]).filter(function(x){ return x!==edit.booker; }).length)+1;   /* 予約者＋参加者＝知らせる人数 */
   busyOn("削除中…");
   BK=BK.filter(function(b){ return b.id!==id; }); lsSet(LS.bk,BK);
   pushDel(id).then(function(ok){
     busyOff(); closeBk(); draw();
-    toast(ok?"消しました":"⚠ クラウドから消せませんでした（もう一度おためしください）");
+    toast(ok?("消しました（"+delN+"人に通知）"):"⚠ クラウドから消せませんでした（もう一度おためしください）");
     if(ok) reloadBk();
   });
 }

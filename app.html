@@ -1698,7 +1698,7 @@ function renderKanban(rows){
     var ds=rows.filter(function(a){return a.status===s;});
     var amt=0; ds.forEach(function(a){ amt+=nn(a.amount); });
     return '<div class="col" data-status="'+esc(s)+'"><div class="ch" style="background:'+(STATUS_COL[s]||"#64748b")+'">'+
-      '<div class="r1">'+esc(s)+'<span class="c">'+ds.length+'件</span></div>'+
+      '<div class="r1">'+esc(s)+(STATUS.indexOf(s)<0?'<span class="c" title="決めたステータスの一覧にない名前です。カードのステータスを押せば直せます">※一覧にない</span>':'')+'<span class="c">'+ds.length+'件</span></div>'+
       '<div class="amt">'+(ds.length?yenC(amt):"—")+'</div></div><div class="body" data-status="'+esc(s)+'">'+
       ds.map(function(a){return dealCard(a);}).join("")+'</div></div>';
   }).join("");
@@ -3367,38 +3367,47 @@ function renderBIAll(host){
 function jMan(n){ return Math.round(nn(n)/1e4); }
 function jManC(n){ return jMan(n).toLocaleString(); }
 function jDaysInMonth(ym){ var p=ym.split("-"); return new Date(+p[0],+p[1],0).getDate(); }
-function jLastMonths(n){ var arr=[],d=new Date(); for(var i=n-1;i>=0;i--){ var x=new Date(d.getFullYear(),d.getMonth()-i,1); arr.push(x.getFullYear()+"-"+("0"+(x.getMonth()+1)).slice(-2)); } return arr; }
-function jTgtKey(p){ return "eigyo_jibun_tgt_"+p; }
-function jLoadT(p){ try{ var v=JSON.parse(localStorage.getItem(jTgtKey(p))||"null"); if(v&&typeof v==="object")return v; }catch(e){} return {}; }
-function jSaveT(p,t){ try{ localStorage.setItem(jTgtKey(p),JSON.stringify(t)); }catch(e){} }
+/* 自分で入れる月別目標は廃止＝目標は「🎯 目標を入れる」1か所に集約した */
 
 function renderBISelf(host){
   var P=(typeof curPerson==="function"?curPerson():ME)||"";
   if(!P){ host.innerHTML='<div class="card"><div class="empty">ログインすると、自分の目標と実績がここに出ます。</div></div>'; return; }
+  /* 目標（目標シート）と売上（弥生）を使うので、まだ読んでいなければ読んでから描く */
+  if(!URI_LOADED){
+    host.innerHTML='<div class="card"><div class="empty">自分の目標と売上を読み込み中…</div></div>';
+    uriLoad(function(){ try{ renderBISelf(host); }catch(e){} });
+    return;
+  }
   var today=todayStr(), curYM=today.slice(0,7), curYear=curYM.slice(0,4);
-  var months=jLastMonths(12);
-  var byYm={}; REP.forEach(function(r){ if(String(r.rep||"").trim()!==P) return; var ym=String(r.date||"").slice(0,7); if(!/^\d{4}-\d{2}$/.test(ym))return; var o=byYm[ym]||(byYm[ym]={won:0,visits:0,wonCnt:0}); var k=nn(r.kettei); o.visits++; o.won+=k; if(k>0)o.wonCnt++; });
+  var fy=fyRange(), months=fyMonths(fy.y);
+  /* 訪問・受注件数は日報から。売上は「全体」と同じ弥生の売上＝出どころを1つにして二重をやめた */
+  var byYm={};
+  function cell(ym){ return byYm[ym]||(byYm[ym]={won:0,visits:0,wonCnt:0}); }
+  REP.forEach(function(r){ if(String(r.rep||"").trim()!==P) return; var ym=String(r.date||"").slice(0,7); if(!/^\d{4}-\d{2}$/.test(ym))return; var o=cell(ym); o.visits++; if(nn(r.kettei)>0)o.wonCnt++; });
+  URI.forEach(function(r){ if(String(r.rep||"").trim()!==P) return; if(!r.ym) return; cell(r.ym).won+=nn(r.sale); });
   function mo(ym){ return byYm[ym]||{won:0,visits:0,wonCnt:0}; }
   var pipe=0; ANK.forEach(function(a){ if(String(a.rep||"").trim()!==P)return; if(/営業中|見積提出中|施工予定|納入予定/.test(a.status)) pipe+=nn(a.amount); });
-  var T=jLoadT(P);
-  function tYen(ym){ return (nn(T[ym])||0)*1e4; }
+  /* 目標＝管理者が「🎯 目標を入れる」で入れた、その人の月の売上目標 */
+  function tYen(ym){ try{ return mokMonth(ym,"",P).goal; }catch(e){ return 0; } }
+  var hasGoal=months.some(function(k){ return tYen(k)>0; });
 
   host.innerHTML=''
     +'<div class="sub" style="margin:2px 2px 10px">対象：<b>'+esc(P)+'</b> さん（日報・案件から自動集計）</div>'
-    +'<div class="card"><h3>📌 月別の売上目標 <span style="color:var(--sub);font-weight:500;font-size:11px;margin-left:auto">自分で設定・単位＝万円・この端末に保存</span></h3>'
-      +'<div class="jquick"><span class="sub" style="font-weight:600">まとめて</span><input id="bi_bulk" inputmode="numeric" placeholder="例 1000"><span class="sub" style="font-weight:600">万円</span><button id="bi_bulkBtn">全月に入れる</button><span class="sub">→ 繁忙期だけ個別に直せます</span></div>'
+    +'<div class="card"><h3>📌 月別の売上目標 <span style="color:var(--sub);font-weight:500;font-size:11px;margin-left:auto">'+aesc(fy.label)+'・単位＝万円</span></h3>'
+      +(hasGoal?'':'<div class="jquick"><span class="sub">まだ目標が入っていません。</span></div>')
       +'<div class="jmgrid" id="bi_mgrid"></div>'
-      +'<div class="jtot">年間目標 合計 <b id="bi_goalYear">—</b> 万円</div></div>'
-    +'<div class="card"><h3>今月の受注 <span style="color:var(--sub);font-weight:500;font-size:11px;margin-left:auto" id="bi_ymLabel"></span></h3>'
+      +'<div class="jtot">年間目標 合計 <b id="bi_goalYear">—</b> 万円</div>'
+      +'<div class="sub" style="font-size:11px;margin-top:7px">目標は<b>管理者が入れます</b>（分析 → 全体 → 🎯 目標を入れる）。売上は<b>弥生の売上明細</b>から出しています＝全体タブと同じ数字です。</div></div>'
+    +'<div class="card"><h3>今月の売上 <span style="color:var(--sub);font-weight:500;font-size:11px;margin-left:auto" id="bi_ymLabel"></span></h3>'
       +'<div class="jhero"><div class="big" id="bi_moWon">—</div><div class="of" id="bi_moGoal"></div><span class="jbadge" id="bi_moBadge"></span></div>'
       +'<div class="jpbar"><i id="bi_moFill" style="width:0%"></i></div>'
       +'<div class="jpf"><span id="bi_moRate"></span><span id="bi_moRemain"></span></div>'
       +'<div class="jpace" id="bi_pace"></div></div>'
     +'<div class="card" style="background:linear-gradient(180deg,#f3faf7,#fff);border-color:#cfe6db"><h3 style="color:var(--green-d)">💡 あなたの傾向・次の一手</h3><div id="bi_ins"></div></div>'
     +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px" id="bi_kpis"></div>'
-    +'<div class="card" style="margin-top:12px"><h3>月ごとの受注と目標 <span style="color:var(--sub);font-weight:500;font-size:11px;margin-left:auto">直近12か月・目標は月ごと</span></h3><div id="bi_chart" style="position:relative"></div>'
-      +'<div style="display:flex;gap:14px;align-items:center;color:var(--sub);font-size:11px;font-weight:600;margin-top:8px;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;gap:5px"><span style="width:12px;height:12px;border-radius:3px;background:var(--green)"></span>受注額</span><span style="display:inline-flex;align-items:center;gap:5px"><span style="width:12px;height:12px;border-radius:3px;background:#8fc3ad"></span>今月(途中)</span><span style="display:inline-flex;align-items:center;gap:5px"><span style="width:16px;border-top:2px dashed var(--sub)"></span>その月の目標</span></div></div>'
-    +'<div class="card"><h3>今年の累計 <span style="color:var(--sub);font-weight:500;font-size:11px;margin-left:auto">'+curYear+'年</span></h3>'
+    +'<div class="card" style="margin-top:12px"><h3>月ごとの売上と目標 <span style="color:var(--sub);font-weight:500;font-size:11px;margin-left:auto">'+aesc(fy.label)+'</span></h3><div id="bi_chart" style="position:relative"></div>'
+      +'<div style="display:flex;gap:14px;align-items:center;color:var(--sub);font-size:11px;font-weight:600;margin-top:8px;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;gap:5px"><span style="width:12px;height:12px;border-radius:3px;background:var(--green)"></span>売上</span><span style="display:inline-flex;align-items:center;gap:5px"><span style="width:12px;height:12px;border-radius:3px;background:#8fc3ad"></span>今月(途中)</span><span style="display:inline-flex;align-items:center;gap:5px"><span style="width:16px;border-top:2px dashed var(--sub)"></span>その月の目標</span></div></div>'
+    +'<div class="card"><h3>今期の累計 <span style="color:var(--sub);font-weight:500;font-size:11px;margin-left:auto">'+aesc(fy.label)+'</span></h3>'
       +'<div class="jhero"><div class="big" id="bi_yWon">—</div><div class="of" id="bi_yGoal"></div><span class="jbadge" id="bi_yBadge"></span></div>'
       +'<div class="jpbar"><i id="bi_yFill" style="width:0%"></i></div>'
       +'<div class="jpf"><span id="bi_yRate"></span><span id="bi_yRemain"></span></div>'
@@ -3407,19 +3416,14 @@ function renderBISelf(host){
   function buildGrid(){
     var g=$("bi_mgrid"); g.innerHTML="";
     months.forEach(function(ym){
-      var mm=+ym.split("-")[1];
+      var mm=+ym.split("-")[1], v=jMan(tYen(ym));
       var c=document.createElement("div"); c.className="jcell";
-      c.innerHTML='<div class="ml">'+mm+'月</div><div style="display:flex;align-items:baseline;gap:3px"><input inputmode="numeric" data-ym="'+ym+'"><span class="sub" style="font-size:10px;font-weight:600">万</span></div>';
+      c.innerHTML='<div class="ml">'+mm+'月</div><div style="display:flex;align-items:baseline;gap:3px">'
+        +'<b style="font-size:14px;font-variant-numeric:tabular-nums">'+(v?v.toLocaleString():"—")+'</b>'
+        +'<span class="sub" style="font-size:10px;font-weight:600">万</span></div>';
       g.appendChild(c);
     });
-    g.querySelectorAll("input").forEach(function(inp){
-      var ym=inp.dataset.ym, n=nn(T[ym]); inp.value=n?n.toLocaleString():"";
-      inp.addEventListener("focus",function(){ inp.value=String(nn(inp.value)||""); });
-      inp.addEventListener("input",function(){ T[ym]=nn(inp.value); jSaveT(P,T); update(); });
-      inp.addEventListener("blur",function(){ var v=nn(inp.value); inp.value=v?v.toLocaleString():""; });
-    });
   }
-  $("bi_bulkBtn").onclick=function(){ var n=nn($("bi_bulk").value); if(n<=0){ try{toast("まとめて入れる金額（万円）を入力してください");}catch(e){} return; } months.forEach(function(ym){ T[ym]=n; }); jSaveT(P,T); buildGrid(); update(); };
 
   function update(){
     var cur=mo(curYM), moWon=cur.won, moGoal=tYen(curYM);
@@ -3448,9 +3452,9 @@ function renderBISelf(host){
       +'<div class="kpi"><div class="l">今月の受注</div><div class="v">'+cur.wonCnt+'<small style="font-size:12px"> 件</small></div><div class="d">受注を報告した日報</div></div>'
       +'<div class="kpi"><div class="l">受注率</div><div class="v">'+wr+'<small style="font-size:12px"> %</small></div><div class="d">受注 ÷ 訪問</div></div>'
       +'<div class="kpi"><div class="l">見込（進行中）</div><div class="v">'+jManC(pipe)+'<small style="font-size:12px"> 万</small></div><div class="d">自分の案件</div></div>';
-    var yKeys=Object.keys(byYm).filter(function(k){return k.slice(0,4)===curYear;});
+    var yKeys=months.filter(function(k){ return byYm[k]; });
     var yWon=yKeys.reduce(function(s,k){return s+byYm[k].won;},0);
-    var goalYear=Object.keys(T).filter(function(k){return k.slice(0,4)===curYear;}).reduce(function(s,k){return s+(nn(T[k])||0)*1e4;},0);
+    var goalYear=months.reduce(function(s,k){return s+tYen(k);},0);
     $("bi_goalYear").textContent=jManC(goalYear);
     $("bi_yWon").innerHTML=jManC(yWon)+'<small>万円</small>';
     $("bi_yGoal").textContent="／ 年間目標 "+jManC(goalYear)+"万円";
@@ -3460,7 +3464,7 @@ function renderBISelf(host){
     var yRem=Math.max(0,goalYear-yWon);
     $("bi_yRemain").textContent=goalYear<=0?"目標 未設定":(yRem>0?("残り "+jManC(yRem)+"万円"):"目標達成 🎉");
     $("bi_yBadge").className="jbadge "+(yr>=100?"ok":yr>=75?"warn":"bad"); $("bi_yBadge").textContent=goalYear<=0?"—":(yr>=100?"達成":yr>=75?"順調":"要追い上げ");
-    var doneKeys=yKeys.filter(function(k){return k<curYM;}).sort();
+    var doneKeys=months.filter(function(k){return k<curYM && byYm[k];}).sort();
     var cumGoal=doneKeys.reduce(function(s,k){return s+tYen(k);},0), cumWon=doneKeys.reduce(function(s,k){return s+byYm[k].won;},0);
     var diff=cumWon-cumGoal, lastDone=doneKeys.length?((+doneKeys[doneKeys.length-1].slice(5,7))+"月"):"";
     $("bi_cumText").innerHTML=(doneKeys.length?(lastDone+"まで"):"まだ実績なし")+"：目標 <b>"+jManC(cumGoal)+"万</b> ／ 実績 <b>"+jManC(cumWon)+"万</b>　"+'<span style="color:'+(diff>=0?"var(--green-d)":"var(--red)")+';font-weight:700">'+(diff>=0?"＋":"−")+jManC(Math.abs(diff))+"万（"+(diff>=0?"先行":"遅れ")+"）</span>";
@@ -3821,7 +3825,12 @@ function renderAdmin(){
       +'<p class="amut">日報を書く人・通知を受け取る人を登録します。初期値は<b>既存の日報・案件の担当者名から自動で収集</b>しました（'+MEMBERS.length+'人）。過不足はここで直してください。<br><b>「日報必須」</b>にチェックした人だけ、未提出カレンダー／未提出アラートの対象になります（チェックを外すと対象外）。<br>通知は<b>2つに分かれています</b>。<b>「日報の通知」</b>＝夕方にその日の提出・未提出をまとめて受け取る人（管理者向け）。<b>「会議室の通知」</b>＝自分が参加者に入った会議の予約が届く（ふだんはONのままで大丈夫）。<br><b>会議室予約だけ使う人（総務・工事など）は、下の「＋ 会議室だけの人を追加」で足してください。</b>日報必須が外れた状態で入るので、<b>未提出カレンダーにも夕方のまとめにも出てきません</b>。<br><b>「日報を確認する」</b>＝チェックした人の日報一覧に<b>「確認した」ボタン</b>が出ます。押すと日報に「✓ 確認済 お名前（日付）」が付き、書いた本人にも見えます。<b>確認は人ごと</b>なので、チェックした人がそれぞれ押せます。<b>全員のチェックを外せば、この機能は出てきません。</b><br><b>売上目標は、ここではなく「分析」タブの「🎯 目標を入れる」で、月ごとに入れます。</b>粗利目標は売上目標×粗利率で自動です。<br><b>「会社メール」</b>＝<b>Teamsのお知らせを届ける宛先</b>です（いつもTeamsで使っているアドレス）。空の人にはTeamsのお知らせが届きません。<br><b>「開けるページ」</b>＝その人の画面に出すページを選びます。<b>外したページは開けません</b>（案件を外せば案件を変えられません）。何も触らなければ<b>ぜんぶ</b>のままです。</p>'
       +'<table class="atbl"><thead><tr><th style="width:150px">氏名</th><th style="width:110px">役割</th><th style="width:230px">LINE ID</th><th style="width:200px">会社メール</th><th class="ctr" style="width:108px;white-space:nowrap">日報を確認する</th><th class="ctr" style="width:90px">日報必須</th><th class="ctr" style="width:108px">日報の通知</th><th class="ctr" style="width:108px">会議室の通知</th><th style="width:150px">開けるページ</th><th style="width:70px"></th></tr></thead><tbody>'+rows+'</tbody></table>'
       +'<datalist id="roleList"><option>営業</option><option>部長</option><option>管理者</option><option>総務</option><option>工事</option><option>土木</option></datalist>'
-      +'<div class="arow"><button class="btn" id="mAdd">＋ 社員を追加</button><button class="btn" id="mAddK">＋ 会議室だけの人を追加</button><button class="btn pri" id="mSave">保存</button><span class="amut" id="mMsg" style="margin:0"></span></div></div>'
+      +'<div class="arow"><button class="btn" id="mAdd">＋ 社員を追加</button><button class="btn" id="mAddK">＋ 会議室だけの人を追加</button><button class="btn" id="mMailBulk">会社メールをまとめて入れる</button><button class="btn pri" id="mSave">保存</button><span class="amut" id="mMsg" style="margin:0"></span></div>'
+      +'<div id="mMailBox" style="display:none;margin-top:10px;background:#f7f9fa;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px">'
+        +'<p class="amut" style="margin:0 0 8px">OutlookやTeamsの名簿から、<b>1行に「名前 アドレス」</b>の形で貼り付けてください（間はスペースでもタブでもかまいません）。順番はどちらが先でも拾います。<br>押しても<b>まだ保存されません</b>。表に入るだけなので、中身を見てから「保存」を押してください。</p>'
+        +'<textarea id="mMailTxt" rows="7" style="width:100%;font-family:inherit;font-size:13px;padding:9px 10px;border:1px solid #e5e7eb;border-radius:9px" placeholder="山田 太郎　yamada@example.co.jp&#10;suzuki@example.co.jp 鈴木 一郎"></textarea>'
+        +'<div class="arow" style="margin-top:8px"><button class="btn pri" id="mMailGo">表に入れる</button><button class="btn" id="mMailClose">閉じる</button></div>'
+        +'<div id="mMailRes" style="margin-top:8px;font-size:12.5px"></div></div></div>'
     +'<div class="acard"><h3>工事担当者</h3>'
       +'<p class="amut">案件の<b>「工事担当者」で選べる名前</b>です。<b>社員マスタとは別の名簿</b>なので、日報を書かない人・社外の監督も、ここに入れておけば選べます。<br>'
       +'ここが<b>空のあいだは、今までどおり社員マスタの全員</b>が候補に出ます。</p>'
@@ -4016,6 +4025,35 @@ function renderAdmin(){
   });
   var ad=$("mAdd"); if(ad) ad.onclick=function(){ MEMBERS.push({name:"",role:"営業",line:"",noti:false,kaigi:true,need:true}); saveAdmin(); renderAdmin(); };
   var ak=$("mAddK"); if(ak) ak.onclick=function(){ MEMBERS.push({name:"",role:"",line:"",noti:false,kaigi:true,need:false,pages:["会議室"]}); saveAdmin(); renderAdmin(); };   /* 会議室だけ＝日報必須オフ＋会議室しか開けない */
+  var mb=$("mMailBulk"); if(mb) mb.onclick=function(){ var b=$("mMailBox"); if(b) b.style.display=(b.style.display==="none"?"":"none"); };
+  var mc=$("mMailClose"); if(mc) mc.onclick=function(){ var b=$("mMailBox"); if(b) b.style.display="none"; };
+  var mg=$("mMailGo"); if(mg) mg.onclick=function(){
+    var txt=String(($("mMailTxt")||{}).value||"");
+    var ok=[], ng=[], near=[];
+    txt.split(/\r?\n/).forEach(function(line){
+      var t=String(line||"").replace(/\u3000/g," ").trim(); if(!t) return;
+      var m=t.match(/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/);
+      if(!m){ ng.push(t+"（アドレスが見つかりません）"); return; }
+      var mail=m[0];
+      var nm=t.replace(mail,"").replace(/[,\t;|<>"]/g," ").replace(/\s+/g," ").trim();
+      if(!nm){ ng.push(mail+"（名前が書かれていません）"); return; }
+      /* 名前で社員マスタの行をさがす。同じ→そのまま、似ている→その人に入れて下に出す */
+      var hit=-1, fuzzy=false;
+      for(var i=0;i<MEMBERS.length;i++){ if(lgNrm(MEMBERS[i].name)===lgNrm(nm)){ hit=i; break; } }
+      if(hit<0){ for(var j=0;j<MEMBERS.length;j++){ if(MEMBERS[j].name && msLike(MEMBERS[j].name,nm)){ hit=j; fuzzy=true; break; } } }
+      if(hit<0){ ng.push(nm+" / "+mail+"（社員マスタにこの名前がありません）"); return; }
+      MEMBERS[hit].mail=mail;
+      (fuzzy?near:ok).push(MEMBERS[hit].name+" ← "+mail+(fuzzy?("（貼った名前："+nm+"）"):""));
+    });
+    saveAdmin(); renderAdmin();
+    var b=$("mMailBox"); if(b) b.style.display="";
+    var t2=$("mMailTxt"); if(t2) t2.value=txt;
+    var r=$("mMailRes");
+    if(r) r.innerHTML=(ok.length?'<div style="color:var(--green-d);font-weight:700">入れました（'+ok.length+'人）</div><div>'+ok.map(aesc).join("<br>")+'</div>':'')
+      +(near.length?'<div style="color:#8a6d10;font-weight:700;margin-top:7px">名前が少しちがうので、近い人に入れました（'+near.length+'人）。ちがっていたら表で直してください</div><div>'+near.map(aesc).join("<br>")+'</div>':'')
+      +(ng.length?'<div style="color:var(--red);font-weight:700;margin-top:7px">入れられませんでした（'+ng.length+'行）</div><div>'+ng.map(aesc).join("<br>")+'</div>':'')
+      +'<div class="amut" style="margin-top:8px">このあと<b>「保存」</b>を押すと、みんなに反映されます。</div>';
+  };
   var sv=$("mSave"); if(sv) sv.onclick=function(){
     MEMBERS=MEMBERS.filter(function(m){return String(m.name||"").trim();}); saveAdmin();
     var mm=$("mMsg"); if(mm) mm.textContent="保存中…";
