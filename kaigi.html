@@ -916,8 +916,16 @@ function linePrev(){
   var to=[booker].concat(sel.mem.filter(function(n){ return n!==booker; }));
   var who=to.map(function(n){ return lgNrm(n)===lgNrm(ME) ? n+"（自分）" : n; }).join("、");
   var L=label($("bkDate").value||DAY);
-  var txt=(edit?"会議室の予約が変わりました":"会議室の予約が入りました")+"\n【"+(($("bkName").value||"").trim()||"会議")+"】\n"
-    +L.md+" "+($("bkStart").value||"")+"〜"+($("bkEnd").value||"")+"\n場所："+sel.room+"\n予約："+booker+(edit?"\n―――\n変わったところ（直した所だけ出ます）":"");
+  var others=sel.mem.filter(function(n){ return n!==booker; });
+  /* 実際に届く文面と同じ形にそろえてある（Teamsは太字・改行つきで届きます） */
+  var txt=(edit?"会議室の予約が変わりました":"会議室の予約が入りました")
+    +"\n"
+    +"\n【"+(($("bkName").value||"").trim()||"会議")+"】"
+    +"\n"+L.md+"（"+L.wd+"）　"+($("bkStart").value||"")+"〜"+($("bkEnd").value||"")
+    +"\n場所："+sel.room
+    +"\n予約："+booker
+    +(others.length?"\n参加："+others.join("、"):"")
+    +(edit?"\n\n変わったところ\n（直した所だけ出ます）":"");
   $("bkLine").innerHTML = '<label style="display:block;font-size:12px;font-weight:700;color:var(--sub);margin:4px 0 5px">'+(edit?"直すと、この人たちに届きます":"届く人")+'（'+to.length+'人）</label>'
     +'<div class="mini-l" style="margin:0 0 5px">'+esc(who)+'</div><div class="linep">'+esc(txt)+'</div>';
 }
