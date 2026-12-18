@@ -770,13 +770,14 @@ function takeFree(){
 }
 function linePrev(){
   var booker=ME||"（自分）";
-  var others=sel.mem.filter(function(n){ return n!==booker; });
+  /* 届く人＝予約した自分＋参加者（Teamsのチャットと、LINEをつないでいる人はLINEにも） */
+  var to=[booker].concat(sel.mem.filter(function(n){ return n!==booker; }));
+  var who=to.map(function(n){ return n===booker ? n+"（自分）" : n; }).join("、");
   var L=label($("bkDate").value||DAY);
-  var txt=booker+"さんが会議を予約しました\n【"+(($("bkName").value||"").trim()||"会議")+"】\n"
-    +L.md+" "+($("bkStart").value||"")+"〜"+($("bkEnd").value||"")+"\n場所："+sel.room;
-  $("bkLine").innerHTML = others.length
-    ? '<label style="display:block;font-size:12px;font-weight:700;color:var(--sub);margin:4px 0 5px">参加者に届くLINE（'+others.length+'人）</label><div class="linep">'+esc(txt)+'</div>'
-    : '<div class="mini-l">参加者を選ぶと、その人にLINEが届きます（自分には届きません）。</div>';
+  var txt="会議室の予約が入りました\n【"+(($("bkName").value||"").trim()||"会議")+"】\n"
+    +L.md+" "+($("bkStart").value||"")+"〜"+($("bkEnd").value||"")+"\n場所："+sel.room+"\n予約："+booker;
+  $("bkLine").innerHTML = '<label style="display:block;font-size:12px;font-weight:700;color:var(--sub);margin:4px 0 5px">届く人（'+to.length+'人）</label>'
+    +'<div class="mini-l" style="margin:0 0 5px">'+esc(who)+'</div><div class="linep">'+esc(txt)+'</div>';
 }
 /* かぶりチェック：同じ部屋・同じ日で時間が重なっていないか */
 function clash(d,room,s,e,id){
@@ -813,7 +814,7 @@ function saveBk(){
       DAY=d; closeBk(); draw();
       if(!ok){ toast("⚠ クラウドに保存できませんでした（この端末にだけ残っています）"); return; }
       var n=rec.mem.filter(function(x){return x!==rec.booker;}).length;
-      toast(isNew?("予約しました"+(n?"（参加者"+n+"人にLINE）":"")):"直しました");
+      toast(isNew?("予約しました（自分"+(n?"＋参加者"+n+"人":"")+"に通知）"):"直しました");
       reloadBk();
     });
   });
