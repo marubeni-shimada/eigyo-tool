@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js" defer></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.7.1/lib/msal-browser.min.js" defer></script>
 <style>
 :root{
   --green:#1f6f54; --green-d:#174f3c; --green-l:#e7f3ee;
@@ -985,7 +985,7 @@ function boot(){
     if(ms){ DATA.members=ms; membersOK=true;
       try{ if(!MEMBERS.length && adoptMembers()){ saveAdmin(); renderAdmin(); } }catch(e){}
       try{ checkStillMember(); }catch(e){}        /* 名簿から消されていたらログイン画面へ戻す */
-      try{ renderLogin(); applyLoginGate(); applyAdminGate(); if(LIFF_ID && !ME){ tryLiffLogin(); } if(!ME){ tryMsLogin(); } }catch(e){}
+      try{ renderLogin(); applyLoginGate(); applyAdminGate(); if(LIFF_ID && !ME){ tryLiffLogin(); } if(!ME){ tryMsLogin(); } else { msVerify(); } }catch(e){}
     }
   }).catch(function(e){ console.warn("getMembers", e); });
   // ② 案件（軽い）→ 日報を待たずに案件タブを表示
@@ -1257,7 +1257,7 @@ function afterLoad(connMsg){
     renderAdmin(); renderMe(); renderLogin(); applyLoginGate(); applyAdminGate();
     // 記憶済み(ME有)なら2回目以降はログイン処理をしない＝そのまま即アプリ（CraftBank同様）。未記憶の初回のみLIFF実行
     if(LIFF_ID && !ME){ try{ tryLiffLogin(); }catch(e){} }
-    if(!ME){ try{ tryMsLogin(); }catch(e){} }         /* Microsoft（Teams）で自動ログイン */
+    if(!ME){ try{ tryMsLogin(); }catch(e){} } else { try{ msVerify(); }catch(e){} }   /* Microsoft（Teams）で自動ログイン／入っていても名前と名簿を照合 */
   }catch(e){ console.warn("admin init",e); }
   $("banner").innerHTML = USING_SAMPLE
     ? '<div class="note warn">● '+esc(connMsg)+'。保存はされません。実データで見るには、GASをウェブアプリとしてデプロイし、このファイルの GAS_URL を /exec に設定してください。</div>'
@@ -4432,6 +4432,12 @@ function msApp(){
   return window._msApp;
 }
 var MS_SCOPES=["openid","profile","email","User.Read"];
+/* 3.x は、使う前に一度 initialize() を呼ぶ決まり（動いている参考システムと同じ作り） */
+function msInit(){
+  var a=msApp(); if(!a) return Promise.reject(new Error("Microsoftの部品が読めません"));
+  if(!window._msInitP){ window._msInitP = (typeof a.initialize==="function" ? a.initialize() : Promise.resolve()); }
+  return window._msInitP.then(function(){ return a; });
+}
 function tryMsLogin(_n){
   try{ if(sessionStorage.getItem("ms_skip")==="1") return; }catch(e){}
   if(ME) return;
@@ -4440,11 +4446,12 @@ function tryMsLogin(_n){
     _n=(_n||0)+1; if(_n>8) return;
     setTimeout(function(){ tryMsLogin(_n); },1500); return;
   }
-  var app=msApp(); if(!app) return;
+  if(!msApp()) return;
   MS_PENDING=true;
   try{ renderLogin(); }catch(e){}
   setTimeout(function(){ if(MS_PENDING && !ME){ MS_PENDING=false; try{ renderLogin(); applyLoginGate(); }catch(e){} } }, 12000);
-  app.handleRedirectPromise().then(function(res){
+  msInit().then(function(app){
+  return app.handleRedirectPromise().then(function(res){
     var acc=(res&&res.account) || (app.getAllAccounts()[0]||null);
     if(acc) return msAfter(acc);
     /* サインイン済みのセッションがあれば、何も押さずに入る */
@@ -4460,12 +4467,27 @@ function tryMsLogin(_n){
         }
         MS_PENDING=false; try{ renderLogin(); applyLoginGate(); }catch(e){}
       });
+  });
   }).catch(function(){ MS_PENDING=false; try{ renderLogin(); applyLoginGate(); }catch(e){} });
 }
+/* すでに名前が入っている人でも、Microsoftで開いていれば名前と名簿を突き合わせる。
+   前に入った名前がこの端末に残っていると、Microsoftを一度も見ないままになっていたため。
+   画面は飛ばさない＝LINEの人やMicrosoftでない人の邪魔はしない。 */
+function msVerify(){
+  try{ if(sessionStorage.getItem("ms_skip")==="1") return; }catch(e){}
+  if(LINE_USERID || inLineApp() || !msApp()) return;
+  msInit().then(function(app){
+    return app.handleRedirectPromise().then(function(){
+      var acc=app.getAllAccounts()[0]||null;
+      if(!acc) return;
+      return msAfter(acc);
+    });
+  }).catch(function(){});
+}
 function msLoginClick(){
-  var app=msApp();
-  if(!app){ alert("Microsoftログインは、公開したURLでだけ動きます。"); return; }
-  try{ app.loginRedirect({scopes:MS_SCOPES}); }catch(e){ alert("Microsoftにつながりませんでした："+((e&&e.message)||e)); }
+  if(!msApp()){ alert("Microsoftログインは、公開したURLでだけ動きます。"); return; }
+  msInit().then(function(app){ return app.loginRedirect({scopes:MS_SCOPES}); })
+    .catch(function(e){ alert("Microsoftにつながりませんでした："+((e&&e.message)||e)); });
 }
 /* Microsoftの「表示名」を取る。①ログイン情報の中 ②無ければMicrosoftに直接きく（User.Read）
    日本語名は 姓＋名（例：池田 玲）の順に組み立てる。どうしても取れなければ空を返す。 */
@@ -4516,8 +4538,10 @@ function msAfter(acc){
   }
   /* 画面の描き直しで失敗しても「名前を選んで」には戻さない（入れたのに戻る、を防ぐ） */
   return ensure.then(function(name){
+    var same=(name===ME);                       /* もう同じ名前で入っている＝画面を作り直さない（点検のたびにチラつくため） */
     MS_PENDING=false; MS_ERR=""; MS_LINK_MODE=false; ME=name;
     try{ saveAdmin(); }catch(e){}
+    if(same){ try{ renderMe(); }catch(e){} return; }
     try{ renderMe(); }catch(e){}
     try{ applyLoginGate(); }catch(e){}
     try{ afterLoginUi(); }catch(e){}

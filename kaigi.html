@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>会議室予約</title>
-<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.7.1/lib/msal-browser.min.js" defer></script>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 :root{--green:#1f6f54;--green-d:#174f3c;--green-l:#e7f3ee;--ink:#1f2328;--sub:#707a82;--line:#e4e7ea;--bg:#f3f5f6;--blue:#2563eb;--red:#c02718;--amber:#b45309}
@@ -330,7 +330,9 @@ function boot(){
   loadMembers();
   showWho(); gate();
   draw();
-  if(!ME){ setTimeout(function(){ try{ tryMsLogin(); }catch(e){} },300); }   /* Teamsから開いたら自動でログイン */
+  setTimeout(function(){
+    try{ if(!ME){ tryMsLogin(); } else { msVerify(); } }catch(e){}      /* Teamsから開いたら自動でログイン／入っていても名前と名簿を照合 */
+  },300);
 }
 /* 実際の会議室（増やす・名前を変えるのは「会議室を編集」から） */
 function migRooms(){
@@ -501,6 +503,18 @@ function msApp(){
   }
   return window._msApp;
 }
+/* 3.x は、使う前に一度 initialize() を呼ぶ決まり（動いている参考システムと同じ作り） */
+function msInit(){
+  var a=msApp(); if(!a) return Promise.reject(new Error("Microsoftの部品が読めません"));
+  if(!window._msInitP){ window._msInitP = (typeof a.initialize==="function" ? a.initialize() : Promise.resolve()); }
+  return window._msInitP.then(function(){ return a; });
+}
+/* 点検用：URLのうしろに ?ms=1 を付けて開くと、Microsoftから何が取れたかを上に出す */
+function msDbg(t){
+  if(location.search.indexOf("ms=1")<0) return;
+  var b=$("banner"); if(!b) return;
+  b.innerHTML += '<br><span style="font-size:11.5px;color:#9aa4ae">Microsoft点検：'+esc(t)+'</span>';
+}
 function msUi(){
   var on=!ME;
   function d(id,v){ var e=$(id); if(e) e.style.display=v?"":"none"; }
@@ -515,8 +529,9 @@ function msUi(){
     : "あなたの名前を選んでください";
 }
 function msLoginClick(){
-  var a=msApp(); if(!a){ toast("Microsoftログインは公開URLでだけ動きます"); return; }
-  try{ a.loginRedirect({scopes:MS_SCOPES}); }catch(e){ toast("Microsoftにつながりませんでした"); }
+  if(!msApp()){ toast("Microsoftログインは公開URLでだけ動きます"); return; }
+  msInit().then(function(a){ return a.loginRedirect({scopes:MS_SCOPES}); })
+    .catch(function(){ toast("Microsoftにつながりませんでした"); });
 }
 function goLineLogin(){ location.href="./?next=kaigi"; }   /* 本体のLINEログインへ→入れたら会議室に戻る */
 /* Microsoftの「表示名」を取る。①ログイン情報の中 ②無ければMicrosoftに直接きく（User.Read）
@@ -542,10 +557,11 @@ function msAfter(acc){
   if(!acc){ MS_PENDING=false; msUi(); return; }
   MS_MAIL=String(acc.username||"").trim();
   MS_DISP=String(acc.name||"").trim();
+  msDbg("mail="+(MS_MAIL||"（空）")+" / ログイン情報の名前="+(MS_DISP||"（空）"));
   /* ①名簿に居るか見る ②居なければMicrosoftの名前で足して結び付ける（名前は選ばせない） */
   var ensure = gasCall("whoByMail",[MS_MAIL]).then(function(r){
-    if(r && r.name) return r.name;
-    return msName(acc).then(function(dn){ if(dn) MS_DISP=dn; return msJoin(); });
+    if(r && r.name){ msDbg("名簿にありました＝"+r.name); return r.name; }
+    return msName(acc).then(function(dn){ if(dn) MS_DISP=dn; msDbg("名簿に無いので登録します。使う名前="+(MS_DISP||String(MS_MAIL).split("@")[0])); return msJoin(); });
   });
   function msJoin(){
     var nm=String(MS_DISP||String(MS_MAIL).split("@")[0]).replace(/\s+/g," ").trim().slice(0,20);
@@ -563,7 +579,7 @@ function msAfter(acc){
     MS_PENDING=false; MS_ERR=""; MS_LINK_MODE=false;
     if(MEM.indexOf(name)<0){ MEM.push(name); }
     try{ lgFill(); }catch(e){}
-    lgDone(name);
+    if(name!==ME){ lgDone(name); } else { try{ showWho(); gate(); }catch(e){} }
     try{ msUi(); }catch(e){}
     try{ reloadMembers(); }catch(e){}   /* 入った直後に名簿を取り直す＝自分が参加者の候補に出るように */
   }, function(e){
@@ -574,19 +590,36 @@ function msAfter(acc){
 function tryMsLogin(){
   if(ME) return;
   try{ if(sessionStorage.getItem("ms_skip")==="1") return; }catch(e){}
-  var a=msApp(); if(!a){ msUi(); return; }
+  if(!msApp()){ msUi(); return; }
   MS_PENDING=true; msUi();
   setTimeout(function(){ if(MS_PENDING && !ME){ MS_PENDING=false; msUi(); } },12000);
-  a.handleRedirectPromise().then(function(res){
-    var acc=(res&&res.account)||(a.getAllAccounts()[0]||null);
-    if(acc) return msAfter(acc);
-    return a.ssoSilent({scopes:MS_SCOPES}).then(function(r){ return msAfter(r&&r.account); },
-      function(){
-        var tried=false; try{ tried=sessionStorage.getItem("ms_auto")==="1"; }catch(e){}
-        if(!tried && !inLineApp()){ try{ sessionStorage.setItem("ms_auto","1"); a.loginRedirect({scopes:MS_SCOPES}); return; }catch(e){} }
-        MS_PENDING=false; msUi();
-      });
-  }).catch(function(){ MS_PENDING=false; msUi(); });
+  msInit().then(function(a){
+    return a.handleRedirectPromise().then(function(res){
+      var acc=(res&&res.account)||(a.getAllAccounts()[0]||null);
+      if(acc) return msAfter(acc);
+      return a.ssoSilent({scopes:MS_SCOPES}).then(function(r){ return msAfter(r&&r.account); },
+        function(){
+          var tried=false; try{ tried=sessionStorage.getItem("ms_auto")==="1"; }catch(e){}
+          if(!tried && !inLineApp()){ try{ sessionStorage.setItem("ms_auto","1"); a.loginRedirect({scopes:MS_SCOPES}); return; }catch(e){} }
+          MS_PENDING=false; msUi();
+        });
+    });
+  }).catch(function(e){ MS_PENDING=false; MS_ERR=(e&&e.message)||String(e); msDbg("ログインでつまずきました："+((e&&e.message)||e)); msUi(); });
+}
+/* すでに名前が入っている人でも、Microsoftで開いていれば名前と名簿を突き合わせる。
+   前に入った名前がこの端末に残っていると、Microsoftを一度も見ないままになっていたため
+   （名前が古いまま・社員に登録されないまま、になっていた）。
+   画面は飛ばさない＝LINEの人やMicrosoftでない人の邪魔はしない。 */
+function msVerify(){
+  try{ if(sessionStorage.getItem("ms_skip")==="1") return; }catch(e){}
+  if(inLineApp() || !msApp()) return;
+  msInit().then(function(a){
+    return a.handleRedirectPromise().then(function(){
+      var acc=a.getAllAccounts()[0]||null;
+      if(!acc){ msDbg("この端末にMicrosoftのログインはありません"); return; }
+      return msAfter(acc);
+    });
+  }).catch(function(e){ msDbg("照合でつまずきました："+((e&&e.message)||e)); });
 }
 function chName(){ meSet(""); showWho(); delCk("eigyo_me"); try{ sessionStorage.setItem("ms_skip","1"); }catch(e){} MS_LINK_MODE=false; gate(); lgFill(); lgTab("in"); try{ msUi(); }catch(e){} }
 function lgNrm(x){ return String(x||"").replace(/[\s\u3000]/g,""); }
