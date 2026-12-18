@@ -478,7 +478,7 @@ function lgLogin(){
 var MS_CLIENT_ID="9476444b-e793-4929-99d2-8ee6bca03f6f";
 var MS_TENANT_ID="cb8a44ea-32a2-48cb-9a9d-85be9107214f";
 var MS_SCOPES=["openid","profile","email","User.Read"];
-var MS_LINK_MODE=false, MS_MAIL="", MS_DISP="", MS_PENDING=false;
+var MS_LINK_MODE=false, MS_MAIL="", MS_DISP="", MS_PENDING=false, MS_ERR="";
 /* LINEアプリの中で開いているか＝そのときはMicrosoftの画面へ飛ばさない（LINEの人の邪魔をしない） */
 function inLineApp(){ try{ return /Line\//i.test(navigator.userAgent||""); }catch(e){ return false; } }
 function msReady(){ return !!(MS_CLIENT_ID && typeof msal!=="undefined" && location.protocol.indexOf("http")===0); }
@@ -503,7 +503,8 @@ function msUi(){
   ["lgPickP","lgSel","lgGo"].forEach(function(id){ d(id, on && !MS_PENDING); });
   var p=$("lgPickP");
   if(p) p.innerHTML = MS_LINK_MODE
-    ? "はじめてなので、<b>名前を1回だけ</b>選んでください<br><span style=\"font-size:12px;color:#707a82\">"+esc(MS_MAIL)+"</span>"
+    ? "はじめてなので、<b>名前を1回だけ</b>選んでください<br><span style=\"font-size:12px;color:#707a82\">"+esc(MS_MAIL)+(MS_DISP?"（"+esc(MS_DISP)+"）":"")+"</span>"
+      +(MS_ERR?"<br><span style=\"font-size:12px;color:#c02718\">自動で入れませんでした："+esc(MS_ERR)+"</span>":"")
     : "あなたの名前を選んでください";
 }
 function msLoginClick(){
@@ -519,15 +520,16 @@ function msAfter(acc){
     MS_PENDING=false;
     if(r && r.ok && r.name){ lgDone(r.name); msUi(); return; }
     /* まだ名簿と結び付いていない人＝Microsoftの表示名でそのまま入る（何も選ばせない） */
-    var nm=String(MS_DISP||String(MS_MAIL).split("@")[0]);
+    var nm=String(MS_DISP||String(MS_MAIL).split("@")[0]).replace(/\s+/g," ").trim().slice(0,20);
     gasCall("addMemberSelf",[nm,""]).then(function(a){
+      if(a && a.ok===false) throw new Error(a.error||"名簿に登録できませんでした");
       var name=(a&&a.name)||nm;
       return gasCall("linkMail",[name, MS_MAIL]).then(function(b){
-        if(b && b.ok===false) throw new Error("ng");
+        if(b && b.ok===false) throw new Error(b.error||"結び付けに失敗しました");
         if(MEM.indexOf(name)<0){ MEM.push(name); }
         MS_LINK_MODE=false; lgFill(); lgDone(name); msUi();
       });
-    }).catch(function(){ MS_LINK_MODE=true; lgFill(); msUi(); });
+    }).catch(function(e){ MS_ERR=(e&&e.message)||String(e); MS_LINK_MODE=true; lgFill(); msUi(); });
   }).catch(function(){ MS_PENDING=false; msUi(); });
 }
 function tryMsLogin(){

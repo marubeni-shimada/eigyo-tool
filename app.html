@@ -814,7 +814,7 @@ var LIFF_ID = "2009149815-hXigktE9";
    この2つは秘密ではない（パスワードや秘密鍵は使わない）。 */
 var MS_CLIENT_ID = "9476444b-e793-4929-99d2-8ee6bca03f6f";
 var MS_TENANT_ID = "cb8a44ea-32a2-48cb-9a9d-85be9107214f";
-var MS_PENDING=false, MS_LINK_MODE=false, MS_MAIL="", MS_DISP="";
+var MS_PENDING=false, MS_LINK_MODE=false, MS_MAIL="", MS_DISP="", MS_ERR="";
 var LINE_USERID = "", LINE_NAME = "", LINE_LINK_MODE = false, LIFF_PENDING = false;
 /* 管理者タブを開けるLINE userId（この人だけ管理者メニュー表示・アクセス可）。
    仮ログイン/ローカル(LIFF未設定)では制限しない＝開発用 */
@@ -4103,7 +4103,9 @@ function renderLogin(){
   [document.getElementById("loginSel"), go, p, hint].forEach(function(el){ if(el) el.style.display=""; });
   if(MS_LINK_MODE){
     if(p) p.textContent="あなたの名前を選んでください（初回だけ）";
-    if(hint) hint.innerHTML="Microsoft：<b>"+aesc(MS_MAIL)+"</b><br>名前を選ぶと、<b>次からは何も押さずに</b>入れます。";
+    if(hint) hint.innerHTML="Microsoft：<b>"+aesc(MS_MAIL)+"</b>"+(MS_DISP?"（"+aesc(MS_DISP)+"）":"")
+      +(MS_ERR?'<br><span style="color:#c02718">自動で入れませんでした：'+aesc(MS_ERR)+'</span>':"")
+      +"<br>名前を選ぶと、<b>次からは何も押さずに</b>入れます。";
     go.textContent="この名前で続ける";
   } else if(LINE_LINK_MODE){
     if(p) p.textContent="LINEと名前を紐付けます（初回のみ）";
@@ -4479,11 +4481,12 @@ function msAfter(acc){
     /* まだ名簿と結び付いていない人＝Microsoftの表示名でそのまま入る（何も選ばせない）。
        同じ名前が名簿にあればその人として扱い、無ければ名簿に足す。
        LINEとの紐付けは、あとで管理者がやる。 */
-    var nm = MS_DISP || String(MS_MAIL).split("@")[0];
+    var nm = String(MS_DISP || String(MS_MAIL).split("@")[0]).replace(/\s+/g," ").trim().slice(0,20);
     gasCall("addMemberSelf",[nm,""]).then(function(a){
+      if(a && a.ok===false) throw new Error(a.error||"名簿に登録できませんでした");
       var name=(a&&a.name)||nm;
       return gasCall("linkMail",[name, MS_MAIL]).then(function(b){
-        if(b && b.ok===false) throw new Error(b.error||"結び付けに失敗");
+        if(b && b.ok===false) throw new Error(b.error||"結び付けに失敗しました");
         ME=name; MS_LINK_MODE=false;
         DATA.members=DATA.members||[];
         if(!DATA.members.filter(function(m){return String(m["氏名"]||"").trim()===name;}).length){
@@ -4494,9 +4497,10 @@ function msAfter(acc){
         try{ adoptMembers(); }catch(e){}
         saveAdmin(); renderMe(); applyLoginGate(); afterLoginUi(); renderLogin();
       });
-    }).catch(function(){
+    }).catch(function(e){
+      MS_ERR=(e&&e.message)||String(e);            /* 失敗の理由を画面に出す（原因が分からないと直せないため） */
       MS_LINK_MODE=true;                           /* うまくいかない時だけ、名前を選んでもらう */
-      try{ renderLogin(); applyLoginGate(); }catch(e){}
+      try{ renderLogin(); applyLoginGate(); }catch(_){}
     });
   }).catch(function(){ MS_PENDING=false; try{ renderLogin(); }catch(e){} });
 }
