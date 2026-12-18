@@ -365,11 +365,18 @@ function loadMembers(){
       draw();
     } else { offline(j.error||""); }
   }).catch(function(e){ offline(String(e&&e.message||e)); });
-  /* 社員名はいまのクラウドから取れるので取る */
-  fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:"getMembers",args:[]})})
+  reloadMembers();
+}
+/* 名簿（参加者の候補）だけを取り直す。
+   ログインの直後にも呼ぶ＝Microsoftで入った人が、参加者の候補にちゃんと出るようにするため
+   （名簿を取るのとログインが同時に走ると、古い名簿で上書きされることがあったため）。 */
+function reloadMembers(){
+  return fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:"getMembers",args:[]})})
   .then(function(r){return r.json();}).then(function(j){
     var ms=(j&&j.ok)?(j.result||[]):[];
     var names=ms.map(function(m){return String(m["氏名"]||"").trim();}).filter(Boolean);
+    /* いま画面に出ている名前（さっき登録した自分など）は消さない */
+    MEM.forEach(function(n){ if(names.indexOf(n)<0) names.push(n); });
     if(names.length){ MEM=names; fillMe(); if($("bkScrim").classList.contains("on")) fillMemChips(); }
   }).catch(function(){});
 }
@@ -558,6 +565,7 @@ function msAfter(acc){
     try{ lgFill(); }catch(e){}
     lgDone(name);
     try{ msUi(); }catch(e){}
+    try{ reloadMembers(); }catch(e){}   /* 入った直後に名簿を取り直す＝自分が参加者の候補に出るように */
   }, function(e){
     MS_PENDING=false; MS_ERR=(e&&e.message)||String(e); MS_LINK_MODE=true;
     try{ lgFill(); }catch(_){} try{ msUi(); }catch(_){}
@@ -741,6 +749,7 @@ function drawTl(){
 /* ---------- 予約 ---------- */
 function openBk(id,room,start){
   if(!ME){ gate(); return; }
+  if(!MEM.length){ try{ reloadMembers(); }catch(e){} }   /* 名簿が取れていなければ、もう一度取る */
   edit = id ? (BK.filter(function(b){return b.id===id;})[0]||null) : null;
   RO = !!(edit && String(edit.booker||"")!==ME);
   $("bkTitle").textContent = edit ? (RO?"予約の中身":"予約を直す") : "会議室を予約";
