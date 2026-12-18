@@ -238,6 +238,7 @@ textarea{min-height:66px;resize:vertical}
       <button type="button" id="lgT2" onclick="lgTab('new')">はじめての人</button>
     </div>
     <div id="lgInBox">
+      <div class="lgsug" id="msAsk"></div>
       <div id="lgBusy" style="display:none;text-align:center;padding:10px 0 4px"><span class="bsp" style="width:20px;height:20px"></span><div style="margin-top:9px;color:#707a82;font-size:13px">Microsoftで確認中…</div></div>
       <button class="btn pri" id="lgMs" style="display:none;width:100%;margin-bottom:8px;background:#2f6fd0;border-color:#2f6fd0" onclick="msLoginClick()">Microsoft（Teams）でログイン</button>
       <button class="btn" id="lgLine" style="display:none;width:100%;margin-bottom:10px;background:#06C755;border-color:#06C755;color:#fff" onclick="goLineLogin()">LINEでログイン</button>
@@ -249,7 +250,7 @@ textarea{min-height:66px;resize:vertical}
     <div id="lgNewBox" style="display:none">
       <p>自分の情報を登録してください</p>
       <div class="lgsug" id="lgSug"></div>
-      <input id="lgNm" type="text" autocomplete="off" oninput="lgSugCheck()" placeholder="あなたの名前（例：渡邊 賢矢）">
+      <input id="lgNm" type="text" autocomplete="off" oninput="lgSugCheck()" placeholder="あなたの名前（例：山田 太郎）">
       <input id="lgRo" type="text" autocomplete="off" list="lgRoleList" placeholder="所属（押すと候補・自由に書けます）">
       <datalist id="lgRoleList"><option>営業</option><option>総務</option><option>工事</option><option>土木</option><option>部長</option><option>管理者</option></datalist>
       <button class="btn pri" id="lgAdd" onclick="lgAddSelf()">登録してはじめる</button>
@@ -270,7 +271,7 @@ var GAS_URL="https://script.google.com/macros/s/AKfycbyw2jiKYjytfEjtWhtTB_PbjT8I
 var COLORS=["#1f6f54","#2563eb","#b45309","#7c3aed","#0f766e","#be185d"];
 var LS={rooms:"kaigi_rooms",bk:"kaigi_bk",me:"kaigi_me",hrs:"kaigi_hrs"};
 var DEFROOMS=["1F会議室","2F会議室","東棟"];
-var ROOMS=[], BK=[], MEM=[], ME="", DAY="", HFROM="07:00", HTO="20:00", edit=null, sel={room:"",mem:[]};
+var ROOMS=[], BK=[], MEM=[], MEMFULL=[], ME="", DAY="", HFROM="07:00", HTO="20:00", edit=null, sel={room:"",mem:[]};
 var RO=false;                      /* 人の予約を開いているとき＝見るだけ */
 var ONLINE=false;                  /* クラウド（GAS）に通じているか。通じていれば予約は全員で共有 */
 var VIEW="day";   /* day＝その日のタイムライン ／ month＝1か月まるごと */
@@ -307,7 +308,7 @@ function meSet(n){ ME=n||""; try{ localStorage.setItem("eigyo_me",ME); }catch(e)
 function gasCall(fn,args){ return fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:fn,args:args||[]})})
   .then(function(r){return r.json();}).then(function(j){ if(j&&j.ok) return j.result; throw new Error((j&&j.error)||"失敗しました"); }); }
 function showWho(){ var w=$("whoWrap"), n=$("whoName"); if(!w||!n) return; w.style.display=ME?"flex":"none"; n.textContent=ME||""; }
-function gate(){ var v=$("loginView"); if(v) v.classList.toggle("on", !ME); }
+function gate(){ var v=$("loginView"); if(v) v.classList.toggle("on", !ME || !!MS_ASK); }
 function lsGet(k,d){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 function ymd(d){ d=d||new Date(); return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
@@ -376,6 +377,7 @@ function reloadMembers(){
   return fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:"getMembers",args:[]})})
   .then(function(r){return r.json();}).then(function(j){
     var ms=(j&&j.ok)?(j.result||[]):[];
+    if(ms.length) MEMFULL=ms;                 /* 会社メールが入っているかを見るために、行ごと持っておく */
     var names=ms.map(function(m){return String(m["氏名"]||"").trim();}).filter(Boolean);
     /* いま画面に出ている名前（さっき登録した自分など）は消さない */
     MEM.forEach(function(n){ if(names.indexOf(n)<0) names.push(n); });
@@ -516,12 +518,13 @@ function msDbg(t){
   b.innerHTML += '<br><span style="font-size:11.5px;color:#9aa4ae">Microsoft点検：'+esc(t)+'</span>';
 }
 function msUi(){
-  var on=!ME;
+  var ask=!!MS_ASK;
+  var on=(!ME || ask);
   function d(id,v){ var e=$(id); if(e) e.style.display=v?"":"none"; }
-  d("lgBusy", on && MS_PENDING);
-  d("lgMs",   on && !MS_PENDING && msReady() && !MS_LINK_MODE);
-  d("lgLine", on && !MS_PENDING && !MS_LINK_MODE);
-  ["lgPickP","lgSel","lgGo"].forEach(function(id){ d(id, on && !MS_PENDING); });
+  d("lgBusy", on && MS_PENDING && !ask);
+  d("lgMs",   on && !ask && !MS_PENDING && msReady() && !MS_LINK_MODE);
+  d("lgLine", on && !ask && !MS_PENDING && !MS_LINK_MODE);
+  ["lgPickP","lgSel","lgGo"].forEach(function(id){ d(id, on && !ask && !MS_PENDING); });
   var p=$("lgPickP");
   if(p) p.innerHTML = MS_LINK_MODE
     ? "はじめてなので、<b>名前を1回だけ</b>選んでください<br><span style=\"font-size:12px;color:#707a82\">"+esc(MS_MAIL)+(MS_DISP?"（"+esc(MS_DISP)+"）":"")+"</span>"
@@ -553,6 +556,62 @@ function msName(acc){
     }).catch(function(){ return ""; });
   }catch(e){ return Promise.resolve(""); }
 }
+/* 名前が似ているか。スペースを抜いて、同じ／片方が片方を含む／頭2文字が同じ なら「似ている」 */
+function msLike(a,b){
+  var x=lgNrm(a), y=lgNrm(b);
+  if(!x||!y) return false;
+  if(x===y) return true;
+  if(x.indexOf(y)>=0 || y.indexOf(x)>=0) return true;
+  return x.slice(0,2)===y.slice(0,2);
+}
+/* 名簿のうち「会社メールがまだ空の人」から、名前が近い人を1人さがす */
+function msCand(nm){
+  var list=MEMFULL.length?MEMFULL:MEM.map(function(n){ return {"氏名":n,"会社メール":""}; });
+  var free=list.filter(function(m){ return !String(m["会社メール"]||"").trim(); });
+  var exact=free.filter(function(m){ return lgNrm(m["氏名"])===lgNrm(nm); })[0];
+  if(exact) return String(exact["氏名"]||"").trim();
+  var near=free.filter(function(m){ return msLike(m["氏名"], nm); })[0];
+  return near?String(near["氏名"]||"").trim():"";
+}
+/* いる人の行に、会社メールを入れる（これで次からその人として入れる＝LINEと同じ人になる） */
+function msLinkTo(name){
+  return gasCall("linkMail",[name, MS_MAIL]).then(function(b){
+    if(b && b.ok===false) throw new Error(b.error||"結び付けに失敗しました");
+    msDbg("会社メールを「"+name+"」さんの行に入れました");
+    return name;
+  });
+}
+/* 名簿に無い人＝Microsoftの名前で足して、会社メールを結び付ける */
+function msRegisterNew(){
+  var nm=String(MS_DISP||String(MS_MAIL).split("@")[0]).replace(/\s+/g," ").trim().slice(0,20);
+  return gasCall("addMemberSelf",[nm,""]).then(function(a){
+    if(a && a.ok===false) throw new Error(a.error||"名簿に登録できませんでした");
+    var name=(a&&a.name)||nm;
+    return msLinkTo(name);
+  });
+}
+/* 似ているけれど同じとは言い切れないとき＝1回だけ本人に聞く（人違いで他人になってしまうのを防ぐため） */
+var MS_ASK=null;
+function msAskP(cand, nm, mine){
+  return new Promise(function(res, rej){
+    MS_ASK={cand:cand, nm:nm, mine:!!mine, res:res, rej:rej};
+    MS_PENDING=false;
+    msAskDraw(); gate(); try{ msUi(); }catch(e){}
+  });
+}
+function msAskDraw(){
+  var b=$("msAsk"); if(!b) return;
+  if(!MS_ASK){ b.classList.remove("on"); b.innerHTML=""; return; }
+  b.innerHTML="Microsoftの名前は <b>"+esc(MS_ASK.nm)+"</b> です。<br>"
+    +(MS_ASK.mine ? ("この端末は <b>"+esc(MS_ASK.cand)+"</b> さんで入っています。")
+                  : ("名簿に <b>"+esc(MS_ASK.cand)+"</b> さんがいます。"))
+    +"同じ人ですか？"
+    +'<div class="r"><button type="button" class="p" onclick="msAskYes()">同じ人です</button>'
+    +'<button type="button" onclick="msAskNo()">ちがう人です</button></div>';
+  b.classList.add("on");
+}
+function msAskYes(){ var a=MS_ASK; if(!a) return; MS_ASK=null; msAskDraw(); msLinkTo(a.cand).then(a.res, a.rej); }
+function msAskNo(){  var a=MS_ASK; if(!a) return; MS_ASK=null; msAskDraw(); msRegisterNew().then(a.res, a.rej); }
 function msAfter(acc){
   if(!acc){ MS_PENDING=false; msUi(); return; }
   MS_MAIL=String(acc.username||"").trim();
@@ -561,19 +620,23 @@ function msAfter(acc){
   /* ①名簿に居るか見る ②居なければMicrosoftの名前で足して結び付ける（名前は選ばせない） */
   var ensure = gasCall("whoByMail",[MS_MAIL]).then(function(r){
     if(r && r.name){ msDbg("名簿にありました＝"+r.name); return r.name; }
-    return msName(acc).then(function(dn){ if(dn) MS_DISP=dn; msDbg("名簿に無いので登録します。使う名前="+(MS_DISP||String(MS_MAIL).split("@")[0])); return msJoin(); });
-  });
-  function msJoin(){
-    var nm=String(MS_DISP||String(MS_MAIL).split("@")[0]).replace(/\s+/g," ").trim().slice(0,20);
-    return gasCall("addMemberSelf",[nm,""]).then(function(a){
-      if(a && a.ok===false) throw new Error(a.error||"名簿に登録できませんでした");
-      var name=(a&&a.name)||nm;
-      return gasCall("linkMail",[name, MS_MAIL]).then(function(b){
-        if(b && b.ok===false) throw new Error(b.error||"結び付けに失敗しました");
-        return name;
-      });
+    return msName(acc).then(function(dn){
+      if(dn) MS_DISP=dn;
+      var nm=String(MS_DISP||String(MS_MAIL).split("@")[0]).replace(/\s+/g," ").trim().slice(0,20);
+      msDbg("会社メールは名簿に無し。Microsoftの名前="+nm);
+      /* ①この端末ですでに名前が入っている（LINEで入った人など）＝名前が似ていれば、その人の行に入れる */
+      if(ME){
+        if(msLike(ME,nm)) return msLinkTo(ME);
+        return msAskP(ME, nm, true);
+      }
+      /* ②名簿に同じ名前の人がいれば、その人の行に入れる。似ているだけなら1回だけ聞く */
+      var cand=msCand(nm);
+      if(cand && lgNrm(cand)===lgNrm(nm)) return msLinkTo(cand);
+      if(cand) return msAskP(cand, nm, false);
+      /* ③誰にも当たらない＝新しく登録する */
+      return msRegisterNew();
     });
-  }
+  });
   /* 画面の描き直しで失敗しても「名前を選んで」には戻さない（入れたのに戻る、を防ぐ） */
   return ensure.then(function(name){
     MS_PENDING=false; MS_ERR=""; MS_LINK_MODE=false;
@@ -780,12 +843,21 @@ function drawTl(){
 }
 
 /* ---------- 予約 ---------- */
+/* 直せる人＝予約した本人と、参加者に入っている人（名前のスペースの有無は無視） */
+function canEditBk(b){
+  if(!b || !ME) return false;
+  var me=lgNrm(ME);
+  if(lgNrm(b.booker||"")===me) return true;
+  var mem=b.mem||[];
+  for(var i=0;i<mem.length;i++){ if(lgNrm(mem[i])===me) return true; }
+  return false;
+}
 function openBk(id,room,start){
   if(!ME){ gate(); return; }
   if(!MEM.length){ try{ reloadMembers(); }catch(e){} }   /* 名簿が取れていなければ、もう一度取る */
   edit = id ? (BK.filter(function(b){return b.id===id;})[0]||null) : null;
-  RO = !!(edit && String(edit.booker||"")!==ME);
-  $("bkTitle").textContent = edit ? (RO?"予約の中身":"予約を直す") : "会議室を予約";
+  RO = !!(edit && !canEditBk(edit));
+  $("bkTitle").textContent = edit ? (RO?"予約の中身":"予約を直す") : "会議室を予約";   /* 参加者も「直す」で開く */
   $("bkDel").style.display = (edit && !RO) ? "inline-flex" : "none";
   $("bkWarn").classList.remove("on");
   sel.room = edit ? edit.room : (room || (ROOMS[0]||{}).n || "");
@@ -809,7 +881,13 @@ function applyRO(){
   var note=$("bkRo");
   if(!note){ note=document.createElement("div"); note.id="bkRo"; note.className="roNote"; var mb=document.querySelector("#bkScrim .mb"); if(mb) mb.insertBefore(note, mb.firstChild); }
   note.style.display=RO?"block":"none";
-  if(RO && edit) note.innerHTML="この予約は <b>"+esc(edit.booker||"")+"</b> さんのものです。見るだけで、直せません。<br>変えたいときは、その人に伝えてください。";
+  if(RO && edit) note.innerHTML="この予約は <b>"+esc(edit.booker||"")+"</b> さんのものです。見るだけで、直せません。<br>変えたいときは、その人に伝えてください。<br><span style=\"font-size:11.5px\">（直せるのは、予約した人と参加者に入っている人です）</span>";
+  /* 人の予約を直せるとき＝誰の予約かが分かるようにしておく */
+  var own=$("bkOwn");
+  if(!own){ own=document.createElement("div"); own.id="bkOwn"; own.className="mini-l"; own.style.margin="0 0 8px"; var mb2=document.querySelector("#bkScrim .mb"); if(mb2) mb2.insertBefore(own, mb2.firstChild); }
+  var other = !!(edit && !RO && lgNrm(edit.booker||"")!==lgNrm(ME));
+  own.style.display = other?"block":"none";
+  if(other) own.innerHTML="これは <b>"+esc(edit.booker||"")+"</b> さんの予約です。あなたは参加者なので、<b>直すことも消すこともできます</b>。";
 }
 function closeBk(){ $("bkScrim").classList.remove("on"); }
 function fillRoomBtns(){
@@ -885,7 +963,9 @@ function saveBk(){
 }
 function delBk(){
   if(!edit) return;
-  if(!confirm("この予約を消しますか？\n"+(edit.name||"")+"　"+edit.start+"〜"+edit.end)) return;
+  var mine=(lgNrm(edit.booker||"")===lgNrm(ME));
+  if(!confirm((mine?"この予約を消しますか？":("これは "+(edit.booker||"")+" さんの予約です。消しますか？"))
+      +"\n"+(edit.name||"")+"　"+edit.start+"〜"+edit.end)) return;
   var id=edit.id;
   busyOn("削除中…");
   BK=BK.filter(function(b){ return b.id!==id; }); lsSet(LS.bk,BK);

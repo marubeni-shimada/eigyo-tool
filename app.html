@@ -561,6 +561,7 @@ select.scell{cursor:pointer}
     </div>
     <div id="loginLoading" style="display:none;padding:14px 0 6px"><span class="spin"></span><div style="margin-top:10px;color:#6b7280;font-size:13px">LINEでログイン中…</div></div>
     <div id="lgInBox">
+      <div class="lgsug" id="msAsk" style="display:none"></div>
       <button class="go ms" id="lgMs" style="display:none">Microsoft（Teams）でログイン</button>
       <div class="hint" id="lgMsHint" style="display:none;text-align:center">会社のアカウントで入ります。<b>Teamsから開いたときは自動で</b>入ります。</div>
       <button class="go line" id="lgLine" style="display:none">LINEでログイン</button>
@@ -578,7 +579,7 @@ select.scell{cursor:pointer}
       <div class="hint" id="lgNewLineHint" style="display:none;text-align:center">先にLINEとつなぎます。そのあと<b>名前を1回書くだけ</b>で登録できます。次からは自動で入れます。</div>
       <div class="lglinked" id="lgLinked" style="display:none">LINE：<b id="lgLinkedName"></b> とつながりました。あとは<b>フルネーム</b>を書くだけです。</div>
       <div class="lgsug" id="lgSug"></div>
-      <input id="lgNewName" type="text" autocomplete="off" placeholder="あなたの名前（例：渡邊 賢矢）">
+      <input id="lgNewName" type="text" autocomplete="off" placeholder="あなたの名前（例：山田 太郎）">
       <select id="lgNewRole"></select>
       <button class="go" id="lgNewGo">登録してはじめる</button>
       <div class="hint" id="lgNewHint" style="margin-top:11px">名簿に登録され、そのまま使えます。会議室の参加者にも名前が出ます。<br><b>日報には出てきません。</b></div>
@@ -4197,6 +4198,17 @@ function applyLineUi(){
   if(LINE_FAKE_LINKED && !LINE_USERID){ LINE_USERID="U_preview"; LINE_NAME=LINE_NAME||"（LINEの表示名）"; }
   function d(id,on){ var e=document.getElementById(id); if(e) e.style.display=on?"":"none"; }
   var on=useLine(), linked=!!LINE_USERID || LINE_LINK_MODE || MS_LINK_MODE;
+  var ask=!!MS_ASK;                                  /* 「同じ人ですか？」を出している間 */
+  try{ msAskDraw(); }catch(e){}
+  if(ask){                                           /* 聞いている間は、ほかの入り口を隠す＝迷わせない */
+    ["lgMs","lgMsHint","lgLine","lgLineHint","lgPick","loginSel","loginGo","loginCode","lgInHint","lgTab"].forEach(function(id){
+      var e=document.getElementById(id); if(e) e.style.display="none";
+    });
+    var pp=document.querySelector("#lgInBox p"); if(pp) pp.style.display="none";
+    var nw=document.getElementById("lgNewWrap"); if(nw) nw.style.display="none";
+    var ib=document.getElementById("lgInBox"); if(ib) ib.style.display="";
+    return;
+  }
   /* Microsoftでログインのボタン（まだ入っていない時だけ出す） */
   var showMs = msReady() && !ME && !MS_LINK_MODE && !LINE_LINK_MODE;
   d("lgMs", showMs); d("lgMsHint", showMs);
@@ -4219,7 +4231,7 @@ function applyLineUi(){
   d("lgNewHint", form);
   /* LINEの表示名は入れない（本名とは限らないため）。フルネームを自分で書いてもらう */
   var nm=document.getElementById("lgNewName");
-  if(nm) nm.placeholder = linked ? "フルネーム（例：渡邊 賢矢）" : "あなたの名前（例：渡邊 賢矢）";
+  if(nm) nm.placeholder = linked ? "フルネーム（例：山田 太郎）" : "あなたの名前（例：山田 太郎）";
 }
 function lgTab(w){
   LGMODE=w; var a=(w==="in");
@@ -4401,7 +4413,7 @@ function refreshPersonViews(){
 }
 function applyLoginGate(){
   // 未ログインの間はログイン画面(スピナー or 名前選択)を必ず被せる＝アプリの初期表示(営業部)を見せない
-  var lv=document.getElementById("loginView"); if(lv) lv.style.display = ME ? "none" : "flex";
+  var lv=document.getElementById("loginView"); if(lv) lv.style.display = (ME && !MS_ASK) ? "none" : "flex";
   try{ if(ME && typeof applyPages==="function") applyPages(); }catch(e){}   /* 開けるページの出し分け */
 }
 function doLogout(){ ME=""; LINE_USERID=""; MS_LINK_MODE=false; MS_MAIL="";
@@ -4508,6 +4520,69 @@ function msName(acc){
     }).catch(function(){ return ""; });
   }catch(e){ return Promise.resolve(""); }
 }
+/* 名前が似ているか。スペースを抜いて、同じ／片方が片方を含む／頭2文字が同じ なら「似ている」 */
+function msLike(a,b){
+  var x=lgNrm(a), y=lgNrm(b);
+  if(!x||!y) return false;
+  if(x===y) return true;
+  if(x.indexOf(y)>=0 || y.indexOf(x)>=0) return true;
+  return x.slice(0,2)===y.slice(0,2);
+}
+/* 名簿のうち「会社メールがまだ空の人」から、名前が近い人を1人さがす */
+function msCand(nm){
+  var list=(DATA&&DATA.members)||[];
+  var free=list.filter(function(m){ return !String(m["会社メール"]||"").trim(); });
+  var exact=free.filter(function(m){ return lgNrm(m["氏名"])===lgNrm(nm); })[0];
+  if(exact) return String(exact["氏名"]||"").trim();
+  var near=free.filter(function(m){ return msLike(m["氏名"], nm); })[0];
+  return near?String(near["氏名"]||"").trim():"";
+}
+/* いる人の行に、会社メールを入れる（これで次からその人として入れる＝LINEと同じ人になる） */
+function msLinkTo(name){
+  return gasCall("linkMail",[name, MS_MAIL]).then(function(b){
+    if(b && b.ok===false) throw new Error(b.error||"結び付けに失敗しました");
+    DATA.members=DATA.members||[];
+    DATA.members.forEach(function(m){ if(String(m["氏名"]||"").trim()===name) m["会社メール"]=MS_MAIL; });
+    try{ adoptMembers(); }catch(e){}
+    return name;
+  });
+}
+/* 名簿に無い人＝Microsoftの名前で足して、会社メールを結び付ける */
+function msRegisterNew(){
+  var nm = String(MS_DISP || String(MS_MAIL).split("@")[0]).replace(/\s+/g," ").trim().slice(0,20);
+  return gasCall("addMemberSelf",[nm,""]).then(function(a){
+    if(a && a.ok===false) throw new Error(a.error||"名簿に登録できませんでした");
+    var name=(a&&a.name)||nm;
+    DATA.members=DATA.members||[];
+    if(!DATA.members.filter(function(m){return String(m["氏名"]||"").trim()===name;}).length){
+      DATA.members.push({"氏名":name,"役割":"","LINE_ID":"","会社メール":MS_MAIL,"日報通知":false,"会議室通知":true,"日報必須":false});
+    }
+    return msLinkTo(name);
+  });
+}
+/* 似ているけれど同じとは言い切れないとき＝1回だけ本人に聞く（人違いで他人になってしまうのを防ぐため） */
+var MS_ASK=null;
+function msAskP(cand, nm, mine){
+  return new Promise(function(res, rej){
+    MS_ASK={cand:cand, nm:nm, mine:!!mine, res:res, rej:rej};
+    MS_PENDING=false;
+    msAskDraw();
+    try{ applyLoginGate(); renderLogin(); }catch(e){}
+  });
+}
+function msAskDraw(){
+  var b=document.getElementById("msAsk"); if(!b) return;
+  if(!MS_ASK){ b.style.display="none"; b.innerHTML=""; return; }
+  b.innerHTML="Microsoftの名前は <b>"+aesc(MS_ASK.nm)+"</b> です。<br>"
+    +(MS_ASK.mine ? ("この端末は <b>"+aesc(MS_ASK.cand)+"</b> さんで入っています。")
+                  : ("名簿に <b>"+aesc(MS_ASK.cand)+"</b> さんがいます。"))
+    +"同じ人ですか？"
+    +'<div class="r"><button type="button" class="p" onclick="msAskYes()">同じ人です</button>'
+    +'<button type="button" onclick="msAskNo()">ちがう人です</button></div>';
+  b.style.display="block";
+}
+function msAskYes(){ var a=MS_ASK; if(!a) return; MS_ASK=null; msAskDraw(); msLinkTo(a.cand).then(a.res, a.rej); }
+function msAskNo(){  var a=MS_ASK; if(!a) return; MS_ASK=null; msAskDraw(); msRegisterNew().then(a.res, a.rej); }
 function msAfter(acc){
   if(!acc){ MS_PENDING=false; return; }
   MS_MAIL=String(acc.username||"").trim();
@@ -4516,32 +4591,28 @@ function msAfter(acc){
      同じ名前が名簿にあればその人として扱う。LINEとの紐付けは、あとで管理者がやる。 */
   var ensure = gasCall("whoByMail",[MS_MAIL]).then(function(r){
     if(r && r.name) return r.name;
-    return msName(acc).then(function(dn){ if(dn) MS_DISP=dn; return msJoin(); });
-  });
-  function msJoin(){
-    var nm = String(MS_DISP || String(MS_MAIL).split("@")[0]).replace(/\s+/g," ").trim().slice(0,20);
-    return gasCall("addMemberSelf",[nm,""]).then(function(a){
-      if(a && a.ok===false) throw new Error(a.error||"名簿に登録できませんでした");
-      var name=(a&&a.name)||nm;
-      return gasCall("linkMail",[name, MS_MAIL]).then(function(b){
-        if(b && b.ok===false) throw new Error(b.error||"結び付けに失敗しました");
-        DATA.members=DATA.members||[];
-        if(!DATA.members.filter(function(m){return String(m["氏名"]||"").trim()===name;}).length){
-          DATA.members.push({"氏名":name,"役割":"","LINE_ID":"","会社メール":MS_MAIL,"日報通知":false,"会議室通知":true,"日報必須":false});
-        } else {
-          DATA.members.forEach(function(m){ if(String(m["氏名"]||"").trim()===name) m["会社メール"]=MS_MAIL; });
-        }
-        try{ adoptMembers(); }catch(e){}
-        return name;
-      });
+    return msName(acc).then(function(dn){
+      if(dn) MS_DISP=dn;
+      var nm = String(MS_DISP || String(MS_MAIL).split("@")[0]).replace(/\s+/g," ").trim().slice(0,20);
+      /* ①この端末ですでに名前が入っている（LINEで入った人など）＝名前が似ていれば、その人の行に入れる */
+      if(ME){
+        if(msLike(ME,nm)) return msLinkTo(ME);
+        return msAskP(ME, nm, true);
+      }
+      /* ②名簿に同じ名前の人がいれば、その人の行に入れる。似ているだけなら1回だけ聞く */
+      var cand=msCand(nm);
+      if(cand && lgNrm(cand)===lgNrm(nm)) return msLinkTo(cand);
+      if(cand) return msAskP(cand, nm, false);
+      /* ③誰にも当たらない＝新しく登録する */
+      return msRegisterNew();
     });
-  }
+  });
   /* 画面の描き直しで失敗しても「名前を選んで」には戻さない（入れたのに戻る、を防ぐ） */
   return ensure.then(function(name){
     var same=(name===ME);                       /* もう同じ名前で入っている＝画面を作り直さない（点検のたびにチラつくため） */
     MS_PENDING=false; MS_ERR=""; MS_LINK_MODE=false; ME=name;
     try{ saveAdmin(); }catch(e){}
-    if(same){ try{ renderMe(); }catch(e){} return; }
+    if(same){ try{ renderMe(); }catch(e){} try{ applyLoginGate(); }catch(e){} return; }
     try{ renderMe(); }catch(e){}
     try{ applyLoginGate(); }catch(e){}
     try{ afterLoginUi(); }catch(e){}
