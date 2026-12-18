@@ -561,6 +561,10 @@ function lgAddSelf(){
     b.disabled=false; b.textContent=t;
     var name=(res&&res.name)||nm;
     if(MEM.indexOf(name)<0){ MEM.push(name); }
+    if(MS_MAIL){   /* Microsoftで入った人＝会社メールを覚える（次から自動・Teams通知の宛先にもなる） */
+      gasCall("linkMail",[name, MS_MAIL]).catch(function(){});
+      MS_LINK_MODE=false;
+    }
     lgFill(); lgDone(name);
   }).catch(function(e){
     b.disabled=false; b.textContent=t;

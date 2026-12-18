@@ -4213,7 +4213,7 @@ function applyLineUi(){
   var ln=document.getElementById("lgLinkedName"); if(ln) ln.textContent=LINE_NAME||"（あなた）";
   var form = (!on) || linked;                              // 名前・所属を出すか
   ["lgNewName","lgNewRole","lgNewGo"].forEach(function(id){ d(id, form); });
-  var np=document.getElementById("lgNewP"); if(np){ np.style.display=form?"":"none"; np.textContent = linked? "名前を登録してください" : "自分の情報を登録してください"; }
+  var np=document.getElementById("lgNewP"); if(np){ np.style.display=form?"":"none"; np.textContent = (MS_LINK_MODE? "名前と所属を登録してください（Microsoftで確認ずみ）" : (linked? "名前を登録してください" : "自分の情報を登録してください")); }
   d("lgNewHint", form);
   /* LINEの表示名は入れない（本名とは限らないため）。フルネームを自分で書いてもらう */
   var nm=document.getElementById("lgNewName");
@@ -4261,6 +4261,15 @@ function lgUseExist(n, code, force){
   var retry=function(){ return '<div class="r" style="margin-top:8px"><button type="button" class="p" onclick="lgUseExist(\''+aesc(n)+'\')">もう一度つなぐ</button></div>'; };
   var enter=function(){ ME=n; LINE_LINK_MODE=false; try{ sessionStorage.removeItem("lg_from"); }catch(e){} saveAdmin(); renderMe(); applyLoginGate(); afterLoginUi(); };
   if(!LIFF_ID || LINE_PREVIEW){ enter(); return; }   /* 確認用のファイル＝LINEが無いので、そのまま入る */
+  if(MS_MAIL){                           /* Microsoftで本人確認できている＝LINEは要らない */
+    gasCall("linkMail",[n, MS_MAIL]).then(function(res){
+      if(res && res.ok===false){ say("<b>"+aesc(res.error||"結び付けに失敗しました")+"</b>"); return; }
+      DATA.members=DATA.members||[];
+      DATA.members.forEach(function(m){ if(String(m["氏名"]||"").trim()===n) m["会社メール"]=MS_MAIL; });
+      MS_LINK_MODE=false; enter();
+    }).catch(function(){ MS_LINK_MODE=false; enter(); });
+    return;
+  }
   if(!LINE_USERID){                      /* 本番はLINEのIDを必ず取る。取れていないなら入れない */
     say('<b>LINEとつながっていません。</b><br>先にLINEとつないでください。つながないと、次に開いたときまた名前を聞かれます。'
       +'<div class="r" style="margin-top:8px"><button type="button" class="p" onclick="liffLoginNow(\'new\')">LINEとつなぐ</button></div>');
@@ -4300,6 +4309,12 @@ function lgAddSelf(){
       DATA.members.push({"氏名":name,"役割":ro,"LINE_ID":"","日報通知":false,"会議室通知":true,"日報必須":false});
     }
     try{ adoptMembers(); }catch(e){}
+    if(MS_MAIL){   // Microsoftで入った人は、その場で会社メールを紐付ける＝次回から自動ログイン＋Teams通知が届く
+      gasCall("linkMail",[name, MS_MAIL]).then(function(){
+        DATA.members.forEach(function(m){ if(String(m["氏名"]||"").trim()===name) m["会社メール"]=MS_MAIL; });
+        try{ adoptMembers(); }catch(e){}
+      }).catch(function(){});
+    }
     if(LINE_USERID){   // LINEから開いて登録した人は、その場でLINEも紐付ける＝次回から自動ログイン＋通知が届く
       gasCall("linkLineId",[name, LINE_USERID, ""]).then(function(){
         DATA.members.forEach(function(m){ if(String(m["氏名"]||"").trim()===name) m["LINE_ID"]=LINE_USERID; });
