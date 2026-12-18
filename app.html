@@ -12,6 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js" defer></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js" defer></script>
 <style>
 :root{
   --green:#1f6f54; --green-d:#174f3c; --green-l:#e7f3ee;
@@ -518,6 +519,7 @@ select.scell{cursor:pointer}
 .lgtab button{flex:1;border:0;background:transparent;font:inherit;font-size:12.5px;font-weight:700;color:#707a82;border-radius:8px;padding:8px 0;cursor:pointer}
 .lgtab button.on{background:#fff;color:#1f6f54;box-shadow:0 1px 3px rgba(0,0,0,.09)}
 .go.line{background:#06C755;border-color:#06C755}
+.go.ms{background:#2f6fd0;border-color:#2f6fd0}
 .go.line:hover{background:#05b44d}
 .lglinked{background:#eafaf0;border:1px solid #bfe9cf;border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:11px;text-align:left}
 .ykl{font-size:10.5px;color:#8a949c;margin-top:5px;display:flex;gap:7px;flex-wrap:wrap}
@@ -559,6 +561,8 @@ select.scell{cursor:pointer}
     </div>
     <div id="loginLoading" style="display:none;padding:14px 0 6px"><span class="spin"></span><div style="margin-top:10px;color:#6b7280;font-size:13px">LINEでログイン中…</div></div>
     <div id="lgInBox">
+      <button class="go ms" id="lgMs" style="display:none">Microsoft（Teams）でログイン</button>
+      <div class="hint" id="lgMsHint" style="display:none;text-align:center">会社のアカウントで入ります。<b>Teamsから開いたときは自動で</b>入ります。</div>
       <button class="go line" id="lgLine" style="display:none">LINEでログイン</button>
       <div class="hint" id="lgLineHint" style="display:none;text-align:center">押すとLINEが開きます。<b>「許可」を押すだけ</b>で入れます。名前は選ばなくて大丈夫です。</div>
       <button type="button" class="lglink" id="lgPick" style="display:none;margin-top:12px">LINEが使えないときは、名前を選んで入る</button>
@@ -805,6 +809,12 @@ function openKaigi(){
 }
 /* ===== LINE（下準備）＝LIFF登録後にLIFF IDを入れる。空なら従来の仮ログインのまま ===== */
 var LIFF_ID = "2009149815-hXigktE9";
+/* ===== Microsoft（Entra）ログイン =====
+   会社のアカウントでログインする。Teamsやブラウザで既にサインイン済みなら、押さずに入れる。
+   この2つは秘密ではない（パスワードや秘密鍵は使わない）。 */
+var MS_CLIENT_ID = "9476444b-e793-4929-99d2-8ee6bca03f6f";
+var MS_TENANT_ID = "cb8a44ea-32a2-48cb-9a9d-85be9107214f";
+var MS_PENDING=false, MS_LINK_MODE=false, MS_MAIL="", MS_DISP="";
 var LINE_USERID = "", LINE_NAME = "", LINE_LINK_MODE = false, LIFF_PENDING = false;
 /* 管理者タブを開けるLINE userId（この人だけ管理者メニュー表示・アクセス可）。
    仮ログイン/ローカル(LIFF未設定)では制限しない＝開発用 */
@@ -975,7 +985,7 @@ function boot(){
     if(ms){ DATA.members=ms; membersOK=true;
       try{ if(!MEMBERS.length && adoptMembers()){ saveAdmin(); renderAdmin(); } }catch(e){}
       try{ checkStillMember(); }catch(e){}        /* 名簿から消されていたらログイン画面へ戻す */
-      try{ renderLogin(); applyLoginGate(); applyAdminGate(); if(LIFF_ID && !ME){ tryLiffLogin(); } }catch(e){}
+      try{ renderLogin(); applyLoginGate(); applyAdminGate(); if(LIFF_ID && !ME){ tryLiffLogin(); } if(!ME){ tryMsLogin(); } }catch(e){}
     }
   }).catch(function(e){ console.warn("getMembers", e); });
   // ② 案件（軽い）→ 日報を待たずに案件タブを表示
@@ -1247,6 +1257,7 @@ function afterLoad(connMsg){
     renderAdmin(); renderMe(); renderLogin(); applyLoginGate(); applyAdminGate();
     // 記憶済み(ME有)なら2回目以降はログイン処理をしない＝そのまま即アプリ（CraftBank同様）。未記憶の初回のみLIFF実行
     if(LIFF_ID && !ME){ try{ tryLiffLogin(); }catch(e){} }
+    if(!ME){ try{ tryMsLogin(); }catch(e){} }         /* Microsoft（Teams）で自動ログイン */
   }catch(e){ console.warn("admin init",e); }
   $("banner").innerHTML = USING_SAMPLE
     ? '<div class="note warn">● '+esc(connMsg)+'。保存はされません。実データで見るには、GASをウェブアプリとしてデプロイし、このファイルの GAS_URL を /exec に設定してください。</div>'
@@ -4072,6 +4083,15 @@ function renderLogin(){
   var p=document.querySelector("#lgInBox p"), hint=document.getElementById("lgInHint");
   // 読み込み中（LINE自動ログイン進行中・未紐付け判定前）は、フォームでなくスピナーを出す＝CraftBank風に画面を挟まない
   var loadingEl=document.getElementById("loginLoading");
+  var msb=document.getElementById("lgMs"); if(msb) msb.onclick=msLoginClick;
+  /* Microsoftで確認している間は、スピナーだけ出す（名前選びを見せない） */
+  if(MS_PENDING && !ME){
+    if(loadingEl){ var mt=loadingEl.querySelector("div"); if(mt) mt.textContent="Microsoftで確認中…"; loadingEl.style.display="block"; }
+    ["loginSel","loginGo","loginCode","lgMs","lgMsHint","lgLine","lgLineHint","lgPick"].forEach(function(id){ var e=document.getElementById(id); if(e) e.style.display="none"; });
+    if(p) p.style.display="none"; if(hint) hint.style.display="none";
+    var tb0=document.getElementById("lgTab"); if(tb0) tb0.style.display="none";
+    return;
+  }
   if(LIFF_ID && LIFF_PENDING && !LINE_LINK_MODE && !ME){
     if(loadingEl) loadingEl.style.display="block";
     var ce0=document.getElementById("loginCode"); if(ce0) ce0.style.display="none";
@@ -4081,7 +4101,11 @@ function renderLogin(){
   }
   if(loadingEl) loadingEl.style.display="none";
   [document.getElementById("loginSel"), go, p, hint].forEach(function(el){ if(el) el.style.display=""; });
-  if(LINE_LINK_MODE){
+  if(MS_LINK_MODE){
+    if(p) p.textContent="あなたの名前を選んでください（初回だけ）";
+    if(hint) hint.innerHTML="Microsoft：<b>"+aesc(MS_MAIL)+"</b><br>名前を選ぶと、<b>次からは何も押さずに</b>入れます。";
+    go.textContent="この名前で続ける";
+  } else if(LINE_LINK_MODE){
     if(p) p.textContent="LINEと名前を紐付けます（初回のみ）";
     if(hint) hint.innerHTML="LINE表示名：<b>"+aesc(LINE_NAME||"")+"</b><br>あなたの氏名を選ぶと、<b>次回から自動でログイン</b>します。";
     go.textContent="この名前で続ける";
@@ -4101,6 +4125,18 @@ function renderLogin(){
     if(codeEl){ var m=selMember(); var show=(LINE_LINK_MODE && m && m.needCode); codeEl.style.display=show?"block":"none"; if(!show) codeEl.value=""; }
   };
   go.onclick=function(){ if(!sel.value)return; var name=sel.value;
+    if(MS_LINK_MODE && MS_MAIL){
+      go.disabled=true; var _m=go.textContent; go.textContent="確認中…";
+      gasCall("linkMail",[name, MS_MAIL]).then(function(res){
+        go.disabled=false; go.textContent=_m;
+        if(!res || res.ok===false){ alert((res&&res.error)||"結び付けに失敗しました"); return; }
+        ME=name; MS_LINK_MODE=false;
+        DATA.members=DATA.members||[];
+        DATA.members.forEach(function(m){ if(String(m["氏名"]||"").trim()===name) m["会社メール"]=MS_MAIL; });
+        saveAdmin(); renderMe(); applyLoginGate(); afterLoginUi(); renderLogin();
+      }).catch(function(e){ go.disabled=false; go.textContent=_m; alert("エラー："+((e&&e.message)||e)); });
+      return;
+    }
     if(LINE_LINK_MODE && LINE_USERID){
       var code=codeEl?codeEl.value.trim():"";
       go.disabled=true; var _t=go.textContent; go.textContent="確認中…";
@@ -4114,7 +4150,7 @@ function renderLogin(){
       }).catch(function(e){ go.disabled=false; go.textContent=_t; alert("エラー："+((e&&e.message)||e)); });
       return;
     }
-    if(LIFF_ID){   /* 本番はLINEのIDを必ず取る。取れていないなら入れない */
+    if(LIFF_ID && !(msReady() && msApp() && msApp().getAllAccounts().length)){   /* 本番はLINEかMicrosoftのどちらかで本人確認する */
       alert("LINEとつながっていません。\n上の「LINEでログイン」から入ってください。");
       try{ LG_PICK=false; applyLineUi(); }catch(e){}
       return;
@@ -4158,7 +4194,10 @@ function liffLoginNow(from){
 function applyLineUi(){
   if(LINE_FAKE_LINKED && !LINE_USERID){ LINE_USERID="U_preview"; LINE_NAME=LINE_NAME||"（LINEの表示名）"; }
   function d(id,on){ var e=document.getElementById(id); if(e) e.style.display=on?"":"none"; }
-  var on=useLine(), linked=!!LINE_USERID || LINE_LINK_MODE;
+  var on=useLine(), linked=!!LINE_USERID || LINE_LINK_MODE || MS_LINK_MODE;
+  /* Microsoftでログインのボタン（まだ入っていない時だけ出す） */
+  var showMs = msReady() && !ME && !MS_LINK_MODE && !LINE_LINK_MODE;
+  d("lgMs", showMs); d("lgMsHint", showMs);
   // ① ログインタブ
   var byName = (!on) || LG_PICK || linked;                 // 名前を選ぶ欄を出すか
   d("lgLine",  on && !linked && !LG_PICK);
@@ -4341,7 +4380,72 @@ function applyLoginGate(){
   var lv=document.getElementById("loginView"); if(lv) lv.style.display = ME ? "none" : "flex";
   try{ if(ME && typeof applyPages==="function") applyPages(); }catch(e){}   /* 開けるページの出し分け */
 }
-function doLogout(){ ME=""; LINE_USERID=""; try{localStorage.removeItem(LS_LINEUID); localStorage.removeItem(LS_ME);}catch(e){} try{ delCk("eigyo_me"); delCk("eigyo_uid"); }catch(e){} saveAdmin(); applyLoginGate(); renderLogin(); }
+function doLogout(){ ME=""; LINE_USERID=""; MS_LINK_MODE=false; MS_MAIL="";
+  /* Microsoftの記憶だけ消す（会社全体からサインアウトはしない）。
+     このタブでは自動ログインし直さない＝「ログアウトしたのにすぐ戻る」を防ぐ。 */
+  try{ sessionStorage.setItem("ms_skip","1"); }catch(e){}
+  try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf("msal.")===0||k.indexOf("{\"")===0&&k.indexOf("homeAccountId")>0) localStorage.removeItem(k); }); }catch(e){}
+  try{ window._msApp=null; }catch(e){} try{localStorage.removeItem(LS_LINEUID); localStorage.removeItem(LS_ME);}catch(e){} try{ delCk("eigyo_me"); delCk("eigyo_uid"); }catch(e){} saveAdmin(); applyLoginGate(); renderLogin(); }
+/* ===== Microsoft（Entra）ログイン =====
+   ①すでにサインイン済みなら黙って入る（Teamsから開いたとき＝押さなくていい）
+   ②初めての人は「会社メール」がまだ名簿に無いので、名前を1回だけ選ぶ→次から自動
+   ③ボタンを押したときは、Microsoftの画面へ飛ばす（ポップアップは出さない＝社内でよく止められるため） */
+function msReady(){ return !!(MS_CLIENT_ID && typeof msal!=="undefined" && location.protocol.indexOf("http")===0); }
+function msApp(){
+  if(!msReady()) return null;
+  if(!window._msApp){
+    try{
+      window._msApp = new msal.PublicClientApplication({
+        auth:{ clientId:MS_CLIENT_ID,
+               authority:"https://login.microsoftonline.com/"+MS_TENANT_ID,
+               redirectUri: location.origin+location.pathname },
+        cache:{ cacheLocation:"localStorage", storeAuthStateInCookie:false }
+      });
+    }catch(e){ return null; }
+  }
+  return window._msApp;
+}
+var MS_SCOPES=["openid","profile","email","User.Read"];
+function tryMsLogin(_n){
+  try{ if(sessionStorage.getItem("ms_skip")==="1") return; }catch(e){}
+  if(ME) return;
+  /* LINEで判定している最中は待つ（LINEから開いた人はLINEで入る） */
+  if(LIFF_ID && LIFF_PENDING){
+    _n=(_n||0)+1; if(_n>8) return;
+    setTimeout(function(){ tryMsLogin(_n); },1500); return;
+  }
+  var app=msApp(); if(!app) return;
+  MS_PENDING=true;
+  try{ renderLogin(); }catch(e){}
+  setTimeout(function(){ if(MS_PENDING && !ME){ MS_PENDING=false; try{ renderLogin(); applyLoginGate(); }catch(e){} } }, 12000);
+  app.handleRedirectPromise().then(function(res){
+    var acc=(res&&res.account) || (app.getAllAccounts()[0]||null);
+    if(acc) return msAfter(acc);
+    /* サインイン済みのセッションがあれば、何も押さずに入る */
+    return app.ssoSilent({scopes:MS_SCOPES}).then(function(r){ return msAfter(r&&r.account); },
+      function(){ MS_PENDING=false; try{ renderLogin(); applyLoginGate(); }catch(e){} });
+  }).catch(function(){ MS_PENDING=false; try{ renderLogin(); applyLoginGate(); }catch(e){} });
+}
+function msLoginClick(){
+  var app=msApp();
+  if(!app){ alert("Microsoftログインは、公開したURLでだけ動きます。"); return; }
+  try{ app.loginRedirect({scopes:MS_SCOPES}); }catch(e){ alert("Microsoftにつながりませんでした："+((e&&e.message)||e)); }
+}
+function msAfter(acc){
+  if(!acc){ MS_PENDING=false; return; }
+  MS_MAIL=String(acc.username||"").trim();
+  MS_DISP=String(acc.name||"").trim();
+  return gasCall("whoByMail",[MS_MAIL]).then(function(r){
+    MS_PENDING=false;
+    if(r && r.ok && r.name){                       /* もう結び付いている＝そのまま入る */
+      ME=r.name; MS_LINK_MODE=false;
+      saveAdmin(); renderMe(); applyLoginGate(); afterLoginUi(); renderLogin();
+      return;
+    }
+    MS_LINK_MODE=true;                             /* 初回だけ名前を選ぶ */
+    try{ renderLogin(); applyLoginGate(); }catch(e){}
+  }).catch(function(){ MS_PENDING=false; try{ renderLogin(); }catch(e){} });
+}
 /* LIFFログインの骨組み（LIFF_ID未設定なら何もしない＝仮ログインのまま）。
    LINEのuserIdを取得→社員シートのLINE_IDで突合して氏名を確定、無ければ表示名。 */
 function tryLiffLogin(){
