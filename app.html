@@ -4471,23 +4471,16 @@ function msAfter(acc){
   if(!acc){ MS_PENDING=false; return; }
   MS_MAIL=String(acc.username||"").trim();
   MS_DISP=String(acc.name||"").trim();
-  return gasCall("whoByMail",[MS_MAIL]).then(function(r){
-    MS_PENDING=false;
-    if(r && r.ok && r.name){                       /* もう結び付いている＝そのまま入る */
-      ME=r.name; MS_LINK_MODE=false;
-      saveAdmin(); renderMe(); applyLoginGate(); afterLoginUi(); renderLogin();
-      return;
-    }
-    /* まだ名簿と結び付いていない人＝Microsoftの表示名でそのまま入る（何も選ばせない）。
-       同じ名前が名簿にあればその人として扱い、無ければ名簿に足す。
-       LINEとの紐付けは、あとで管理者がやる。 */
+  /* ①名簿に居るか見る ②居なければMicrosoftの表示名で足して結び付ける（名前は選ばせない）。
+     同じ名前が名簿にあればその人として扱う。LINEとの紐付けは、あとで管理者がやる。 */
+  var ensure = gasCall("whoByMail",[MS_MAIL]).then(function(r){
+    if(r && r.name) return r.name;
     var nm = String(MS_DISP || String(MS_MAIL).split("@")[0]).replace(/\s+/g," ").trim().slice(0,20);
-    gasCall("addMemberSelf",[nm,""]).then(function(a){
+    return gasCall("addMemberSelf",[nm,""]).then(function(a){
       if(a && a.ok===false) throw new Error(a.error||"名簿に登録できませんでした");
       var name=(a&&a.name)||nm;
       return gasCall("linkMail",[name, MS_MAIL]).then(function(b){
         if(b && b.ok===false) throw new Error(b.error||"結び付けに失敗しました");
-        ME=name; MS_LINK_MODE=false;
         DATA.members=DATA.members||[];
         if(!DATA.members.filter(function(m){return String(m["氏名"]||"").trim()===name;}).length){
           DATA.members.push({"氏名":name,"役割":"","LINE_ID":"","会社メール":MS_MAIL,"日報通知":false,"会議室通知":true,"日報必須":false});
@@ -4495,14 +4488,24 @@ function msAfter(acc){
           DATA.members.forEach(function(m){ if(String(m["氏名"]||"").trim()===name) m["会社メール"]=MS_MAIL; });
         }
         try{ adoptMembers(); }catch(e){}
-        saveAdmin(); renderMe(); applyLoginGate(); afterLoginUi(); renderLogin();
+        return name;
       });
-    }).catch(function(e){
-      MS_ERR=(e&&e.message)||String(e);            /* 失敗の理由を画面に出す（原因が分からないと直せないため） */
-      MS_LINK_MODE=true;                           /* うまくいかない時だけ、名前を選んでもらう */
-      try{ renderLogin(); applyLoginGate(); }catch(_){}
     });
-  }).catch(function(){ MS_PENDING=false; try{ renderLogin(); }catch(e){} });
+  });
+  /* 画面の描き直しで失敗しても「名前を選んで」には戻さない（入れたのに戻る、を防ぐ） */
+  return ensure.then(function(name){
+    MS_PENDING=false; MS_ERR=""; MS_LINK_MODE=false; ME=name;
+    try{ saveAdmin(); }catch(e){}
+    try{ renderMe(); }catch(e){}
+    try{ applyLoginGate(); }catch(e){}
+    try{ afterLoginUi(); }catch(e){}
+    try{ renderLogin(); }catch(e){}
+  }, function(e){
+    MS_PENDING=false;
+    MS_ERR=(e&&e.message)||String(e);              /* 失敗の理由を画面に出す（原因が分からないと直せないため） */
+    MS_LINK_MODE=true;                             /* うまくいかない時だけ、名前を選んでもらう */
+    try{ renderLogin(); applyLoginGate(); }catch(_){}
+  });
 }
 /* LIFFログインの骨組み（LIFF_ID未設定なら何もしない＝仮ログインのまま）。
    LINEのuserIdを取得→社員シートのLINE_IDで突合して氏名を確定、無ければ表示名。 */
