@@ -182,6 +182,11 @@ tr:hover td{background:#fafbfb}
 .fld textarea{min-height:70px;resize:vertical}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1b1e22;color:#fff;font-size:12.5px;font-weight:600;padding:10px 16px;border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:80;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(-4px)}
+/* 保存中のおおい（保存・削除・取り込み・送信のあいだ出す。二度押し防止も兼ねる） */
+.busy{position:fixed;inset:0;background:rgba(243,245,246,.72);-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px);display:none;align-items:center;justify-content:center;z-index:120}  /* ログイン画面(100)より上 */
+.busy.on{display:flex}
+.busy .bcard{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:16px 22px;display:flex;align-items:center;gap:12px}
+.busy .bt{font-size:13px;font-weight:700}
 .center{text-align:center;color:var(--sub);padding:50px 0}
 .spin{width:22px;height:22px;border:3px solid #d7dde1;border-top-color:var(--green);border-radius:50%;display:inline-block;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -781,6 +786,7 @@ select.scell{cursor:pointer}
 <datalist id="custList"></datalist>
 <datalist id="ankenSiteList"></datalist>
 <div class="toast" id="toast"></div>
+<div class="busy" id="busy"><div class="bcard"><span class="spin"></span><span class="bt" id="busyT">保存中…</span></div></div>
 
 <script>
 /* ===== 既存GASバックエンド（Code.gs）に接続。/exec にPOST {fn,args} ===== */
@@ -820,10 +826,39 @@ try{
     var _h=document.querySelector("#loginView .hint"); if(_h) _h.style.display="none";
   }
 }catch(e){}
-function gasCall(fn, args){
+function gasCallRaw(fn, args){
   return fetch(GAS_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({fn:fn, args:args||[]})})
     .then(function(r){return r.json();})
     .then(function(j){ if(!j.ok) throw new Error(j.error||"エラー"); return j.result; });
+}
+/* ===== 保存中のローディング =====
+   保存・削除・取り込み・送信のあいだ、画面に「保存中…」を出す。
+   出ているあいだは押せないので、二度押しの事故も起きない。
+   読み込み（get〜）には出さない（裏で何度も走るため）。 */
+var BUSY_N=0;
+function busyWord(fn){
+  if(/^delete/.test(fn)) return "削除中…";
+  if(/^import|^count|^replaceUriage/.test(fn)) return "取り込み中…";
+  if(/^submitReport|^line/.test(fn)) return "送信中…";
+  return "保存中…";
+}
+function busyOn(word){
+  BUSY_N++;
+  var b=document.getElementById("busy"); if(!b) return;
+  var t=document.getElementById("busyT"); if(t && word) t.textContent=word;
+  b.classList.add("on");
+}
+function busyOff(){
+  BUSY_N=Math.max(0,BUSY_N-1);
+  if(BUSY_N>0) return;
+  var b=document.getElementById("busy"); if(b) b.classList.remove("on");
+}
+function isWriteFn(fn){ return /^(add|update|delete|replace|save|submit|import|link|seen|count|setup)/.test(String(fn)); }
+function gasCall(fn, args){
+  if(!isWriteFn(fn)) return gasCallRaw(fn, args);
+  busyOn(busyWord(fn));
+  return gasCallRaw(fn, args).then(function(r){ busyOff(); return r; },
+                                   function(e){ busyOff(); throw e; });
 }
 var STATUS=["営業中","見積提出中","決定","施工予定","施工中","納入中","完了","失注"];
 var STATUS_COL={"営業中":"#9aa4ae","見積提出中":"#7c3aed","決定":"#1f6f54","施工予定":"#22a3b8","施工中":"#b45309","納入中":"#2563eb","完了":"#0f766e","失注":"#c02718"};
@@ -2869,14 +2904,17 @@ function uriFinishAll(acc,names){
     var all=keep.concat(list).sort(srt), allP=keepP.concat(plist).sort(srt);
     var inN=Object.keys(hit).length, keepN=Object.keys(kept).length;
     toast("保存中…（"+used.toLocaleString()+"行 → "+(all.length+allP.length).toLocaleString()+"行にまとめました）");
+    busyOn("取り込み中…");   /* 2回に分けて保存するので、その間おおいが消えないように */
     gasCall("replaceUriage",[all]).then(function(){
       return allP.length ? gasCall("replaceUriageItem",[allP]) : null;
     }).then(function(){
+      busyOff();
       URI=all.map(uriNorm); URIP=allP.map(uriNormP); URI_LOADED=true;
       toast("取り込みました（"+acc.files+"ファイル・明細 "+used.toLocaleString()+"行）／"
         +inN+"人を入れ替え"+(keepN? "・"+Object.keys(kept).join("、")+" はそのまま残しました":""));
       try{ renderBI(); }catch(e){}
     }).catch(function(e){
+      busyOff();
       toast("保存できませんでした："+(e&&e.message||e));
     });
   });
