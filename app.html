@@ -2544,9 +2544,24 @@ function renderBI(){
    見せる範囲＝自分の分は全員・他人の分は管理者だけ。 */
 var URI=[], URIP=[], URI_LOADED=false, URI_LOADING=false;
 function uriCanAll(){ try{ return isAdmin(); }catch(e){ return false; } }
+/* 「年月」を YYYY-MM にそろえる。
+   スプレッドシートは "2026-07" を日付に変えてしまうので、日付で返ってきても正しく戻す。
+   （シートの日付はその地域の0時＝ずれても12時間以内なので、12時間足してUTCで見れば月はぶれない） */
+function ymOf(v){
+  if(v==null||v==="") return "";
+  var t;
+  if(v instanceof Date) t=v.getTime();
+  else{
+    var s=String(v);
+    if(!/T\d{2}:/.test(s)){ var m=s.match(/^(\d{4})[-\/](\d{1,2})/); return m? m[1]+"-"+("0"+m[2]).slice(-2) : ""; }
+    t=Date.parse(s); if(isNaN(t)) return "";
+  }
+  var d=new Date(t+12*3600*1000);
+  return d.getUTCFullYear()+"-"+("0"+(d.getUTCMonth()+1)).slice(-2);
+}
 function uriNorm(o){
   o=o||{};
-  return { ym:String(o["年月"]!=null?o["年月"]:(o.ym||"")).slice(0,7),
+  return { ym:ymOf(o["年月"]!=null?o["年月"]:o.ym),
            rep:String(o["担当者"]!=null?o["担当者"]:(o.rep||"")).replace(/　/g," ").trim(),
            kb:(String(o["区分"]!=null?o["区分"]:(o.kb||"")).trim()||"材料"),
            cl:String(o["取引先"]!=null?o["取引先"]:(o.cl||"")).trim(),
@@ -2554,7 +2569,7 @@ function uriNorm(o){
 }
 function uriNormP(o){
   o=o||{};
-  return { ym:String(o["年月"]!=null?o["年月"]:(o.ym||"")).slice(0,7),
+  return { ym:ymOf(o["年月"]!=null?o["年月"]:o.ym),
            rep:String(o["担当者"]!=null?o["担当者"]:(o.rep||"")).replace(/\u3000/g," ").trim(),
            prod:String(o["商品"]!=null?o["商品"]:(o.prod||"")).trim(),
            sale:nn(o["売上"]!=null?o["売上"]:o.sale), gp:nn(o["粗利"]!=null?o["粗利"]:o.gp), cnt:nn(o["件数"]!=null?o["件数"]:o.cnt) };
@@ -2637,7 +2652,7 @@ var URI_KB="";      /* 月ごとの表の区分（""＝ぜんぶ） */
 var URI_MON_REP=""; /* 月ごとの表を誰の分で見るか（""＝営業部ぜんぶ・管理者だけ） */
 function mokNorm(o){
   o=o||{};
-  return { ym:String(o["年月"]!=null?o["年月"]:(o.ym||"")).slice(0,7),
+  return { ym:ymOf(o["年月"]!=null?o["年月"]:o.ym),
            rep:String(o["担当者"]!=null?o["担当者"]:(o.rep||"")).replace(/\u3000/g," ").trim(),
            kb:(String(o["区分"]!=null?o["区分"]:(o.kb||"")).trim()||"材料"),
            goal:nn(o["売上目標"]!=null?o["売上目標"]:o.goal),
