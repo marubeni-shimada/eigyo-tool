@@ -104,6 +104,13 @@ textarea{min-height:66px;resize:vertical}
 .roNote{background:#f7f8f9;border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:12.5px;color:var(--sub);margin-bottom:12px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1f2328;color:#fff;border-radius:10px;padding:10px 16px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .18s;z-index:60}
 .toast.on{opacity:1}
+/* 保存中のおおい（本体の営業管理システムと同じ） */
+.busy{position:fixed;inset:0;background:rgba(243,245,246,.72);-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px);display:none;align-items:center;justify-content:center;z-index:90}
+.busy.on{display:flex}
+.busy .bcard{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:16px 22px;display:flex;align-items:center;gap:12px}
+.busy .bsp{width:22px;height:22px;border:3px solid #d7dde1;border-top-color:var(--green);border-radius:50%;display:inline-block;animation:bsp .8s linear infinite;flex:none}
+@keyframes bsp{to{transform:rotate(360deg)}}
+.busy .bt{font-size:13px;font-weight:700}
 .fab{position:fixed;right:17px;bottom:19px;z-index:30;border:0;background:var(--green);color:#fff;border-radius:999px;padding:14px 20px;font:inherit;font-size:14px;font-weight:700;box-shadow:0 5px 16px rgba(23,79,60,.3);cursor:pointer}
 .empty{color:var(--sub);text-align:center;padding:26px 10px;font-size:13px}
 .mini-l{font-size:11.5px;color:var(--sub);margin-top:6px}
@@ -187,7 +194,7 @@ textarea{min-height:66px;resize:vertical}
       </div>
       <div class="fld"><label>会議名</label><input type="text" id="bkName" placeholder="例：工程会議"></div>
       <div class="fld"><label>参加者（押して選ぶ・自由に足せます）</label>
-        <input type="text" id="bkFree" placeholder="社外の人や未登録の人はここに（例：大塚石油 田中さん）">
+        <input type="text" id="bkFree" placeholder="社外の人や未登録の人はここに（例：〇〇建設 田中さん）">
         <div class="chips" id="bkMem"></div>
       </div>
       <div class="fld"><label>メモ</label><textarea id="bkMemo" placeholder="任意"></textarea></div>
@@ -220,6 +227,7 @@ textarea{min-height:66px;resize:vertical}
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="busy" id="busy"><div class="bcard"><span class="bsp"></span><span class="bt" id="busyT">保存中…</span></div></div>
 
 <div class="lgv" id="loginView">
   <div class="lgc">
@@ -260,6 +268,7 @@ var LS={rooms:"kaigi_rooms",bk:"kaigi_bk",me:"kaigi_me",hrs:"kaigi_hrs"};
 var DEFROOMS=["1F会議室","2F会議室","東棟"];
 var ROOMS=[], BK=[], MEM=[], ME="", DAY="", HFROM="07:00", HTO="20:00", edit=null, sel={room:"",mem:[]};
 var RO=false;                      /* 人の予約を開いているとき＝見るだけ */
+var ONLINE=false;                  /* クラウド（GAS）に通じているか。通じていれば予約は全員で共有 */
 var VIEW="day";   /* day＝その日のタイムライン ／ month＝1か月まるごと */
 
 function $(id){ return document.getElementById(id); }
@@ -328,28 +337,26 @@ function migRooms(){
   (BK||[]).forEach(function(b){ if(map[b.room]) b.room=map[b.room]; });
   lsSet(LS.rooms,ROOMS); if(BK) lsSet(LS.bk,BK);
 }
-/* 最初の例（画面を見てすぐ分かるように3件だけ入れています） */
-function seed(){
-  var t=ymd(), r=(ROOMS[0]||{}).n||DEFROOMS[0], r2=(ROOMS[1]||{}).n||DEFROOMS[1];
-  return [
-    {id:"K1",date:t,room:r,start:"09:00",end:"10:00",name:"工程会議",booker:"川井 大輔",mem:["山崎 大介","益田 桂志"],memo:""},
-    {id:"K2",date:t,room:r2,start:"13:30",end:"14:15",name:"大塚石油 打合せ",booker:"益田 桂志",mem:["鈴木 悠仁"],memo:"見積の確認"},
-    {id:"K3",date:t,room:r,start:"16:00",end:"17:30",name:"営業会議",booker:"管理者",mem:[],memo:""}
-  ];
-}
+/* 見本の予約は置かない（本番で動いているので、実際の予約だけを出す） */
+function seed(){ return []; }
 function loadMembers(){
-  var fb=["青島 秀和","益田 桂志","鈴木 悠仁","川井 大輔","紅林 優輝子","小林 大介","渡邊 賢矢","管理者","総務"];
-  MEM=fb.slice();
+  /* 社員名はクラウドの名簿から取る（この公開ファイルには名前を書かない） */
+  MEM=[];
   fillMe();
   $("banner").innerHTML="● 読み込み中…";
   fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:"getKaigishitsu",args:[]})})
   .then(function(r){return r.json();})
   .then(function(j){
     if(j.ok){
-      $("banner").innerHTML='<b>クラウドにつながっています。</b>予約は全員に共有されます。';
+      ONLINE=true;
+      $("banner").innerHTML='<b>クラウドにつながっています。</b>予約は全員で共有されます（ほかの人が入れた予約も、この画面に出ます）。';
       $("banner").style.borderLeftColor="#1f6f54";
-      var list=(j.result||[]).map(function(o){ return {id:o.id,date:String(o["日付"]||"").slice(0,10),room:o["会議室"]||"",start:String(o["開始"]||"").slice(0,5),end:String(o["終了"]||"").slice(0,5),name:o["会議名"]||"",booker:o["予約者"]||"",mem:String(o["参加者"]||"").split(/[、,]/).filter(Boolean),memo:o["メモ"]||""}; });
-      if(list.length){ BK=list; }
+      /* クラウドが正。0件なら0件にする（見本の3件を残さない＝自分だけに見える予約を作らない） */
+      var cloud=fromSheet(j.result);
+      upMigrate(cloud);                    /* この端末にしか無い予約があれば、1回だけクラウドへ上げる */
+      BK=cloud;
+      lsSet(LS.bk,BK);
+      syncRooms(BK);
       draw();
     } else { offline(j.error||""); }
   }).catch(function(e){ offline(String(e&&e.message||e)); });
@@ -362,11 +369,75 @@ function loadMembers(){
   }).catch(function(){});
 }
 function offline(why){
-  $("banner").innerHTML='<b>いまは「この画面だけ」で動いています。</b>裏側（GAS）をまだ貼っていないので、予約はこのパソコンの中にだけ残ります。'
-    +'<br>貼ったあとは、そのまま全員で共有されます（画面を直す必要はありません）。'
+  ONLINE=false;
+  $("banner").innerHTML='<b>クラウドにつながりませんでした。</b>いまの予約は<b>このパソコンの中にだけ</b>残ります（ほかの人には見えません）。'
+    +'<br>通信がもどったら、画面をひらき直してください。'
     +(why?'<br><span style="color:#9aa4ae;font-size:11.5px">理由：'+esc(why)+'</span>':'');
   $("banner").style.borderLeftColor="#b45309";
 }
+/* これまでこの端末にだけ入っていた予約を、1回だけクラウドへ上げる。
+   見本の3件（K1〜K3）と、クラウドに既にあるものは上げない。 */
+function upMigrate(cloud){
+  var mine=lsGet(LS.bk,null); if(!mine || !mine.length) return;
+  var have={}; (cloud||[]).forEach(function(b){ have[String(b.id)]=1; });
+  var up=mine.filter(function(b){ return b && b.id && !have[String(b.id)] && !/^K[123]$/.test(String(b.id)); }).slice(0,50);
+  if(!up.length) return;
+  var i=0;
+  (function next(){
+    if(i>=up.length){ toast("この端末にだけあった予約 "+up.length+"件を、みんなの分に入れました"); reloadBk(); return; }
+    var r=up[i++];
+    gasPost("addKaigishitsu",[toSheet(r)]).then(next);
+  })();
+}
+/* ===== クラウドの行 → 画面の形 =====
+   スプレッドシートは「2026-12-18」を日付に、「09:00」を時刻に変えてしまい、
+   そのまま文字にすると日付が1日ずれたり、時刻が「1899-」になったりする。
+   ここで必ず元の形（YYYY-MM-DD と HH:MM）に戻す。 */
+function dOf(v){
+  var t=String(v||"").trim();
+  var m=t.match(/^(\d{4})-(\d{2})-(\d{2})$/); if(m) return t;
+  var ms=Date.parse(t); if(isNaN(ms)) return t.slice(0,10);
+  var d=new Date(ms+12*3600*1000);   /* 12時間足してUTCで見れば、地域のずれで日がぶれない */
+  return d.getUTCFullYear()+"-"+("0"+(d.getUTCMonth()+1)).slice(-2)+"-"+("0"+d.getUTCDate()).slice(-2);
+}
+function tOf(v){
+  var t=String(v||"").trim();
+  var m=t.match(/^(\d{1,2}):(\d{2})/); if(m) return ("0"+m[1]).slice(-2)+":"+m[2];
+  var ms=Date.parse(t); if(isNaN(ms)) return "";
+  var d=new Date(ms);                /* 1899年の日付つきで返ってくるので、時と分だけ取り出す */
+  return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
+}
+function fromSheet(rows){
+  return (rows||[]).map(function(o){
+    return {id:o.id, date:dOf(o["日付"]), room:o["会議室"]||"",
+            start:tOf(o["開始"]), end:tOf(o["終了"]),
+            name:o["会議名"]||"", booker:o["予約者"]||"",
+            mem:String(o["参加者"]||"").split(/[、,]/).filter(Boolean), memo:o["メモ"]||""};
+  }).filter(function(b){ return b.date && b.start && b.end; });
+}
+/* クラウドに、自分の一覧に無い会議室の予約があったら、その会議室を足す
+   （人によって会議室名がちがうと予約が消えて見えるのを防ぐ） */
+function syncRooms(list){
+  var have={}; ROOMS.forEach(function(r){ have[r.n]=1; });
+  var add=[];
+  (list||[]).forEach(function(b){ if(b.room && !have[b.room] && add.indexOf(b.room)<0) add.push(b.room); });
+  if(!add.length) return;
+  add.forEach(function(n){ ROOMS.push({n:n}); });
+  lsSet(LS.rooms,ROOMS);
+}
+/* 最新を取り直す（保存のあと・画面にもどってきた時・1分ごと） */
+function reloadBk(cb){
+  if(!ONLINE){ cb&&cb(); return; }
+  fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify({fn:"getKaigishitsu",args:[]})})
+  .then(function(r){return r.json();})
+  .then(function(j){ if(j&&j.ok){ BK=fromSheet(j.result); lsSet(LS.bk,BK); syncRooms(BK); draw(); } cb&&cb(); })
+  .catch(function(){ cb&&cb(); });
+}
+/* 保存中のおおい */
+var BUSY_N=0;
+function busyOn(w){ BUSY_N++; var b=$("busy"); if(!b) return; if(w&&$("busyT")) $("busyT").textContent=w; b.classList.add("on"); }
+function busyOff(){ BUSY_N=Math.max(0,BUSY_N-1); if(BUSY_N>0) return; var b=$("busy"); if(b) b.classList.remove("on"); }
 function fillMe(){ showWho(); lgFill(); }
 
 /* ===== ログイン（この画面の中で分岐。ログイン情報は営業管理システムと共通） ===== */
@@ -619,38 +690,58 @@ function saveBk(){
   if(!sel.room) return warn("会議室を選んでください。");
   if(!d||!s||!e) return warn("日付と時間を入れてください。");
   if(mins(e)<=mins(s)) return warn("終わりの時間が、始まりより前（または同じ）になっています。");
-  var c=clash(d,sel.room,s,e,edit?edit.id:"");
-  if(c.length){
-    return warn("<b>その時間はもう入っています。</b><br>"+esc(sel.room)+"："+esc(c[0].start)+"〜"+esc(c[0].end)+"「"+esc(c[0].name||"")+"」（"+esc(c[0].booker)+"）<br>時間をずらすか、別の会議室にしてください。");
-  }
-  var rec={ id: edit?edit.id:("K"+Date.now()), date:d, room:sel.room, start:s, end:e,
-            name:($("bkName").value||"").trim(), booker: edit?edit.booker:(ME||""), mem:sel.mem.slice(), memo:($("bkMemo").value||"").trim() };
-  if(edit){ BK=BK.map(function(b){ return b.id===rec.id?rec:b; }); } else { BK.push(rec); }
-  lsSet(LS.bk,BK);
-  push(rec, !edit);
-  DAY=d; closeBk(); draw();
-  var n=rec.mem.filter(function(x){return x!==rec.booker;}).length;
-  toast(edit?"直しました":("予約しました"+(n?"（参加者"+n+"人にLINE）":"")));
+  var wasEdit=edit, isNew=!edit;
+  var rec={ id: wasEdit?wasEdit.id:("K"+Date.now()), date:d, room:sel.room, start:s, end:e,
+            name:($("bkName").value||"").trim(), booker: wasEdit?wasEdit.booker:(ME||""), mem:sel.mem.slice(), memo:($("bkMemo").value||"").trim() };
+  busyOn(isNew?"予約中…":"保存中…");
+  /* 先に最新を取り直してから、かぶりを見る＝ほかの人がさっき入れた予約も見てから決める */
+  reloadBk(function(){
+    var c=clash(d,sel.room,s,e,rec.id);
+    if(c.length){
+      busyOff();
+      return warn("<b>その時間はもう入っています。</b><br>"+esc(sel.room)+"："+esc(c[0].start)+"〜"+esc(c[0].end)+"「"+esc(c[0].name||"")+"」（"+esc(c[0].booker)+"）<br>時間をずらすか、別の会議室にしてください。");
+    }
+    if(!isNew){ BK=BK.map(function(b){ return b.id===rec.id?rec:b; }); } else { BK.push(rec); }
+    lsSet(LS.bk,BK);
+    push(rec, isNew).then(function(ok){
+      busyOff();
+      DAY=d; closeBk(); draw();
+      if(!ok){ toast("⚠ クラウドに保存できませんでした（この端末にだけ残っています）"); return; }
+      var n=rec.mem.filter(function(x){return x!==rec.booker;}).length;
+      toast(isNew?("予約しました"+(n?"（参加者"+n+"人にLINE）":"")):"直しました");
+      reloadBk();
+    });
+  });
 }
 function delBk(){
   if(!edit) return;
   if(!confirm("この予約を消しますか？\n"+(edit.name||"")+"　"+edit.start+"〜"+edit.end)) return;
-  BK=BK.filter(function(b){ return b.id!==edit.id; }); lsSet(LS.bk,BK);
-  pushDel(edit.id); closeBk(); draw(); toast("消しました");
+  var id=edit.id;
+  busyOn("削除中…");
+  BK=BK.filter(function(b){ return b.id!==id; }); lsSet(LS.bk,BK);
+  pushDel(id).then(function(ok){
+    busyOff(); closeBk(); draw();
+    toast(ok?"消しました":"⚠ クラウドから消せませんでした（もう一度おためしください）");
+    if(ok) reloadBk();
+  });
 }
-/* クラウドへ（まだ貼られていないときは静かに失敗させる＝画面は動く） */
+/* ===== クラウドへの保存 =====
+   うまくいったかどうかを必ず受け取り、失敗したら画面に出す
+   （黙って失敗すると「共有されているつもり」で自分にしか見えない予約ができてしまう） */
 function toSheet(r){
   return { id:r.id,"日付":r.date,"会議室":r.room,"開始":r.start,"終了":r.end,"会議名":r.name,
            "予約者":r.booker,"参加者":(r.mem||[]).join("、"),"メモ":r.memo,"LINE_ID":"" };
 }
-function push(rec,isNew){
-  fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
-    body:JSON.stringify({fn:isNew?"addKaigishitsu":"updateKaigishitsu",args:[toSheet(rec)]})}).catch(function(){});
+function gasPost(fn,args){
+  if(!ONLINE) return Promise.resolve(false);
+  return fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify({fn:fn,args:args})})
+    .then(function(r){ return r.json(); })
+    .then(function(j){ return !!(j && j.ok); })
+    .catch(function(){ return false; });
 }
-function pushDel(id){
-  fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
-    body:JSON.stringify({fn:"deleteKaigishitsu",args:[id]})}).catch(function(){});
-}
+function push(rec,isNew){ return gasPost(isNew?"addKaigishitsu":"updateKaigishitsu",[toSheet(rec)]); }
+function pushDel(id){ return gasPost("deleteKaigishitsu",[id]); }
 
 /* ---------- 会議室の編集 ---------- */
 function openRooms(){
@@ -681,5 +772,9 @@ function saveRooms(){
 document.addEventListener("keydown",function(e){ if(e.key==="Escape"){ closeBk(); closeRooms(); } });
 $("bkFree").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); takeFree(); } });
 boot();
+/* ほかの人が入れた予約を自然に拾う＝画面にもどってきた時と、1分ごとに取り直す */
+document.addEventListener("visibilitychange",function(){ if(!document.hidden) reloadBk(); });
+window.addEventListener("focus",function(){ reloadBk(); });
+setInterval(function(){ if(!document.hidden && !$("bkScrim").classList.contains("on")) reloadBk(); },60000);
 </script>
 </body></html>

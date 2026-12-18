@@ -949,7 +949,7 @@ function gasRead(fn, tries){
 /* 社員シート（クラウド）をログインの名簿として採用。getMembers と getCore のどちらが先に返っても効くように関数化 */
 function adoptMembers(){
   if(!(DATA.members && DATA.members.length)) return false;
-  MEMBERS = DATA.members.map(function(m){ return {name:m["氏名"]||m.name||"", role:m["役割"]||m.role||"", line:m["LINE_ID"]||m.line||"", noti:!!(m["日報通知"]!=null?m["日報通知"]:(m["通知を受取"]||m.noti)), kaigi:parseNeed(m["会議室通知"]!=null?m["会議室通知"]:m.kaigi), need:parseNeed(m["日報必須"]!=null?m["日報必須"]:m.need), pages:parsePages(m["開けるページ"]), canSeen:isOnTrue(m["日報確認"]), goal:nn(m["売上目標"]), gpGoal:nn(m["粗利目標"])}; }).filter(function(m){return m.name;});
+  MEMBERS = DATA.members.map(function(m){ return {name:m["氏名"]||m.name||"", role:m["役割"]||m.role||"", line:m["LINE_ID"]||m.line||"", noti:!!(m["日報通知"]!=null?m["日報通知"]:(m["通知を受取"]||m.noti)), kaigi:parseNeed(m["会議室通知"]!=null?m["会議室通知"]:m.kaigi), need:parseNeed(m["日報必須"]!=null?m["日報必須"]:m.need), pages:parsePages(m["開けるページ"]), canSeen:isOnTrue(m["日報確認"]), mail:String(m["会社メール"]||"").trim(), goal:nn(m["売上目標"]), gpGoal:nn(m["粗利目標"])}; }).filter(function(m){return m.name;});
   return true;
 }
 /* 名簿（社員シート）から消されていたら、この端末の記憶を捨ててログイン画面に戻す。
@@ -3789,6 +3789,7 @@ function renderAdmin(){
       +'<td><input class="ain" data-mi="'+i+'" data-mk="name" value="'+aesc(m.name)+'"></td>'
       +'<td><input class="ain" data-mi="'+i+'" data-mk="role" value="'+aesc(m.role||"")+'" placeholder="例：営業／総務／工事" list="roleList"></td>'
       +'<td><input class="ain" data-mi="'+i+'" data-mk="line" value="'+aesc(m.line||"")+'" placeholder="LINE連携後に自動で入ります"></td>'
+      +'<td><input class="ain" data-mi="'+i+'" data-mk="mail" value="'+aesc(m.mail||"")+'" placeholder="Teamsの宛先（会社のアドレス）"></td>'
       +'<td class="ctr"><input type="checkbox" data-mi="'+i+'" data-mk="canSeen"'+(m.canSeen?" checked":"")+'></td>'
       +'<td class="ctr"><input type="checkbox" data-mi="'+i+'" data-mk="need"'+((m.need!==false)?" checked":"")+'></td>'
       +'<td class="ctr"><input type="checkbox" data-mi="'+i+'" data-mk="noti"'+(m.noti?" checked":"")+'></td>'
@@ -3805,8 +3806,8 @@ function renderAdmin(){
       +'<button class="btn pri" id="meGo">このユーザーでログイン</button>'
       +(ME?'<span class="aok">ログイン中：'+aesc(ME)+'</span>':'<span class="amut" style="margin:0">未ログイン</span>')+'</div></div>'
     +'<div class="acard"><h3>社員マスタ</h3>'
-      +'<p class="amut">日報を書く人・通知を受け取る人を登録します。初期値は<b>既存の日報・案件の担当者名から自動で収集</b>しました（'+MEMBERS.length+'人）。過不足はここで直してください。<br><b>「日報必須」</b>にチェックした人だけ、未提出カレンダー／未提出アラートの対象になります（チェックを外すと対象外）。<br>通知は<b>2つに分かれています</b>。<b>「日報の通知」</b>＝夕方にその日の提出・未提出をまとめて受け取る人（管理者向け）。<b>「会議室の通知」</b>＝自分が参加者に入った会議の予約が届く（ふだんはONのままで大丈夫）。<br><b>会議室予約だけ使う人（総務・工事など）は、下の「＋ 会議室だけの人を追加」で足してください。</b>日報必須が外れた状態で入るので、<b>未提出カレンダーにも夕方のまとめにも出てきません</b>。<br><b>「日報を確認する」</b>＝チェックした人の日報一覧に<b>「確認した」ボタン</b>が出ます。押すと日報に「✓ 確認済 お名前（日付）」が付き、書いた本人にも見えます。<b>確認は人ごと</b>なので、チェックした人がそれぞれ押せます。<b>全員のチェックを外せば、この機能は出てきません。</b><br><b>売上目標は、ここではなく「分析」タブの「🎯 目標を入れる」で、月ごとに入れます。</b>粗利目標は売上目標×粗利率で自動です。<br><b>「開けるページ」</b>＝その人の画面に出すページを選びます。<b>外したページは開けません</b>（案件を外せば案件を変えられません）。何も触らなければ<b>ぜんぶ</b>のままです。</p>'
-      +'<table class="atbl"><thead><tr><th style="width:150px">氏名</th><th style="width:110px">役割</th><th style="width:230px">LINE ID</th><th class="ctr" style="width:108px;white-space:nowrap">日報を確認する</th><th class="ctr" style="width:90px">日報必須</th><th class="ctr" style="width:108px">日報の通知</th><th class="ctr" style="width:108px">会議室の通知</th><th style="width:150px">開けるページ</th><th style="width:70px"></th></tr></thead><tbody>'+rows+'</tbody></table>'
+      +'<p class="amut">日報を書く人・通知を受け取る人を登録します。初期値は<b>既存の日報・案件の担当者名から自動で収集</b>しました（'+MEMBERS.length+'人）。過不足はここで直してください。<br><b>「日報必須」</b>にチェックした人だけ、未提出カレンダー／未提出アラートの対象になります（チェックを外すと対象外）。<br>通知は<b>2つに分かれています</b>。<b>「日報の通知」</b>＝夕方にその日の提出・未提出をまとめて受け取る人（管理者向け）。<b>「会議室の通知」</b>＝自分が参加者に入った会議の予約が届く（ふだんはONのままで大丈夫）。<br><b>会議室予約だけ使う人（総務・工事など）は、下の「＋ 会議室だけの人を追加」で足してください。</b>日報必須が外れた状態で入るので、<b>未提出カレンダーにも夕方のまとめにも出てきません</b>。<br><b>「日報を確認する」</b>＝チェックした人の日報一覧に<b>「確認した」ボタン</b>が出ます。押すと日報に「✓ 確認済 お名前（日付）」が付き、書いた本人にも見えます。<b>確認は人ごと</b>なので、チェックした人がそれぞれ押せます。<b>全員のチェックを外せば、この機能は出てきません。</b><br><b>売上目標は、ここではなく「分析」タブの「🎯 目標を入れる」で、月ごとに入れます。</b>粗利目標は売上目標×粗利率で自動です。<br><b>「会社メール」</b>＝<b>Teamsのお知らせを届ける宛先</b>です（いつもTeamsで使っているアドレス）。空の人にはTeamsのお知らせが届きません。<br><b>「開けるページ」</b>＝その人の画面に出すページを選びます。<b>外したページは開けません</b>（案件を外せば案件を変えられません）。何も触らなければ<b>ぜんぶ</b>のままです。</p>'
+      +'<table class="atbl"><thead><tr><th style="width:150px">氏名</th><th style="width:110px">役割</th><th style="width:230px">LINE ID</th><th style="width:200px">会社メール</th><th class="ctr" style="width:108px;white-space:nowrap">日報を確認する</th><th class="ctr" style="width:90px">日報必須</th><th class="ctr" style="width:108px">日報の通知</th><th class="ctr" style="width:108px">会議室の通知</th><th style="width:150px">開けるページ</th><th style="width:70px"></th></tr></thead><tbody>'+rows+'</tbody></table>'
       +'<datalist id="roleList"><option>営業</option><option>部長</option><option>管理者</option><option>総務</option><option>工事</option><option>土木</option></datalist>'
       +'<div class="arow"><button class="btn" id="mAdd">＋ 社員を追加</button><button class="btn" id="mAddK">＋ 会議室だけの人を追加</button><button class="btn pri" id="mSave">保存</button><span class="amut" id="mMsg" style="margin:0"></span></div></div>'
     +'<div class="acard"><h3>工事担当者</h3>'
@@ -4008,7 +4009,7 @@ function renderAdmin(){
     var mm=$("mMsg"); if(mm) mm.textContent="保存中…";
     if(typeof USING_SAMPLE!=="undefined" && USING_SAMPLE){ renderAdmin(); if($("mMsg")){$("mMsg").textContent="（サンプル表示中：保存されません）";} return; }
     // 役割・日報通知・会議室通知・日報必須 をスプレッドシートの社員シートへ反映（LINE_ID・認証コードは消さない）
-    var list=MEMBERS.map(function(m){ return {"氏名":m.name, "役割":m.role||"", "日報通知": !!m.noti, "会議室通知": (m.kaigi!==false), "日報必須": (m.need!==false), "開けるページ": (m.pages? m.pages.join("、") : ""), "日報確認": !!m.canSeen, "売上目標": nn(m.goal)||0, "粗利目標": nn(m.gpGoal)||0}; });
+    var list=MEMBERS.map(function(m){ return {"氏名":m.name, "役割":m.role||"", "日報通知": !!m.noti, "会議室通知": (m.kaigi!==false), "日報必須": (m.need!==false), "開けるページ": (m.pages? m.pages.join("、") : ""), "日報確認": !!m.canSeen, "会社メール": String(m.mail||"").trim(), "売上目標": nn(m.goal)||0, "粗利目標": nn(m.gpGoal)||0}; });
     gasCall("saveMemberFields",[list]).then(function(){ renderAdmin(); if($("mMsg")){ $("mMsg").textContent="保存しました（クラウド）"; setTimeout(function(){ if($("mMsg"))$("mMsg").textContent=""; },2500);} })
       .catch(function(e){ if($("mMsg")) $("mMsg").textContent="保存エラー："+((e&&e.message)||e); });
   };
@@ -4059,7 +4060,7 @@ function renderLogin(){
   var sel=document.getElementById("loginSel"); if(!sel) return;
   // ログイン候補＝スプレッドシートの「社員」シートのみ（日報・案件・古いlocalStorageは一切使わない）
   if(typeof DATA!=="undefined" && DATA.members && DATA.members.length){
-    MEMBERS = DATA.members.map(function(m){ return {name:String(m["氏名"]||m.name||"").trim(), role:m["役割"]||m.role||"", line:m["LINE_ID"]||m.line||"", noti:!!(m["日報通知"]!=null?m["日報通知"]:(m["通知を受取"]||m.noti)), kaigi:parseNeed(m["会議室通知"]!=null?m["会議室通知"]:m.kaigi), need:parseNeed(m["日報必須"]!=null?m["日報必須"]:m.need), pages:parsePages(m["開けるページ"]), canSeen:isOnTrue(m["日報確認"]), goal:nn(m["売上目標"]), gpGoal:nn(m["粗利目標"]), needCode:!!m["_needCode"], linked:!!m["_linked"]}; }).filter(function(m){return m.name;});
+    MEMBERS = DATA.members.map(function(m){ return {name:String(m["氏名"]||m.name||"").trim(), role:m["役割"]||m.role||"", line:m["LINE_ID"]||m.line||"", noti:!!(m["日報通知"]!=null?m["日報通知"]:(m["通知を受取"]||m.noti)), kaigi:parseNeed(m["会議室通知"]!=null?m["会議室通知"]:m.kaigi), need:parseNeed(m["日報必須"]!=null?m["日報必須"]:m.need), pages:parsePages(m["開けるページ"]), canSeen:isOnTrue(m["日報確認"]), mail:String(m["会社メール"]||"").trim(), goal:nn(m["売上目標"]), gpGoal:nn(m["粗利目標"]), needCode:!!m["_needCode"], linked:!!m["_linked"]}; }).filter(function(m){return m.name;});
   } else {
     MEMBERS = [];
   }
