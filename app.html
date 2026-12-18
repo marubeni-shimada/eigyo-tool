@@ -4338,7 +4338,14 @@ function applyDeepLink(){
   var ri=document.querySelector('.rail .ri[data-v="'+v+'"]'); if(ri) ri.click();
   if(v==="nippou"){ try{ openNippou(); }catch(e){} }
 }
-function afterLoginUi(){ VIEW_AS=""; try{ setTimeout(function(){ try{ ensureTokuisaki(); }catch(e){} },4000); }catch(e){} try{ applyAdminGate(); }catch(e){} try{ applyPages(); }catch(e){} try{ renderDash(); if($("calTarget")){ fillCalTarget(); if(calRoster().indexOf(ME)>=0) $("calTarget").value=ME; renderCalendar(); } if($("nFilterRep")){ $("nFilterRep").value=ME||""; renderNippou(); } if($("kFilterRep")) $("kFilterRep").value=""; try{ ankTabSet("mine"); }catch(e){} renderAnken(); try{initReportView();}catch(e){} try{ renderBI(); }catch(e){} applyDeepLink(); }catch(e){} }
+/* 会議室から「LINEで入る」で来たとき＝入れたらそのまま会議室へ戻す */
+function msNextJump(){
+  if(location.search.indexOf("next=kaigi")<0) return false;
+  try{ openKaigi(); }catch(e){ location.href=KAIGI_URL; }
+  return true;
+}
+function afterLoginUi(){
+  try{ if(msNextJump()) return; }catch(e){} VIEW_AS=""; try{ setTimeout(function(){ try{ ensureTokuisaki(); }catch(e){} },4000); }catch(e){} try{ applyAdminGate(); }catch(e){} try{ applyPages(); }catch(e){} try{ renderDash(); if($("calTarget")){ fillCalTarget(); if(calRoster().indexOf(ME)>=0) $("calTarget").value=ME; renderCalendar(); } if($("nFilterRep")){ $("nFilterRep").value=ME||""; renderNippou(); } if($("kFilterRep")) $("kFilterRep").value=""; try{ ankTabSet("mine"); }catch(e){} renderAnken(); try{initReportView();}catch(e){} try{ renderBI(); }catch(e){} applyDeepLink(); }catch(e){} }
 /* 管理者メニューの出し分け：管理者LINE IDのみ表示。非管理者が管理者画面にいたらダッシュへ戻す */
 function applyAdminGate(){
   var show=isAdmin();
@@ -4390,6 +4397,8 @@ function doLogout(){ ME=""; LINE_USERID=""; MS_LINK_MODE=false; MS_MAIL="";
    ①すでにサインイン済みなら黙って入る（Teamsから開いたとき＝押さなくていい）
    ②初めての人は「会社メール」がまだ名簿に無いので、名前を1回だけ選ぶ→次から自動
    ③ボタンを押したときは、Microsoftの画面へ飛ばす（ポップアップは出さない＝社内でよく止められるため） */
+/* LINEアプリの中で開いているか＝そのときはMicrosoftの画面へ飛ばさない（LINEの人の邪魔をしない） */
+function inLineApp(){ try{ return /Line\//i.test(navigator.userAgent||""); }catch(e){ return false; } }
 function msReady(){ return !!(MS_CLIENT_ID && typeof msal!=="undefined" && location.protocol.indexOf("http")===0); }
 function msApp(){
   if(!msReady()) return null;
@@ -4423,7 +4432,17 @@ function tryMsLogin(_n){
     if(acc) return msAfter(acc);
     /* サインイン済みのセッションがあれば、何も押さずに入る */
     return app.ssoSilent({scopes:MS_SCOPES}).then(function(r){ return msAfter(r&&r.account); },
-      function(){ MS_PENDING=false; try{ renderLogin(); applyLoginGate(); }catch(e){} });
+      function(){
+        /* 黙って入れないときは、1回だけMicrosoftの画面へ飛ばす。
+           すでにサインインしていれば何も聞かれずに戻ってくる＝押さなくていい。
+           2回目は飛ばさない（ぐるぐる回らないように）。 */
+        var tried=false; try{ tried = sessionStorage.getItem("ms_auto")==="1"; }catch(e){}
+        if(!tried && !LINE_USERID && !inLineApp()){
+          try{ sessionStorage.setItem("ms_auto","1"); }catch(e){}
+          try{ app.loginRedirect({scopes:MS_SCOPES}); return; }catch(e){}
+        }
+        MS_PENDING=false; try{ renderLogin(); applyLoginGate(); }catch(e){}
+      });
   }).catch(function(){ MS_PENDING=false; try{ renderLogin(); applyLoginGate(); }catch(e){} });
 }
 function msLoginClick(){

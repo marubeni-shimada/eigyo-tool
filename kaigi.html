@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>会議室予約</title>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js" defer></script>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 :root{--green:#1f6f54;--green-d:#174f3c;--green-l:#e7f3ee;--ink:#1f2328;--sub:#707a82;--line:#e4e7ea;--bg:#f3f5f6;--blue:#2563eb;--red:#c02718;--amber:#b45309}
@@ -237,7 +238,10 @@ textarea{min-height:66px;resize:vertical}
       <button type="button" id="lgT2" onclick="lgTab('new')">はじめての人</button>
     </div>
     <div id="lgInBox">
-      <p>あなたの名前を選んでください</p>
+      <div id="lgBusy" style="display:none;text-align:center;padding:10px 0 4px"><span class="bsp" style="width:20px;height:20px"></span><div style="margin-top:9px;color:#707a82;font-size:13px">Microsoftで確認中…</div></div>
+      <button class="btn pri" id="lgMs" style="display:none;width:100%;margin-bottom:8px;background:#2f6fd0;border-color:#2f6fd0" onclick="msLoginClick()">Microsoft（Teams）でログイン</button>
+      <button class="btn" id="lgLine" style="display:none;width:100%;margin-bottom:10px;background:#06C755;border-color:#06C755;color:#fff" onclick="goLineLogin()">LINEでログイン</button>
+      <p id="lgPickP">あなたの名前を選んでください</p>
       <select id="lgSel"><option value="">— 選んでください —</option></select>
       <button class="btn pri" id="lgGo" disabled onclick="lgLogin()">はじめる</button>
       <p class="hint">営業管理システムと<b>同じログイン</b>です。どちらで入っても同じで、一度入れば次からこの画面は出ません。</p>
@@ -326,6 +330,7 @@ function boot(){
   loadMembers();
   showWho(); gate();
   draw();
+  if(!ME){ setTimeout(function(){ try{ tryMsLogin(); }catch(e){} },300); }   /* Teamsから開いたら自動でログイン */
 }
 /* 実際の会議室（増やす・名前を変えるのは「会議室を編集」から） */
 function migRooms(){
@@ -456,8 +461,83 @@ function lgFill(){
   $("lgGo").disabled=!s.value;
 }
 function lgDone(n){ meSet(n); showWho(); gate(); draw(); toast(n+" さんで入りました"); }
-function lgLogin(){ var v=$("lgSel").value; if(!v) return; lgDone(v); }
-function chName(){ meSet(""); showWho(); delCk("eigyo_me"); gate(); lgFill(); lgTab("in"); }
+function lgLogin(){
+  var v=$("lgSel").value; if(!v) return;
+  if(MS_LINK_MODE && MS_MAIL){        /* Microsoftの初回＝この名前と会社メールを結び付ける */
+    var go=$("lgGo"); go.disabled=true; var t=go.textContent; go.textContent="確認中…";
+    gasCall("linkMail",[v, MS_MAIL]).then(function(r){
+      go.disabled=false; go.textContent=t;
+      if(!r || r.ok===false){ toast((r&&r.error)||"結び付けに失敗しました"); return; }
+      MS_LINK_MODE=false; lgDone(v);
+    }).catch(function(e){ go.disabled=false; go.textContent=t; toast("エラー："+(e&&e.message||e)); });
+    return;
+  }
+  lgDone(v);
+}
+/* ===== Microsoft（Entra）ログイン＝Teamsから開いたら自動で入る ===== */
+var MS_CLIENT_ID="9476444b-e793-4929-99d2-8ee6bca03f6f";
+var MS_TENANT_ID="cb8a44ea-32a2-48cb-9a9d-85be9107214f";
+var MS_SCOPES=["openid","profile","email","User.Read"];
+var MS_LINK_MODE=false, MS_MAIL="", MS_PENDING=false;
+/* LINEアプリの中で開いているか＝そのときはMicrosoftの画面へ飛ばさない（LINEの人の邪魔をしない） */
+function inLineApp(){ try{ return /Line\//i.test(navigator.userAgent||""); }catch(e){ return false; } }
+function msReady(){ return !!(MS_CLIENT_ID && typeof msal!=="undefined" && location.protocol.indexOf("http")===0); }
+function msApp(){
+  if(!msReady()) return null;
+  if(!window._msApp){
+    try{
+      window._msApp=new msal.PublicClientApplication({
+        auth:{ clientId:MS_CLIENT_ID, authority:"https://login.microsoftonline.com/"+MS_TENANT_ID, redirectUri:location.origin+location.pathname },
+        cache:{ cacheLocation:"localStorage" }
+      });
+    }catch(e){ return null; }
+  }
+  return window._msApp;
+}
+function msUi(){
+  var on=!ME;
+  function d(id,v){ var e=$(id); if(e) e.style.display=v?"":"none"; }
+  d("lgBusy", on && MS_PENDING);
+  d("lgMs",   on && !MS_PENDING && msReady() && !MS_LINK_MODE);
+  d("lgLine", on && !MS_PENDING && !MS_LINK_MODE);
+  ["lgPickP","lgSel","lgGo"].forEach(function(id){ d(id, on && !MS_PENDING); });
+  var p=$("lgPickP");
+  if(p) p.innerHTML = MS_LINK_MODE
+    ? "はじめてなので、<b>名前を1回だけ</b>選んでください<br><span style=\"font-size:12px;color:#707a82\">"+esc(MS_MAIL)+"</span>"
+    : "あなたの名前を選んでください";
+}
+function msLoginClick(){
+  var a=msApp(); if(!a){ toast("Microsoftログインは公開URLでだけ動きます"); return; }
+  try{ a.loginRedirect({scopes:MS_SCOPES}); }catch(e){ toast("Microsoftにつながりませんでした"); }
+}
+function goLineLogin(){ location.href="./?next=kaigi"; }   /* 本体のLINEログインへ→入れたら会議室に戻る */
+function msAfter(acc){
+  if(!acc){ MS_PENDING=false; msUi(); return; }
+  MS_MAIL=String(acc.username||"").trim();
+  return gasCall("whoByMail",[MS_MAIL]).then(function(r){
+    MS_PENDING=false;
+    if(r && r.ok && r.name){ lgDone(r.name); msUi(); return; }
+    MS_LINK_MODE=true; lgFill(); msUi();
+  }).catch(function(){ MS_PENDING=false; msUi(); });
+}
+function tryMsLogin(){
+  if(ME) return;
+  try{ if(sessionStorage.getItem("ms_skip")==="1") return; }catch(e){}
+  var a=msApp(); if(!a){ msUi(); return; }
+  MS_PENDING=true; msUi();
+  setTimeout(function(){ if(MS_PENDING && !ME){ MS_PENDING=false; msUi(); } },12000);
+  a.handleRedirectPromise().then(function(res){
+    var acc=(res&&res.account)||(a.getAllAccounts()[0]||null);
+    if(acc) return msAfter(acc);
+    return a.ssoSilent({scopes:MS_SCOPES}).then(function(r){ return msAfter(r&&r.account); },
+      function(){
+        var tried=false; try{ tried=sessionStorage.getItem("ms_auto")==="1"; }catch(e){}
+        if(!tried && !inLineApp()){ try{ sessionStorage.setItem("ms_auto","1"); a.loginRedirect({scopes:MS_SCOPES}); return; }catch(e){} }
+        MS_PENDING=false; msUi();
+      });
+  }).catch(function(){ MS_PENDING=false; msUi(); });
+}
+function chName(){ meSet(""); showWho(); delCk("eigyo_me"); try{ sessionStorage.setItem("ms_skip","1"); }catch(e){} MS_LINK_MODE=false; gate(); lgFill(); lgTab("in"); try{ msUi(); }catch(e){} }
 function lgNrm(x){ return String(x||"").replace(/[\s\u3000]/g,""); }
 function lgSugCheck(){
   var v=($("lgNm").value||"").trim(), box=$("lgSug");
