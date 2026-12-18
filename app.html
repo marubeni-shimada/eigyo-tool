@@ -4467,6 +4467,25 @@ function msLoginClick(){
   if(!app){ alert("Microsoftログインは、公開したURLでだけ動きます。"); return; }
   try{ app.loginRedirect({scopes:MS_SCOPES}); }catch(e){ alert("Microsoftにつながりませんでした："+((e&&e.message)||e)); }
 }
+/* Microsoftの「表示名」を取る。①ログイン情報の中 ②無ければMicrosoftに直接きく（User.Read）
+   日本語名は 姓＋名（例：池田 玲）の順に組み立てる。どうしても取れなければ空を返す。 */
+function msName(acc){
+  var c=(acc&&acc.idTokenClaims)||{};
+  var n=String((acc&&acc.name)||c.name||"").trim();
+  if(!n && (c.given_name||c.family_name)) n=String((c.family_name||"")+" "+(c.given_name||"")).trim();
+  if(n) return Promise.resolve(n);
+  var a=msApp(); if(!a) return Promise.resolve("");
+  try{
+    return a.acquireTokenSilent({scopes:["User.Read"],account:acc}).then(function(t){
+      return fetch("https://graph.microsoft.com/v1.0/me?$select=displayName,givenName,surname",
+        {headers:{Authorization:"Bearer "+t.accessToken}}).then(function(r){ return r.json(); });
+    }).then(function(j){
+      var d=String((j&&j.displayName)||"").trim();
+      if(!d && j && (j.surname||j.givenName)) d=String((j.surname||"")+" "+(j.givenName||"")).trim();
+      return d;
+    }).catch(function(){ return ""; });
+  }catch(e){ return Promise.resolve(""); }
+}
 function msAfter(acc){
   if(!acc){ MS_PENDING=false; return; }
   MS_MAIL=String(acc.username||"").trim();
@@ -4475,6 +4494,9 @@ function msAfter(acc){
      同じ名前が名簿にあればその人として扱う。LINEとの紐付けは、あとで管理者がやる。 */
   var ensure = gasCall("whoByMail",[MS_MAIL]).then(function(r){
     if(r && r.name) return r.name;
+    return msName(acc).then(function(dn){ if(dn) MS_DISP=dn; return msJoin(); });
+  });
+  function msJoin(){
     var nm = String(MS_DISP || String(MS_MAIL).split("@")[0]).replace(/\s+/g," ").trim().slice(0,20);
     return gasCall("addMemberSelf",[nm,""]).then(function(a){
       if(a && a.ok===false) throw new Error(a.error||"名簿に登録できませんでした");
@@ -4491,7 +4513,7 @@ function msAfter(acc){
         return name;
       });
     });
-  });
+  }
   /* 画面の描き直しで失敗しても「名前を選んで」には戻さない（入れたのに戻る、を防ぐ） */
   return ensure.then(function(name){
     MS_PENDING=false; MS_ERR=""; MS_LINK_MODE=false; ME=name;
