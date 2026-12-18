@@ -2856,15 +2856,29 @@ function uriReadAll(files){
 function uriFinishAll(acc,names){
   var o=uriAgg(acc), list=o.list, plist=o.plist, used=acc.used;
   if(!list.length){ toast("読めた行がありませんでした"); return; }
-  toast("保存中…（"+used.toLocaleString()+"行 → "+(list.length+plist.length).toLocaleString()+"行にまとめました）");
-  gasCall("replaceUriage",[list]).then(function(){
-    return plist.length ? gasCall("replaceUriageItem",[plist]) : null;
-  }).then(function(){
-    URI=list.map(uriNorm); URIP=plist.map(uriNormP); URI_LOADED=true;
-    toast("取り込みました（"+acc.files+"ファイル・明細 "+used.toLocaleString()+"行）");
-    try{ renderBI(); }catch(e){}
-  }).catch(function(e){
-    toast("保存できませんでした："+(e&&e.message||e));
+  /* 担当者ごとに入れ替える＝このファイルに出てきた人だけ新しくして、ほかの人はそのまま残す。
+     （1つずつ取り込んでも、ほかの部署の人が消えない） */
+  uriLoad(function(){
+    var hit={}; list.forEach(function(r){ hit[r["担当者"]]=1; });
+    var kept={};
+    var keep=URI.filter(function(r){ if(hit[r.rep]) return false; if(r.rep) kept[r.rep]=1; return true; })
+      .map(function(r){ return {"年月":r.ym,"担当者":r.rep,"区分":r.kb,"取引先":r.cl,"売上":r.sale,"粗利":r.gp,"件数":r.cnt}; });
+    var keepP=URIP.filter(function(r){ return !hit[r.rep]; })
+      .map(function(r){ return {"年月":r.ym,"担当者":r.rep,"商品":r.prod,"売上":r.sale,"粗利":r.gp,"件数":r.cnt}; });
+    function srt(a,b){ return a["年月"]<b["年月"]?-1:a["年月"]>b["年月"]?1:(b["売上"]-a["売上"]); }
+    var all=keep.concat(list).sort(srt), allP=keepP.concat(plist).sort(srt);
+    var inN=Object.keys(hit).length, keepN=Object.keys(kept).length;
+    toast("保存中…（"+used.toLocaleString()+"行 → "+(all.length+allP.length).toLocaleString()+"行にまとめました）");
+    gasCall("replaceUriage",[all]).then(function(){
+      return allP.length ? gasCall("replaceUriageItem",[allP]) : null;
+    }).then(function(){
+      URI=all.map(uriNorm); URIP=allP.map(uriNormP); URI_LOADED=true;
+      toast("取り込みました（"+acc.files+"ファイル・明細 "+used.toLocaleString()+"行）／"
+        +inN+"人を入れ替え"+(keepN? "・"+Object.keys(kept).join("、")+" はそのまま残しました":""));
+      try{ renderBI(); }catch(e){}
+    }).catch(function(e){
+      toast("保存できませんでした："+(e&&e.message||e));
+    });
   });
 }
 function uriRead(file){ uriReadAll([file]); }
@@ -2934,7 +2948,7 @@ function uriBar(){
     +'<div style="flex:1;min-width:220px"><b style="font-size:13px">売上データ（弥生）</b><div class="sub" style="font-size:11.5px">'
     +(last? '取り込みずみ：<b>'+esc(last.slice(0,4))+'年'+(+last.slice(5,7))+'月</b>まで　／　'+URI.length.toLocaleString()+'行'
           : 'まだ取り込んでいません。弥生の売上明細表を選んでください。')
-    +'<br>営業部と環境の2つがあるときは、<b>2つまとめて選べます</b>（Ctrlを押しながらクリック）。'
+    +'<br><b>1つずつ入れても大丈夫です。</b>そのファイルに出てくる人の分だけ入れ替わり、ほかの人はそのまま残ります（2つまとめて選ぶこともできます）。'
 
     +'</div></div>'
     +'<button class="btn" onclick="mokOpen()">🎯 目標を入れる</button>'
