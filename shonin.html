@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>承認</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--green:#1f6f54;--green-d:#174f3c;--green-l:#e7f3ee;--ink:#1f2328;--sub:#707a82;--line:#e4e7ea;--bg:#f3f5f6;--blue:#2563eb;--red:#c02718;--amber:#b45309}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans JP",system-ui,sans-serif;font-size:14px;line-height:1.7;-webkit-text-size-adjust:100%}
+header{background:var(--green);color:#fff;padding:13px 16px;position:sticky;top:0;z-index:20}
+header .in{max-width:1000px;margin:0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{margin:0;font-size:16px;font-weight:900;letter-spacing:.02em}
+header .sp{flex:1}
+.who{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:4px 5px 4px 11px;font-size:12.5px;font-weight:700}
+.who button{border:0;background:rgba(255,255,255,.2);color:#fff;font:inherit;font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;cursor:pointer}
+.wrap{max-width:1000px;margin:0 auto;padding:14px 16px 90px}
+.note{background:#fff;border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:10px;padding:11px 13px;font-size:12.5px;margin-bottom:13px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 13px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+.btn:hover{border-color:#c3ccd2}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+.btn.ng{color:var(--red);border-color:#f3c6bf}
+.btn.mini{padding:5px 10px;font-size:12px}
+input[type=date],input[type=text],textarea,select.f{border:1px solid var(--line);border-radius:9px;padding:9px 10px;font:inherit;font-size:14px;background:#fff;width:100%;color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+.tabs{display:flex;gap:6px;background:#eceff1;border:1px solid var(--line);border-radius:11px;padding:4px;margin-bottom:13px}
+.tabs button{flex:1;border:0;background:transparent;font:inherit;font-size:13px;font-weight:700;color:var(--sub);border-radius:8px;padding:9px 0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
+.tabs button.on{background:#fff;color:var(--green);box-shadow:0 1px 3px rgba(0,0,0,.09)}
+.tabs .bdg{background:var(--red);color:#fff;border-radius:999px;font-size:10.5px;padding:1px 7px;font-weight:800}
+.card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:14px 15px;margin-bottom:11px}
+.card h3{margin:0 0 3px;font-size:15px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.card .meta{font-size:12px;color:var(--sub);margin-bottom:9px}
+.st{font-size:11px;border-radius:999px;padding:2px 10px;font-weight:800;white-space:nowrap}
+.st.wait{background:#fff6e0;color:#8a5a06}
+.st.ok{background:var(--green-l);color:var(--green-d)}
+.st.ng{background:#fdeeeb;color:#9b3324}
+.kind{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 9px;color:var(--sub)}
+.amt{font-weight:900;font-size:15px}
+.body{font-size:13.5px;white-space:pre-wrap;margin:6px 0 10px}
+.steps{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 10px}
+.step{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;background:#fafbfc}
+.step.now{border-color:var(--amber);background:#fffaf0;font-weight:700}
+.step.ok{border-color:#bfe0cf;background:var(--green-l);color:var(--green-d)}
+.step.ng{border-color:#f0cdc6;background:#fdeeeb;color:#9b3324}
+.step i{width:7px;height:7px;border-radius:50%;background:#c6ced6}
+.step.ok i{background:var(--green)}.step.now i{background:var(--amber)}.step.ng i{background:var(--red)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cmt{font-size:12.5px;background:#f8f9fa;border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-top:8px}
+.fld{margin-bottom:11px}
+.fld label{display:block;font-size:12px;color:var(--sub);font-weight:700;margin-bottom:4px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:620px){.row2{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:12.5px;cursor:pointer}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+.mini-l{font-size:11.5px;color:var(--sub)}
+.line{background:#eafaf0;border:1px solid #bfe9cf;border-radius:10px;padding:10px 12px;font-size:12.5px;margin-top:9px;white-space:pre-wrap}
+.empty{color:var(--sub);font-size:13px;padding:18px 0;text-align:center}
+.lgv{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;padding:18px;z-index:60}
+.lgv.on{display:flex}
+.lgc{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 22px;width:100%;max-width:360px;text-align:center}
+.lgc h2{margin:0 0 14px;font-size:18px}
+.lgc p{margin:0 0 14px;font-size:13px;color:var(--sub)}
+.lgc select,.lgc input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px;margin-bottom:10px}
+.lgc .btn{width:100%;justify-content:center}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(14px);background:#1f2328;color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.22s;z-index:70}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.busy{position:fixed;inset:0;background:rgba(243,245,246,.72);-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px);display:none;align-items:center;justify-content:center;z-index:200}
+.busy.on{display:flex}
+.busy .bcard{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:16px 22px;display:flex;align-items:center;gap:12px}
+.busy .bt{font-size:13px;font-weight:700}
+.bsp{width:18px;height:18px;border:2px solid #dfe3e6;border-top-color:var(--green);border-radius:50%;animation:bsp .8s linear infinite;display:inline-block}
+@keyframes bsp{to{transform:rotate(360deg)}}
+header .back{font:inherit;font-size:12.5px;font-weight:700;color:#fff;background:rgba(255,255,255,.16);
+  border:1px solid rgba(255,255,255,.32);border-radius:9px;padding:6px 12px;cursor:pointer;white-space:nowrap;margin-right:10px}
+header .back:hover{background:rgba(255,255,255,.26)}
+</style></head>
+<body>
+
+<header><div class="in">
+  <button type="button" class="back" id="backBtn" onclick="goBackApp()" title="営業管理システムにもどる">← もどる</button>
+  <h1>承認</h1>
+  <span class="sp"></span>
+  <span class="who" id="whoWrap" style="display:none"><span id="whoName"></span><button type="button" onclick="chName()">変える</button></span>
+</div></header>
+
+<div class="wrap">
+  <div class="note" id="banner">● 読み込み中…</div>
+
+  <div class="tabs">
+    <button id="tb1" class="on" onclick="setTab('in')">承認する <span class="bdg" id="bd1" style="display:none">0</span></button>
+    <button id="tb2" onclick="setTab('mine')">自分の申請</button>
+    <button id="tb3" onclick="setTab('all')">ぜんぶ</button>
+    <button id="tb4" onclick="setTab('new')">＋ 申請する</button>
+  </div>
+
+  <div id="view"></div>
+</div>
+
+<div class="lgv" id="loginView">
+  <div class="lgc">
+    <h2>承認</h2>
+    <p>あなたの名前を選んでください</p>
+    <select id="lgSel"><option value="">— 選んでください —</option></select>
+    <button class="btn pri" id="lgGo" disabled onclick="lgLogin()">はじめる</button>
+    <p class="mini-l" style="margin-top:12px;text-align:left">営業管理システムと<b>同じログイン</b>です。どちらで入っても同じで、一度入れば次からこの画面は出ません。</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="busy" id="busy"><div class="bcard"><span class="bsp"></span><span class="bt" id="busyT">送信中…</span></div></div>
+
+<script>
+/* =========================================================
+   承認（サンプル）
+   ・ログインは営業管理システムと共通（cookie / localStorage の eigyo_me）
+   ・保存はいまこのパソコンの中。GASを貼れば全員で共有されます
+     （用意する関数：getShinsei / addShinsei / actShinsei）
+   ========================================================= */
+var GAS_URL="https://script.google.com/macros/s/AKfycbyw2jiKYjytfEjtWhtTB_PbjT8I8SZ7KrtaJ4XJL4xK4S-eO9EYzthrwltsf6PuUMzxvg/exec";
+var LS={app:"shonin_apps", me:"eigyo_me"};
+var MEM=[], ME="", APPS=[], TAB="in";
+var KINDS=["経費精算","出張","休暇","発注","見積の提出","値引き","立替","その他"];
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); setTimeout(function(){t.classList.remove("on");},2200); }
+function yen(n){ n=String(n==null?"":n).replace(/[^0-9]/g,""); return n?Number(n).toLocaleString("ja-JP"):""; }
+function ymd(d){ d=d||new Date(); return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
+function nowStr(){ var d=new Date(); return ymd(d)+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2); }
+function fmtD(s){ var p=String(s||"").slice(0,10).split("-"); return p.length===3?((+p[1])+"/"+(+p[2])):""; }
+
+/* ---------- ログイン（営業管理と共通） ---------- */
+function getCk(n){ try{ var m=document.cookie.match("(?:^|; )"+String(n).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"=([^;]*)"); return m?decodeURIComponent(m[1]):""; }catch(e){ return ""; } }
+function setCk(n,v,d){ try{ document.cookie=n+"="+encodeURIComponent(v)+"; expires="+new Date(Date.now()+d*864e5).toUTCString()+"; path=/; SameSite=Lax"; }catch(e){} }
+function delCk(n){ try{ document.cookie=n+"=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/"; }catch(e){} }
+function meGet(){ var v=getCk(LS.me); if(!v){ try{ v=localStorage.getItem(LS.me)||""; }catch(e){} } return v||""; }
+function meSet(n){ ME=n||""; try{ localStorage.setItem(LS.me,ME); }catch(e){} setCk(LS.me,ME,365); }
+function showWho(){ var w=$("whoWrap"); w.style.display=ME?"flex":"none"; $("whoName").textContent=ME||""; }
+function gate(){ $("loginView").classList.toggle("on", !ME); }
+function chName(){ meSet(""); delCk(LS.me); showWho(); gate(); lgFill(); }
+function lgFill(){
+  var s=$("lgSel"); if(!s) return; var keep=s.value;
+  s.innerHTML='<option value="">— 選んでください —</option>'+MEM.map(function(n){ return '<option>'+esc(n)+'</option>'; }).join("");
+  if(keep) s.value=keep;
+  s.onchange=function(){ $("lgGo").disabled=!s.value; };
+  $("lgGo").disabled=!s.value;
+}
+function lgLogin(){ var v=$("lgSel").value; if(!v) return; meSet(v); showWho(); gate(); draw(); toast(v+" さんで入りました"); }
+
+/* ---------- 営業管理システムへもどる（会議室と同じ作り） ---------- */
+function goBackApp(){
+  var m=String(location.search||"").match(/[?&]from=([a-z]+)/);
+  var v=m?m[1]:"";
+  try{
+    var b=JSON.parse(sessionStorage.getItem("eigyo_back")||"null");
+    if(b && b.u){ location.href = b.u + "#v=" + (v || b.v || "dash"); return; }
+  }catch(e){}
+  location.href = "./" + (v ? "#v="+v : "");
+}
+(function(){
+  var fromApp=false;
+  try{ fromApp = (document.referrer && document.referrer.indexOf(location.origin)===0) || /[?&]from=/.test(location.search); }catch(e){}
+  if(!fromApp){ var b=document.getElementById("backBtn"); if(b) b.style.display="none"; }
+})();
+/* ---------- クラウド（GAS）とのやりとり ---------- */
+var ONLINE=false, BUSY=0;
+function gasCall(fn,args){
+  return fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:fn,args:args||[]})})
+    .then(function(r){ return r.json(); })
+    .then(function(j){ if(j&&j.ok) return j.result; throw new Error((j&&j.error)||"失敗しました"); });
+}
+function busyOn(w){ BUSY++; var b=$("busy"); if(b){ var t=$("busyT"); if(t&&w) t.textContent=w; b.classList.add("on"); } }
+function busyOff(){ BUSY=Math.max(0,BUSY-1); if(BUSY>0) return; var b=$("busy"); if(b) b.classList.remove("on"); }
+/* GASは差し戻しを「名前」で返すので、画面の形（誰が・理由）にそろえる */
+function appNorm(a){
+  a=a||{};
+  if(a.ng && typeof a.ng==="string") a.ng={by:a.ng, why:String(a.cmt||"")};
+  a.need=a.need||[]; a.done=a.done||[];
+  return a;
+}
+function reloadApps(cb){
+  gasCall("getShinsei",[]).then(function(list){
+    ONLINE=true; APPS=(list||[]).map(appNorm); save(); draw();
+    $("banner").innerHTML='<b>クラウドにつながっています。</b>申請は全員で共有されます。';
+    $("banner").style.borderLeftColor="#1f6f54";
+    if(cb) cb(true);
+  }).catch(function(e){ offline(String(e&&e.message||e)); if(cb) cb(false); });
+}
+/* ---------- 読み込み ---------- */
+function lsGet(k,d){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function save(){ lsSet(LS.app, APPS); }
+
+function boot(){
+  APPS=lsGet(LS.app,null) || seed();
+  ME=meGet();
+  loadMembers();
+  showWho(); gate(); draw();
+}
+function seed(){
+  var t=ymd();
+  return [];   /* 見本は置かない（本番で動くので、実際の申請だけを出す） */
+}
+function loadMembers(){
+  MEM=[]; lgFill();   /* 名前はクラウドの名簿からだけ（この公開ファイルには名前を書かない） */
+  fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:"getMembers",args:[]})})
+  .then(function(r){return r.json();}).then(function(j){
+    var ms=(j&&j.ok)?(j.result||[]):[];
+    var names=ms.map(function(m){ return String(m["氏名"]||"").trim(); }).filter(Boolean);
+    if(names.length){ MEM=names; lgFill(); draw(); }
+  }).catch(function(){});
+  reloadApps();
+}
+function offline(why){
+  ONLINE=false;
+  $("banner").innerHTML='<b>クラウドにつながりませんでした。</b>いまの申請は<b>このパソコンの中にだけ</b>残ります（ほかの人には見えません）。'
+    +'<br>通信がもどったら、画面をひらき直してください。'
+    +(why?'<br><span style="color:#9aa4ae;font-size:11.5px">理由：'+esc(why)+'</span>':'');
+  $("banner").style.borderLeftColor="#b45309";
+}
+
+/* ---------- 状態 ---------- */
+function stOf(a){
+  if(a.ng) return "ng";
+  var need=a.need||[], done=a.done||[];
+  return need.every(function(n){ return done.indexOf(n)>=0; }) ? "ok" : "wait";
+}
+function stLabel(a){ return {wait:"承認待ち", ok:"承認ずみ", ng:"差し戻し"}[stOf(a)]; }
+function turnOf(a){                     /* いま誰の番か（順番に回す） */
+  var need=a.need||[], done=a.done||[];
+  if(a.order){ for(var i=0;i<need.length;i++){ if(done.indexOf(need[i])<0) return need[i]; } return ""; }
+  return need.filter(function(n){ return done.indexOf(n)<0; }).join("・");
+}
+function myTurn(a){
+  if(a.ng) return false;
+  var need=a.need||[], done=a.done||[];
+  if(need.indexOf(ME)<0 || done.indexOf(ME)>=0) return false;
+  if(a.order){ return turnOf(a)===ME; }
+  return true;
+}
+function inbox(){ return APPS.filter(myTurn); }
+
+/* ---------- 画面 ---------- */
+function setTab(t){ TAB=t; draw(); }
+function draw(){
+  ["tb1","tb2","tb3","tb4"].forEach(function(id,i){ $(id).classList.toggle("on", ["in","mine","all","new"][i]===TAB); });
+  var n=inbox().length; var b=$("bd1"); b.style.display=n?"":"none"; b.textContent=n;
+  var v=$("view"); v.innerHTML="";
+  if(!ME){ return; }
+  if(TAB==="new"){ v.appendChild(formEl()); bindForm(); return; }
+  var list = TAB==="in" ? inbox()
+           : TAB==="mine" ? APPS.filter(function(a){ return a.who===ME; })
+           : APPS.slice();
+  list.sort(function(x,y){ return String(y.at||"").localeCompare(String(x.at||"")); });
+  if(!list.length){
+    var e=document.createElement("div"); e.className="empty";
+    e.textContent = TAB==="in" ? "あなたが承認するものはありません。" : (TAB==="mine" ? "自分の申請はまだありません。" : "まだ申請がありません。");
+    v.appendChild(e); return;
+  }
+  list.forEach(function(a){ v.appendChild(cardEl(a)); });
+}
+function cardEl(a){
+  var st=stOf(a), c=document.createElement("div"); c.className="card";
+  var steps=(a.need||[]).map(function(n){
+    var ok=(a.done||[]).indexOf(n)>=0;
+    var cls = a.ng&&a.ng.by===n ? "ng" : (ok?"ok":(turnOf(a)===n||!a.order?"now":""));
+    return '<span class="step '+cls+'"><i></i>'+esc(n)+(ok?" 済":"")+'</span>';
+  }).join("");
+  c.innerHTML='<h3><span class="st '+st+'">'+stLabel(a)+'</span>'+esc(a.title||"（件名なし）")+'<span class="kind">'+esc(a.kind||"")+'</span></h3>'
+    +'<div class="meta">'+esc(a.who)+'　'+esc(a.at||"")+(a.when?'　希望日 '+fmtD(a.when):'')+'</div>'
+    +(a.amt?'<div class="amt">¥'+esc(a.amt)+'</div>':'')
+    +(a.body?'<div class="body">'+esc(a.body)+'</div>':'')
+    +'<div class="steps">'+steps+'</div>';
+  if(a.ng) c.innerHTML+='<div class="cmt">🔙 <b>'+esc(a.ng.by)+'</b> が差し戻しました：'+esc(a.ng.why||"（理由なし）")+'</div>';
+  if(myTurn(a)){
+    var acts=document.createElement("div"); acts.className="acts";
+    var ok=document.createElement("button"); ok.className="btn pri"; ok.textContent="承認する";
+    ok.onclick=function(){ doOk(a); };
+    var ng=document.createElement("button"); ng.className="btn ng"; ng.textContent="差し戻す";
+    ng.onclick=function(){ var w=prompt("差し戻す理由を書いてください"); if(w===null) return; doNg(a,w); };
+    acts.appendChild(ok); acts.appendChild(ng);
+    c.appendChild(acts);
+  }
+  return c;
+}
+function doOk(a){
+  if(!ONLINE){ a.done=(a.done||[]).concat([ME]); save(); draw(); toast("⚠ クラウドにつながっていません（この端末にだけ残ります）"); return; }
+  busyOn("承認中…");
+  gasCall("actShinsei",[a.id, ME, "ok", ""]).then(function(r){
+    busyOff();
+    if(r && r.ok===false){ toast(r.error||"承認できませんでした"); reloadApps(); return; }
+    toast((r&&r.state==="ok") ? "承認しました（すべて承認ずみ・申請した人に通知）" : "承認しました（次の人に通知しました）");
+    reloadApps();
+  }).catch(function(e){ busyOff(); toast("エラー："+((e&&e.message)||e)); });
+}
+function doNg(a,why){
+  if(!ONLINE){ a.ng={by:ME, why:(why||"").trim(), at:nowStr()}; save(); draw(); toast("⚠ クラウドにつながっていません（この端末にだけ残ります）"); return; }
+  busyOn("差し戻し中…");
+  gasCall("actShinsei",[a.id, ME, "ng", (why||"").trim()]).then(function(r){
+    busyOff();
+    if(r && r.ok===false){ toast(r.error||"差し戻せませんでした"); reloadApps(); return; }
+    toast("差し戻しました（申請した人に通知）");
+    reloadApps();
+  }).catch(function(e){ busyOff(); toast("エラー："+((e&&e.message)||e)); });
+}
+
+/* ---------- 申請フォーム ---------- */
+var sel={kind:"経費精算", need:[], order:false};
+function formEl(){
+  var f=document.createElement("div"); f.className="card";
+  f.innerHTML='<h3>申請する</h3>'
+    +'<div class="fld"><label>種類</label><div class="chips" id="fKinds"></div>'
+      +'<input type="text" id="fKindFree" placeholder="ここに書けば、ほかの種類でもOK" style="margin-top:8px"></div>'
+    +'<div class="fld"><label>件名</label><input type="text" id="fTitle" placeholder="例：〇〇商事 訪問の交通費"></div>'
+    +'<div class="row2"><div class="fld"><label>金額（任意）</label><input type="text" id="fAmt" inputmode="numeric" placeholder="例：4,820"></div>'
+      +'<div class="fld"><label>希望日（任意）</label><input type="date" id="fWhen"></div></div>'
+    +'<div class="fld"><label>内容</label><textarea id="fBody" placeholder="何を・なぜ・いくら"></textarea></div>'
+    +'<div class="fld"><label>承認してもらう人（押して選ぶ・何人でも）</label><div class="chips" id="fNeed"></div></div>'
+    +'<label class="mini-l" style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><input type="checkbox" id="fOrder"> 選んだ順に回す（上から1人ずつ）</label>'
+    +'<div id="fLine"></div>'
+    +'<div class="acts" style="margin-top:12px"><button class="btn pri" id="fGo">この内容で申請する</button>'
+      +'<button class="btn" onclick="setTab(\'mine\')">やめる</button></div>';
+  return f;
+}
+function bindForm(){
+  if(!$("fKinds")) return;
+  (function(){
+    drawKinds(); drawNeed();
+    $("fAmt").oninput=function(){ this.value=yen(this.value); linePrev(); };
+    ["fTitle","fBody"].forEach(function(id){ $(id).oninput=linePrev; });
+    $("fKindFree").oninput=function(){ if(this.value.trim()){ sel.kind=this.value.trim(); drawKinds(); linePrev(); } };
+    $("fOrder").onchange=function(){ sel.order=this.checked; linePrev(); };
+    $("fGo").onclick=submit;
+    linePrev();
+  })();
+}
+function drawKinds(){
+  $("fKinds").innerHTML=KINDS.map(function(k){ return '<span class="chip'+(sel.kind===k?" on":"")+'" onclick="pickKind(\''+esc(k)+'\')">'+esc(k)+'</span>'; }).join("");
+}
+function pickKind(k){ sel.kind=k; if($("fKindFree")) $("fKindFree").value=""; drawKinds(); linePrev(); }
+function drawNeed(){
+  $("fNeed").innerHTML=MEM.filter(function(n){ return n!==ME; }).map(function(n){
+    return '<span class="chip'+(sel.need.indexOf(n)>=0?" on":"")+'" onclick="pickNeed(\''+esc(n)+'\')">'+esc(n)+(sel.order&&sel.need.indexOf(n)>=0?" "+(sel.need.indexOf(n)+1):"")+'</span>';
+  }).join("");
+}
+function pickNeed(n){
+  var i=sel.need.indexOf(n);
+  if(i>=0) sel.need.splice(i,1); else sel.need.push(n);
+  drawNeed(); linePrev();
+}
+function linePrev(){
+  var h=$("fLine"); if(!h) return;
+  if(!sel.need.length){ h.innerHTML='<div class="mini-l">承認してもらう人を選ぶと、その人に届くLINEの文面がここに出ます。</div>'; return; }
+  var to = sel.order ? sel.need[0] : sel.need.join("・");
+  h.innerHTML='<div class="line"><b>'+esc(to)+' さんに届きます</b>\n'
+    +'【承認のお願い】'+esc(sel.kind)+'\n'
+    +esc(($("fTitle")&&$("fTitle").value)||"（件名なし）")+'\n'
+    +(($("fAmt")&&$("fAmt").value)?('金額：¥'+esc($("fAmt").value)+'\n'):'')
+    +'申請：'+esc(ME)+'\n'
+    +'▼ ひらく\nhttps://marubeni-shimada.github.io/eigyo-tool/shonin.html</div>';
+}
+function submit(){
+  var t=($("fTitle").value||"").trim();
+  if(!t){ $("fTitle").focus(); toast("件名を書いてください"); return; }
+  if(!sel.need.length){ toast("承認してもらう人を選んでください"); return; }
+  var rec={ id:"S"+Date.now().toString(36), who:ME, kind:sel.kind, title:t,
+    amt:($("fAmt").value||"").trim(), body:($("fBody").value||"").trim(), when:$("fWhen").value||"",
+    need:sel.need.slice(), done:[], ng:null, order:!!sel.order, at:nowStr() };
+  if(!ONLINE){
+    APPS.push(rec); save(); sel={kind:"経費精算", need:[], order:false};
+    setTab("mine"); toast("⚠ クラウドにつながっていません（この端末にだけ残ります）"); return;
+  }
+  busyOn("申請中…");
+  gasCall("addShinsei",[rec]).then(function(r){
+    busyOff();
+    if(r && r.ok===false){ toast(r.error||"申請できませんでした"); return; }
+    sel={kind:"経費精算", need:[], order:false};
+    setTab("mine");
+    toast("申請しました（"+(rec.order?rec.need[0]:rec.need.join("・"))+" さんに通知）");
+    reloadApps();
+  }).catch(function(e){ busyOff(); toast("エラー："+((e&&e.message)||e)); });
+}
+
+boot();
+</script>
+</body>
+</html>

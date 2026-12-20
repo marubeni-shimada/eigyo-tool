@@ -606,6 +606,7 @@ select.scell{cursor:pointer}
     <div class="ri" data-v="estimate"><svg viewBox="0 0 24 24"><path d="M6 3h9l5 5v13H6z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg><span>見積請求</span></div>
     <div class="ri" data-v="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg><span>カレンダー</span></div>
     <div class="ri" id="railKaigi" title="会議室予約（別の画面で開きます）"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 20h10M12 18v2M8 9h8M8 13h5"/></svg><span>会議室</span></div>
+    <div class="ri" id="railShonin" title="承認・稟議（別の画面で開きます）"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="m9 13 2.2 2.2L16 10.5"/></svg><span>承認</span></div>
     <div class="ri" data-v="report"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 16v-4M12 16V9M16 16v-6"/></svg><span>報告書</span><i class="soon"></i></div>
     <div class="ri" data-v="bi"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg><span>分析</span></div>
     <div class="sp"></div>
@@ -798,10 +799,16 @@ select.scell{cursor:pointer}
 var GAS_URL = "https://script.google.com/macros/s/AKfycbyw2jiKYjytfEjtWhtTB_PbjT8I8SZ7KrtaJ4XJL4xK4S-eO9EYzthrwltsf6PuUMzxvg/exec";
 /* ===== 会議室予約（別画面）。同じ場所に kaigi.html を置くので相対パスでよい ===== */
 var KAIGI_URL = "kaigi.html";
+var SHONIN_URL = "shonin.html";
 /* いま開いているページ（レールで "on" が付いている項目）を返す */
 function curView(){ try{ var n=document.querySelector(".rail .ri.on[data-v]"); return (n&&n.dataset.v)||"dash"; }catch(e){ return "dash"; } }
 /* 会議室へ：新しいタブを開かず、同じ画面で切り替える（タブの行き来が苦手な人のため）。
    どのページから来たかを ?from= で渡し、会議室の「もどる」で同じ場所へ帰す。 */
+function openShonin(){
+  var v=curView();
+  try{ sessionStorage.setItem("eigyo_back", JSON.stringify({u:location.pathname+location.search, v:v})); }catch(e){}
+  location.href = SHONIN_URL+(SHONIN_URL.indexOf("?")<0?"?":"&")+"from="+encodeURIComponent(v);
+}
 function openKaigi(){
   var v=curView();
   /* 帰り道を控えておく（本番はローダーのindex.html、手元は営業管理システム.html と場所が違うため） */
@@ -3697,7 +3704,7 @@ function exportAnken(){
    ・空っぽ＝ぜんぶ開ける（いままでの人はそのまま）
    ・画面の出し分けは「間違って触らないための仕切り」です（鍵ではありません） */
 var PAGEDEF=[{v:"dash",n:"ダッシュ"},{v:"kanban",n:"案件"},{v:"nippou",n:"日報"},{v:"customer",n:"顧客"},
-             {v:"estimate",n:"見積請求"},{v:"calendar",n:"カレンダー"},{v:"kaigi",n:"会議室"},
+             {v:"estimate",n:"見積請求"},{v:"calendar",n:"カレンダー"},{v:"kaigi",n:"会議室"},{v:"shonin",n:"承認"},
              {v:"report",n:"報告書"},{v:"bi",n:"分析"},{v:"admin",n:"管理者"},{v:"settings",n:"設定"}];
 function pgName(v){ for(var i=0;i<PAGEDEF.length;i++){ if(PAGEDEF[i].v===v) return PAGEDEF[i].n; } return ""; }
 function parsePages(x){ var t=String(x==null?"":x).trim(); if(!t) return null;   // null＝ぜんぶ
@@ -3713,6 +3720,7 @@ function applyPages(){
     var ok=canPage(d.v);
     if(d.v==="admin"){ try{ ok = ok && isAdmin(); }catch(e){} }
     if(d.v==="kaigi"){ var k=document.getElementById("railKaigi"); if(k) k.style.display=ok?"":"none"; return; }
+    if(d.v==="shonin"){ var sh=document.getElementById("railShonin"); if(sh) sh.style.display=ok?"":"none"; return; }
     var ri=document.querySelector('.rail .ri[data-v="'+d.v+'"]'); if(ri) ri.style.display=ok?"":"none";
     var ba=document.querySelector('#btmnav a[data-v="'+d.v+'"]'); if(ba) ba.style.display=ok?"":"none";
   });
@@ -4707,6 +4715,13 @@ function bindMobileNav(){
   var kb=document.getElementById("railKaigi");
   if(kb) kb.onclick=function(){
     openKaigi();
+    var rail=document.getElementById("rail"), sc=document.getElementById("railScrim");
+    if(rail) rail.classList.remove("open"); if(sc) sc.classList.remove("on");
+  };
+  // レール「承認」→ 承認・稟議を別の画面で開く（会議室と同じ作り）
+  var sb=document.getElementById("railShonin");
+  if(sb) sb.onclick=function(){
+    openShonin();
     var rail=document.getElementById("rail"), sc=document.getElementById("railScrim");
     if(rail) rail.classList.remove("open"); if(sc) sc.classList.remove("on");
   };
