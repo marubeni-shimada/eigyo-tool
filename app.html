@@ -34,6 +34,9 @@ body{font-family:"Noto Sans JP",-apple-system,"Hiragino Kaku Gothic ProN",sans-s
 .ri svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7}
 .ri span{font-size:8.5px;font-weight:500;line-height:1.1;text-align:center}
 .ri .soon{position:absolute;top:3px;right:8px;width:5px;height:5px;border-radius:50%;background:#e0a020}
+.ri.lk{opacity:.42}
+.ri.lk .lki{position:absolute;top:3px;left:5px;line-height:0}
+.ri.lk .lki svg{width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:2.2}
 .rail .sp{flex:1}
 /* メイン */
 .wrap{display:flex;flex-direction:column;min-width:0;overflow:hidden}
@@ -591,6 +594,7 @@ select.scell{cursor:pointer}
     <h2 id="npTtl">会議室予約だけ使えます</h2>
     <p id="npSub">このアカウントで開けるのは会議室予約だけです。</p>
     <button class="go" id="npGo" onclick="openKaigi()">会議室予約をひらく</button>
+    <button class="go" id="npGo2" onclick="openShonin()" style="display:none;margin-top:8px">承認・稟議をひらく</button>
     <div class="hint">ページを増やしたいときは、管理者に伝えてください。</div>
   </div>
 </div>
@@ -736,11 +740,23 @@ select.scell{cursor:pointer}
   <div class="modal" style="max-width:460px">
     <div class="mh"><h3 id="pgTitle">開けるページ</h3><span class="x" onclick="pgClose()">×</span></div>
     <div class="mb">
-      <p class="amut" style="margin-top:0">チェックを入れたページだけが、その人の画面に出ます。<b>外したページは、そもそも開けません</b>（案件を外せば、案件を変えられません）。</p>
+      <p class="amut" style="margin-top:0">チェックを入れたページだけ、その人が開けます。<b>外したページはメニューに残りますが、鍵マークが付いて開けません</b>（押すと「管理者に問い合わせてください」と出ます）。案件を外せば、案件を変えられません。</p>
       <div class="arow" style="margin-bottom:10px"><button class="btn sm" onclick="pgPreset('all')">ぜんぶ入れる</button><button class="btn sm" onclick="pgPreset('eigyo')">営業のひと</button><button class="btn sm" onclick="pgPreset('kaigi')">会議室だけ</button></div>
       <div id="pgList"></div>
     </div>
     <div class="mf"><button class="btn" onclick="pgClose()">やめる</button><button class="btn pri" onclick="pgSave()">これにする</button></div>
+  </div>
+</div>
+
+<!-- 開けないページを押したとき -->
+<div class="scrim" id="lkScrim">
+  <div class="modal" style="max-width:380px">
+    <div class="mh"><h3 id="lkTtl">このページは開けません</h3><span class="x" onclick="lkClose()">×</span></div>
+    <div class="mb">
+      <p style="margin:0 0 6px;font-size:14px;line-height:1.7">このアカウントでは <b id="lkPg">このページ</b> を開けません。</p>
+      <p style="margin:0;font-size:13px;line-height:1.7;color:var(--mut)">使いたいときは、<b>管理者に問い合わせてください</b>。管理者が「社員マスタ」でチェックを入れると、すぐ開けるようになります。</p>
+    </div>
+    <div class="mf"><button class="btn pri" onclick="lkClose()">とじる</button></div>
   </div>
 </div>
 
@@ -3527,6 +3543,7 @@ $("v-estimate").innerHTML=estimateHtml();
 document.querySelectorAll(".rail .ri").forEach(function(n){n.onclick=function(){
   if(!n.dataset.v) return;                      // 「新規作成」「会議室」など、画面を切り替えない項目
   if(n.dataset.v==="admin" && !isAdmin()){ try{toast("管理者のみ利用できます");}catch(e){} return; }
+  try{ if(!canPage(n.dataset.v)){ lkMsg(n.dataset.v); return; } }catch(e){}
   document.querySelectorAll(".rail .ri").forEach(function(x){x.classList.remove("on");});
   n.classList.add("on");
   var v=n.dataset.v;
@@ -3719,33 +3736,64 @@ function applyPages(){
   PAGEDEF.forEach(function(d){
     var ok=canPage(d.v);
     if(d.v==="admin"){ try{ ok = ok && isAdmin(); }catch(e){} }
-    if(d.v==="kaigi"){ var k=document.getElementById("railKaigi"); if(k) k.style.display=ok?"":"none"; return; }
-    if(d.v==="shonin"){ var sh=document.getElementById("railShonin"); if(sh) sh.style.display=ok?"":"none"; return; }
-    var ri=document.querySelector('.rail .ri[data-v="'+d.v+'"]'); if(ri) ri.style.display=ok?"":"none";
-    var ba=document.querySelector('#btmnav a[data-v="'+d.v+'"]'); if(ba) ba.style.display=ok?"":"none";
+    /* 管理者だけは今までどおり「隠す」。ほかは消さずに鍵マークを付けて、押したら理由を出す */
+    if(d.v==="admin"){ var ad=document.querySelector('.rail .ri[data-v="admin"]'); if(ad) ad.style.display=ok?"":"none"; return; }
+    if(d.v==="kaigi"){ lkMark(document.getElementById("railKaigi"), ok); return; }
+    if(d.v==="shonin"){ lkMark(document.getElementById("railShonin"), ok); return; }
+    lkMark(document.querySelector('.rail .ri[data-v="'+d.v+'"]'), ok);
+    lkMark(document.querySelector('#btmnav a[data-v="'+d.v+'"]'), ok);
   });
   var rn=document.getElementById("railNew"); if(rn) rn.style.display=canPage("nippou")?"":"none";   // 日報が無い人は「新規作成」も出さない
   var ka=canPage("kanban");   // 案件が無い人には「案件を追加」も出さない
   document.querySelectorAll('button[onclick="openDeal()"]').forEach(function(b){ b.style.display=ka?"":"none"; });
   /* 営業の画面を1つも開けない人（会議室だけの人など）には、案内だけ出す */
-  var anyv=false; PAGEDEF.forEach(function(d){ if(d.v!=="kaigi" && canPage(d.v)) anyv=true; });
+  var anyv=false; PAGEDEF.forEach(function(d){
+    if(d.v==="kaigi"||d.v==="shonin") return;                      // 別の画面なので数えない
+    if(d.v==="admin"){ try{ if(!isAdmin()) return; }catch(e){ return; } }
+    if(canPage(d.v)) anyv=true; });
   var np=document.getElementById("noPage");
   if(np){
     np.style.display=(ME && !anyv)?"flex":"none";
-    var k=canPage("kaigi");
-    var t=document.getElementById("npTtl"), u=document.getElementById("npSub"), g=document.getElementById("npGo");
-    if(t) t.textContent=k?"会議室予約だけ使えます":"開けるページがありません";
-    if(u) u.textContent=k?"このアカウントで開けるのは会議室予約だけです。":"このアカウントには、まだページが割り当てられていません。";
+    var k=canPage("kaigi"), sh2=canPage("shonin");
+    var t=document.getElementById("npTtl"), u=document.getElementById("npSub"),
+        g=document.getElementById("npGo"), g2=document.getElementById("npGo2");
+    var ttl = (k&&sh2) ? "会議室予約と承認が使えます" : k ? "会議室予約だけ使えます" : sh2 ? "承認だけ使えます" : "開けるページがありません";
+    var sub = (k||sh2) ? "このアカウントで開けるのは、下のボタンの画面だけです。ほかのページを使いたいときは、管理者に問い合わせてください。"
+                       : "このアカウントには、まだページが割り当てられていません。管理者に問い合わせてください。";
+    if(t) t.textContent=ttl;
+    if(u) u.textContent=sub;
     if(g) g.style.display=k?"":"none";
+    if(g2) g2.style.display=sh2?"":"none";
   }
   var cur=document.querySelector(".view.on");
   if(cur){ var v=cur.id.replace(/^v-/,"");
     if(!canPage(v)){ var first=null;
-      PAGEDEF.forEach(function(d){ if(first||d.v==="kaigi"||!canPage(d.v)) return; var ri=document.querySelector('.rail .ri[data-v="'+d.v+'"]'); if(ri && ri.style.display!=="none") first=ri; });
+      PAGEDEF.forEach(function(d){ if(first||d.v==="kaigi"||d.v==="shonin"||!canPage(d.v)) return; if(d.v==="admin"){ try{ if(!isAdmin()) return; }catch(e){ return; } } var ri=document.querySelector('.rail .ri[data-v="'+d.v+'"]'); if(ri) first=ri; });
       if(first) first.click();
     }
   }
 }
+/* 開けないページに鍵マークを付ける（消さずに残す＝あることは分かるようにする） */
+var LK_SVG='<i class="lki"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></i>';
+function lkMark(el, ok){
+  if(!el) return;
+  el.style.display="";
+  el.classList.toggle("lk", !ok);
+  var i=el.querySelector(".lki");
+  if(!ok && !i){ el.insertAdjacentHTML("beforeend", LK_SVG); }
+  if(ok && i){ i.parentNode.removeChild(i); }
+  if(el.getAttribute("data-t0")===null) el.setAttribute("data-t0", el.title||"");   // もとの説明を1回だけ覚える
+  el.title = ok ? (el.getAttribute("data-t0")||"") : "このページは開けません（管理者に問い合わせてください）";
+}
+/* 「開けません」のお知らせを出す */
+function lkMsg(v){
+  var n=pgName(v)||"このページ";
+  var lng={dash:"ホーム（ダッシュ）",kaigi:"会議室予約",shonin:"承認・稟議"}[v]||n;
+  var a=document.getElementById("lkPg"); if(a) a.textContent=lng;
+  var t=document.getElementById("lkTtl"); if(t) t.textContent=n+" は開けません";
+  var sc=document.getElementById("lkScrim"); if(sc) sc.classList.add("on");
+}
+function lkClose(){ var sc=document.getElementById("lkScrim"); if(sc) sc.classList.remove("on"); }
 /* 管理者の「開けるページ」設定 */
 var PG_I=-1;
 function pgOpen(i){
@@ -3830,7 +3878,7 @@ function renderAdmin(){
       +'<button class="btn pri" id="meGo">このユーザーでログイン</button>'
       +(ME?'<span class="aok">ログイン中：'+aesc(ME)+'</span>':'<span class="amut" style="margin:0">未ログイン</span>')+'</div></div>'
     +'<div class="acard"><h3>社員マスタ</h3>'
-      +'<p class="amut">日報を書く人・通知を受け取る人を登録します。初期値は<b>既存の日報・案件の担当者名から自動で収集</b>しました（'+MEMBERS.length+'人）。過不足はここで直してください。<br><b>「日報必須」</b>にチェックした人だけ、未提出カレンダー／未提出アラートの対象になります（チェックを外すと対象外）。<br>通知は<b>2つに分かれています</b>。<b>「日報の通知」</b>＝夕方にその日の提出・未提出をまとめて受け取る人（管理者向け）。<b>「会議室の通知」</b>＝自分が参加者に入った会議の予約が届く（ふだんはONのままで大丈夫）。<br><b>会議室予約だけ使う人（総務・工事など）は、下の「＋ 会議室だけの人を追加」で足してください。</b>日報必須が外れた状態で入るので、<b>未提出カレンダーにも夕方のまとめにも出てきません</b>。<br><b>「日報を確認する」</b>＝チェックした人の日報一覧に<b>「確認した」ボタン</b>が出ます。押すと日報に「✓ 確認済 お名前（日付）」が付き、書いた本人にも見えます。<b>確認は人ごと</b>なので、チェックした人がそれぞれ押せます。<b>全員のチェックを外せば、この機能は出てきません。</b><br><b>売上目標は、ここではなく「分析」タブの「🎯 目標を入れる」で、月ごとに入れます。</b>粗利目標は売上目標×粗利率で自動です。<br><b>「会社メール」</b>＝<b>Teamsのお知らせを届ける宛先</b>です（いつもTeamsで使っているアドレス）。空の人にはTeamsのお知らせが届きません。<br><b>「開けるページ」</b>＝その人の画面に出すページを選びます。<b>外したページは開けません</b>（案件を外せば案件を変えられません）。何も触らなければ<b>ぜんぶ</b>のままです。</p>'
+      +'<p class="amut">日報を書く人・通知を受け取る人を登録します。初期値は<b>既存の日報・案件の担当者名から自動で収集</b>しました（'+MEMBERS.length+'人）。過不足はここで直してください。<br><b>「日報必須」</b>にチェックした人だけ、未提出カレンダー／未提出アラートの対象になります（チェックを外すと対象外）。<br>通知は<b>2つに分かれています</b>。<b>「日報の通知」</b>＝夕方にその日の提出・未提出をまとめて受け取る人（管理者向け）。<b>「会議室の通知」</b>＝自分が参加者に入った会議の予約が届く（ふだんはONのままで大丈夫）。<br><b>会議室予約だけ使う人（総務・工事など）は、下の「＋ 会議室だけの人を追加」で足してください。</b>日報必須が外れた状態で入るので、<b>未提出カレンダーにも夕方のまとめにも出てきません</b>。<br><b>「日報を確認する」</b>＝チェックした人の日報一覧に<b>「確認した」ボタン</b>が出ます。押すと日報に「✓ 確認済 お名前（日付）」が付き、書いた本人にも見えます。<b>確認は人ごと</b>なので、チェックした人がそれぞれ押せます。<b>全員のチェックを外せば、この機能は出てきません。</b><br><b>売上目標は、ここではなく「分析」タブの「🎯 目標を入れる」で、月ごとに入れます。</b>粗利目標は売上目標×粗利率で自動です。<br><b>「会社メール」</b>＝<b>Teamsのお知らせを届ける宛先</b>です（いつもTeamsで使っているアドレス）。空の人にはTeamsのお知らせが届きません。<br><b>「開けるページ」</b>＝<b>チェックで選びます</b>（右の「ぜんぶ」などを押すと出ます）。外したページはメニューに残りますが<b>鍵マークが付いて開けません</b>（押した人には「管理者に問い合わせてください」と出ます）。何も触らなければ<b>ぜんぶ</b>のままです。<b>Teams（Microsoft）から自動で入った人は、最初は「会議室」と「承認」だけ</b>になります。</p>'
       +'<table class="atbl"><thead><tr><th style="width:150px">氏名</th><th style="width:110px">役割</th><th style="width:230px">LINE ID</th><th style="width:200px">会社メール</th><th class="ctr" style="width:108px;white-space:nowrap">日報を確認する</th><th class="ctr" style="width:90px">日報必須</th><th class="ctr" style="width:108px">日報の通知</th><th class="ctr" style="width:108px">会議室の通知</th><th style="width:150px">開けるページ</th><th style="width:70px"></th></tr></thead><tbody>'+rows+'</tbody></table>'
       +'<datalist id="roleList"><option>営業</option><option>部長</option><option>管理者</option><option>総務</option><option>工事</option><option>土木</option></datalist>'
       +'<div class="arow"><button class="btn" id="mAdd">＋ 社員を追加</button><button class="btn" id="mAddK">＋ 会議室だけの人を追加</button><button class="btn" id="mMailBulk">会社メールをまとめて入れる</button><button class="btn pri" id="mSave">保存</button><span class="amut" id="mMsg" style="margin:0"></span></div>'
@@ -4714,6 +4762,7 @@ function bindMobileNav(){
   // レール「会議室」→ 会議室予約を別の画面で開く（営業ツールとは別アプリ）
   var kb=document.getElementById("railKaigi");
   if(kb) kb.onclick=function(){
+    try{ if(!canPage("kaigi")){ lkMsg("kaigi"); return; } }catch(e){}
     openKaigi();
     var rail=document.getElementById("rail"), sc=document.getElementById("railScrim");
     if(rail) rail.classList.remove("open"); if(sc) sc.classList.remove("on");
@@ -4721,6 +4770,7 @@ function bindMobileNav(){
   // レール「承認」→ 承認・稟議を別の画面で開く（会議室と同じ作り）
   var sb=document.getElementById("railShonin");
   if(sb) sb.onclick=function(){
+    try{ if(!canPage("shonin")){ lkMsg("shonin"); return; } }catch(e){}
     openShonin();
     var rail=document.getElementById("rail"), sc=document.getElementById("railScrim");
     if(rail) rail.classList.remove("open"); if(sc) sc.classList.remove("on");
