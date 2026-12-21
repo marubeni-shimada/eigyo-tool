@@ -866,9 +866,28 @@ try{
     var _h=document.querySelector("#loginView .hint"); if(_h) _h.style.display="none";
   }
 }catch(e){}
+/* 返事が来ないまま「保存中…」で固まらないように、45秒であきらめる。
+   番号(id)で見分けるので押し直しても2件にならない日報・案件と、読むだけのものだけ（取り込みなど長いものは待つ） */
+var GAS_WAIT=45000;
+/* 一覧を読んでいる最中に日報・案件を書いたら、届いた一覧は古い。
+   そのまま出すと、消したものが戻ったり、書いたものが消えて見えるので、読み直す */
+var WR_N=0;
 function gasCallRaw(fn, args){
-  return fetch(GAS_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({fn:fn, args:args||[]})})
-    .then(function(r){return r.json();})
+  if(/^(add|update|delete)(Nippou|Anken)$/.test(fn)){
+    WR_N++; return gasSend(fn,args).then(function(r){ WR_N++; return r; }, function(e){ WR_N++; throw e; });
+  }
+  if(!/^(getCore|getReports|getReportsRange|getAllData)$/.test(fn)) return gasSend(fn,args);
+  var left=4, go=function(){ var n=WR_N; return gasSend(fn,args).then(function(r){ return (WR_N!==n && --left>0) ? go() : r; }); };
+  return go();
+}
+function gasSend(fn, args){
+  var p=fetch(GAS_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({fn:fn, args:args||[]})})
+    .then(function(r){return r.json();});
+  if(/^get|^(add|update|delete)(Nippou|Anken)$/.test(fn)){
+    var tm, late=new Promise(function(_,ng){ tm=setTimeout(function(){ ng(new Error("返事がありません。電波を確認してください")); }, GAS_WAIT); });
+    p=Promise.race([p,late]).then(function(j){ clearTimeout(tm); return j; }, function(e){ clearTimeout(tm); throw e; });
+  }
+  return p
     .then(function(j){ if(!j.ok) throw new Error(j.error||"エラー"); return j.result; });
 }
 /* ===== 保存中のローディング =====
@@ -1008,7 +1027,16 @@ function checkStillMember(){
     if(b) b.innerHTML='<b>'+aesc(was)+' さんは名簿にありません。</b><br>管理者に確認するか、上の<b>「はじめての人」</b>から登録してください。'; }catch(e){}
   return true;
 }
+/* この端末に覚えている「だれか」を、通信より先に読む。
+   前は案件が届いてから読んでいたので、名簿が先に届くと「まだ入っていない」と見なして
+   LINEのログイン画面へ飛ばし、書きかけの日報が消えていた（2026-12-21） */
+function recallMe(){
+  if(location.search.indexOf("login=1")>=0) return;
+  try{ if(!ME) ME=localStorage.getItem(LS_ME)||getCk("eigyo_me")||""; }catch(e){ if(!ME) ME=getCk("eigyo_me")||""; }
+  try{ if(!LINE_USERID) LINE_USERID=localStorage.getItem(LS_LINEUID)||getCk("eigyo_uid")||""; }catch(e){}
+}
 function boot(){
+  recallMe();
   if(cacheLoad()){ try{ afterLoad("キャッシュ表示・最新に更新中…"); }catch(e){} }  // 前回分を即表示→裏で最新に更新
   var membersOK=false, coreOK=false;
   // ① 社員だけ先に軽く取得→ログインを速く・確実に
@@ -4926,6 +4954,7 @@ function tryLiffLogin(){
   var go=function(){
     try{
       liff.init({liffId:LIFF_ID}).then(function(){
+        if(ME){ LIFF_PENDING=false; return; }          /* 待っている間に入れていたら飛ばさない */
         if(!liff.isLoggedIn()){ liff.login(); return; }
         return liff.getProfile().then(function(p){
           LINE_USERID=p.userId; LINE_NAME=p.displayName;
