@@ -34,6 +34,9 @@ body{font-family:"Noto Sans JP",-apple-system,"Hiragino Kaku Gothic ProN",sans-s
 .ri svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7}
 .ri span{font-size:8.5px;font-weight:500;line-height:1.1;text-align:center}
 .ri .soon{position:absolute;top:3px;right:8px;width:5px;height:5px;border-radius:50%;background:#e0a020}
+.rtc{display:inline-block;border:1px solid #e5e7eb;background:#fff;border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer;user-select:none}
+.rtc.on{background:#1f6f54;border-color:#1f6f54;color:#fff;font-weight:700}
+.ri .rbd{position:absolute;top:2px;right:7px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#d93025;color:#fff;font-size:10px;font-weight:700;line-height:16px;text-align:center}
 .ri.lk{opacity:.42}
 .ri.lk .lki{position:absolute;top:3px;left:5px;line-height:0}
 .ri.lk .lki svg{width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:2.2}
@@ -594,7 +597,7 @@ select.scell{cursor:pointer}
     <h2 id="npTtl">会議室予約だけ使えます</h2>
     <p id="npSub">このアカウントで開けるのは会議室予約だけです。</p>
     <button class="go" id="npGo" onclick="openKaigi()">会議室予約をひらく</button>
-    <button class="go" id="npGo2" onclick="openShonin()" style="display:none;margin-top:8px">承認・稟議をひらく</button>
+    <button class="go" id="npGo2" onclick="openShonin()" style="display:none;margin-top:8px">稟議書をひらく</button>
     <div class="hint">ページを増やしたいときは、管理者に伝えてください。</div>
   </div>
 </div>
@@ -610,7 +613,7 @@ select.scell{cursor:pointer}
     <div class="ri" data-v="estimate"><svg viewBox="0 0 24 24"><path d="M6 3h9l5 5v13H6z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg><span>見積請求</span></div>
     <div class="ri" data-v="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg><span>カレンダー</span></div>
     <div class="ri" id="railKaigi" title="会議室予約（別の画面で開きます）"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 20h10M12 18v2M8 9h8M8 13h5"/></svg><span>会議室</span></div>
-    <div class="ri" id="railShonin" title="承認・稟議（別の画面で開きます）"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="m9 13 2.2 2.2L16 10.5"/></svg><span>承認</span></div>
+    <div class="ri" id="railShonin" title="稟議書（別の画面で開きます）"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="m9 13 2.2 2.2L16 10.5"/></svg><span>稟議書</span><b class="rbd" id="shBd" style="display:none"></b></div>
     <div class="ri" data-v="report"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 16v-4M12 16V9M16 16v-6"/></svg><span>報告書</span><i class="soon"></i></div>
     <div class="ri" data-v="bi"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg><span>分析</span></div>
     <div class="sp"></div>
@@ -3721,14 +3724,16 @@ function exportAnken(){
    ・空っぽ＝ぜんぶ開ける（いままでの人はそのまま）
    ・画面の出し分けは「間違って触らないための仕切り」です（鍵ではありません） */
 var PAGEDEF=[{v:"dash",n:"ダッシュ"},{v:"kanban",n:"案件"},{v:"nippou",n:"日報"},{v:"customer",n:"顧客"},
-             {v:"estimate",n:"見積請求"},{v:"calendar",n:"カレンダー"},{v:"kaigi",n:"会議室"},{v:"shonin",n:"承認"},
+             {v:"estimate",n:"見積請求"},{v:"calendar",n:"カレンダー"},{v:"kaigi",n:"会議室"},{v:"shonin",n:"承認",t:"稟議書"},
              {v:"report",n:"報告書"},{v:"bi",n:"分析"},{v:"admin",n:"管理者"},{v:"settings",n:"設定"}];
 function pgName(v){ for(var i=0;i<PAGEDEF.length;i++){ if(PAGEDEF[i].v===v) return PAGEDEF[i].n; } return ""; }
+/* 画面に出す名前。n は社員シートに保存している言葉なので変えない（変えると、いまの人が開けなくなる） */
+function pgLabel(n){ for(var i=0;i<PAGEDEF.length;i++){ if(PAGEDEF[i].n===n) return PAGEDEF[i].t||n; } return n; }
 function parsePages(x){ var t=String(x==null?"":x).trim(); if(!t) return null;   // null＝ぜんぶ
   return t.split(/[、,]/).map(function(z){return z.trim();}).filter(Boolean); }
 function pagesText(p){ if(!p) return "ぜんぶ"; if(!p.length) return "（なし）";
   if(p.length>=PAGEDEF.length) return "ぜんぶ";
-  return p.length<=2 ? p.join("・") : (p.slice(0,2).join("・")+" ほか"+(p.length-2)); }
+  return p.length<=2 ? p.map(pgLabel).join("・") : (p.slice(0,2).map(pgLabel).join("・")+" ほか"+(p.length-2)); }
 function myPages(){ for(var i=0;i<MEMBERS.length;i++){ if(String(MEMBERS[i].name||"").trim()===ME) return MEMBERS[i].pages||null; } return null; }
 function canPage(v){ var p=myPages(); if(!p) return true; return p.indexOf(pgName(v))>=0; }
 function applyPages(){
@@ -3757,7 +3762,7 @@ function applyPages(){
     var k=canPage("kaigi"), sh2=canPage("shonin");
     var t=document.getElementById("npTtl"), u=document.getElementById("npSub"),
         g=document.getElementById("npGo"), g2=document.getElementById("npGo2");
-    var ttl = (k&&sh2) ? "会議室予約と承認が使えます" : k ? "会議室予約だけ使えます" : sh2 ? "承認だけ使えます" : "開けるページがありません";
+    var ttl = (k&&sh2) ? "会議室予約と稟議書が使えます" : k ? "会議室予約だけ使えます" : sh2 ? "稟議書だけ使えます" : "開けるページがありません";
     var sub = (k||sh2) ? "このアカウントで開けるのは、下のボタンの画面だけです。ほかのページを使いたいときは、管理者に問い合わせてください。"
                        : "このアカウントには、まだページが割り当てられていません。管理者に問い合わせてください。";
     if(t) t.textContent=ttl;
@@ -3788,9 +3793,9 @@ function lkMark(el, ok){
 /* 「開けません」のお知らせを出す */
 function lkMsg(v){
   var n=pgName(v)||"このページ";
-  var lng={dash:"ホーム（ダッシュ）",kaigi:"会議室予約",shonin:"承認・稟議"}[v]||n;
+  var lng={dash:"ホーム（ダッシュ）",kaigi:"会議室予約",shonin:"稟議書"}[v]||n;
   var a=document.getElementById("lkPg"); if(a) a.textContent=lng;
-  var t=document.getElementById("lkTtl"); if(t) t.textContent=n+" は開けません";
+  var t=document.getElementById("lkTtl"); if(t) t.textContent=pgLabel(n)+" は開けません";
   var sc=document.getElementById("lkScrim"); if(sc) sc.classList.add("on");
 }
 function lkClose(){ var sc=document.getElementById("lkScrim"); if(sc) sc.classList.remove("on"); }
@@ -3801,7 +3806,7 @@ function pgOpen(i){
   document.getElementById("pgTitle").textContent=(m.name||"この人")+" が開けるページ";
   document.getElementById("pgList").innerHTML=PAGEDEF.map(function(d){
     var on = cur ? (cur.indexOf(d.n)>=0) : true;
-    return '<label class="arow" style="margin:0 0 2px;gap:9px"><input type="checkbox" class="pgck" value="'+aesc(d.n)+'"'+(on?" checked":"")+'> <span style="font-size:13.5px">'+aesc(d.n)+'</span></label>';
+    return '<label class="arow" style="margin:0 0 2px;gap:9px"><input type="checkbox" class="pgck" value="'+aesc(d.n)+'"'+(on?" checked":"")+'> <span style="font-size:13.5px">'+aesc(d.t||d.n)+'</span></label>';
   }).join("");
   document.getElementById("pgScrim").classList.add("on");
 }
@@ -3816,6 +3821,104 @@ function pgSave(){
   var on=[]; document.querySelectorAll("#pgList .pgck").forEach(function(c){ if(c.checked) on.push(c.value); });
   if(MEMBERS[PG_I]) MEMBERS[PG_I].pages = (on.length>=PAGEDEF.length) ? null : on;   // ぜんぶ＝空っぽで保存
   saveAdmin(); renderAdmin(); pgClose(); try{ applyPages(); }catch(e){}
+}
+
+/* ===== 稟議書：自分が承認する番の件数を、メニューに赤い数字で出す =====
+   開いたとき・画面に戻ってきたとき・5分ごとに数え直す（失敗しても何も出さないだけ） */
+var SHB_T=0;
+function shBadge(){
+  var b=document.getElementById("shBd"); if(!b) return;
+  if(!ME || !canPage("shonin")){ b.style.display="none"; return; }
+  SHB_T=Date.now();
+  gasCallRaw("getShinsei").then(function(list){
+    var n=(list||[]).filter(function(a){
+      var need=a.need||[], left=need.filter(function(x){ return (a.done||[]).indexOf(x)<0; });
+      return !a.ng && (a.order ? left[0]===ME : left.indexOf(ME)>=0);
+    }).length;
+    b.textContent=n>99?"99+":n; b.style.display=n?"":"none";
+  }).catch(function(){});
+}
+setTimeout(shBadge,2500);
+setInterval(function(){ if(!document.hidden) shBadge(); },300000);
+document.addEventListener("visibilitychange",function(){ if(!document.hidden && Date.now()-SHB_T>20000) shBadge(); });
+window.addEventListener("pageshow",function(e){ if(e.persisted) shBadge(); });
+
+/* ===== 稟議書の承認者（部署ごと） =====
+   ・ここ（管理者）で、部署ごとに承認する人と順番を決める
+   ・申請する人は「どこの稟議書か」を選ぶだけ。承認者は選ばない
+   ・クラウド（スプレッドシートの「承認ルート」）に置いて全員で共有する */
+var ROUTES=[], ROUTES_LOADED=false, ROUTES_NG=false;
+function rtLoad(){
+  gasCall("getRoutes").then(function(list){
+    ROUTES=(list||[]); ROUTES_LOADED=true; ROUTES_NG=false;
+    if(!ROUTES.length) ROUTES=["営業部","土木部","その他"].map(function(n){ return {name:n,need:[],order:true}; });   /* はじめての人のために枠だけ出す */
+    rtDraw();
+  }).catch(function(){ ROUTES_LOADED=true; ROUTES_NG=true; rtDraw(); });
+}
+function rtRows(){
+  if(!ROUTES_LOADED) return '<tr><td colspan="4" class="amut">読み込み中…</td></tr>';
+  if(ROUTES_NG) return '<tr><td colspan="4" class="amut">読み込めませんでした。画面を開き直してください（いまの登録を消さないよう、保存は止めています）。</td></tr>';
+  if(!ROUTES.length) return '<tr><td colspan="4" class="amut">まだありません。「＋ 部署を追加」で作れます。</td></tr>';
+  var names=MEMBERS.map(function(m){ return String(m.name||"").trim(); }).filter(Boolean);
+  return ROUTES.map(function(r,i){
+    var need=r.need||[];
+    /* 名簿から消えた人も出す（押せば外せる） */
+    var all=names.concat(need.filter(function(n){ return names.indexOf(n)<0; }));
+    var chips=all.map(function(n){
+      var at=need.indexOf(n), gone=names.indexOf(n)<0;
+      return '<span class="rtc'+(at>=0?" on":"")+'" data-rp="'+i+'" data-rn="'+aesc(n)+'">'+(r.order&&at>=0?(at+1)+" ":"")+aesc(n)+(gone?"（名簿にいません）":"")+'</span>';
+    }).join(" ");
+    return '<tr>'
+      +'<td><input class="ain" data-ri="'+i+'" data-rk="name" value="'+aesc(r.name||"")+'" placeholder="例：営業部"></td>'
+      +'<td style="line-height:2.1"><div style="font-size:13px;font-weight:700;line-height:1.6;margin-bottom:4px">'+(need.length?aesc(need.join(r.order?" → ":"・")):'<span class="amut" style="margin:0;font-weight:400">まだ選ばれていません</span>')+'</div>'+chips+'</td>'
+      +'<td class="ctr"><input type="checkbox" data-ri="'+i+'" data-rk="order"'+(r.order?" checked":"")+'></td>'
+      +'<td><button class="btn mini" data-rd="'+i+'">削除</button></td></tr>';
+  }).join("");
+}
+/* この表だけ描き直す（ほかの欄の書きかけを消さない） */
+function rtDraw(){
+  var b=$("rtBody"); if(!b) return;
+  b.innerHTML=rtRows();
+  b.querySelectorAll("[data-ri]").forEach(function(el){
+    el.oninput=el.onchange=function(){
+      var r=ROUTES[+el.dataset.ri]; if(!r) return;
+      if(el.dataset.rk==="name"){ if(r.name!==el.value){ r.name=el.value; rtMsg("まだ保存していません",1); } }
+      else if(r.order!==el.checked){ r.order=el.checked; rtDraw(); rtMsg("まだ保存していません",1); }
+    };
+  });
+  b.querySelectorAll("[data-rp]").forEach(function(el){
+    el.onclick=function(){
+      var r=ROUTES[+el.dataset.rp]; if(!r) return; r.need=r.need||[];
+      var at=r.need.indexOf(el.dataset.rn);
+      if(at>=0) r.need.splice(at,1); else r.need.push(el.dataset.rn);
+      rtDraw(); rtMsg("まだ保存していません",1);
+    };
+  });
+  b.querySelectorAll("[data-rd]").forEach(function(el){
+    el.onclick=function(){
+      var i=+el.dataset.rd, r=ROUTES[i]; if(!r) return;
+      if(!confirm("「"+(r.name||"この部署")+"」を消しますか。")) return;
+      ROUTES.splice(i,1); rtDraw(); rtMsg("まだ保存していません",1);
+    };
+  });
+}
+function rtMsg(t,warn){ var m=$("rtMsg"); if(m){ m.textContent=t; m.style.color=warn?"#b45309":"#1f6f54"; } }
+function rtSave(){
+  if(!ROUTES_LOADED || ROUTES_NG){ rtMsg("登録を読み込めていないので、保存できません。画面を開き直してください",1); return; }
+  var seen={}, ng="";
+  ROUTES.forEach(function(r){
+    var n=String(r.name||"").trim();
+    if(ng) return;
+    if(!n) ng="部署の名前が空の行があります";
+    else if(seen[n]) ng="「"+n+"」が2つあります";
+    else if(!(r.need||[]).length) ng="「"+n+"」の承認する人を選んでください（使わないなら削除）";
+    seen[n]=1;
+  });
+  if(ng){ rtMsg(ng,1); return; }
+  ROUTES.forEach(function(r){ r.name=String(r.name).trim(); });
+  rtMsg("保存中…");
+  gasCall("saveRoutes",[ROUTES]).then(function(){ rtMsg("保存しました"); })
+    .catch(function(e){ rtMsg("保存できませんでした："+((e&&e.message)||e),1); });
 }
 
 /* ===== 管理者：社員マスタ／ログイン（仮）／通知先 ===== */
@@ -3896,10 +3999,15 @@ function renderAdmin(){
       +'<div id="kjList" style="display:flex;flex-wrap:wrap;gap:6px"></div>'
       +'<div id="kjPool" style="margin-top:10px"></div>'
       +'<div class="arow" style="margin-top:10px"><button class="btn pri" id="kjSave">保存</button><span class="amut" id="kjMsg" style="margin:0"></span></div></div>'
+    +'<div class="acard"><h3>稟議書の承認者</h3>'
+      +'<p class="amut">部署ごとに、稟議書を承認する人を決めます。名前を<b>押した順に</b>回ります。もう一度押すと外れます。<br>'
+      +'申請する人は「営業部」「土木部」などを選ぶだけで、ここで決めた人に届きます。<b>「順番に回す」</b>を外すと、全員に同時に届きます。</p>'
+      +'<table class="atbl"><thead><tr><th style="width:150px">部署</th><th>承認する人</th><th class="ctr" style="width:100px">順番に回す</th><th style="width:70px"></th></tr></thead><tbody id="rtBody"></tbody></table>'
+      +'<div class="arow"><button class="btn" id="rtAdd">＋ 部署を追加</button><button class="btn pri" id="rtSave">保存</button><span class="amut" id="rtMsg" style="margin:0"></span></div></div>'
     +'<div class="acard"><h3>通知</h3>'
       +'<label class="arow" style="margin:0"><input type="checkbox" id="notiOn"'+(NOTI.on?" checked":"")+'> <span style="font-size:13.5px">日報の通知を使う</span></label>'
       +'<p class="amut" style="margin-top:10px"><b>日報は1件ごとに送りません。</b>夕方17時に、その日の「提出◯人／未提出◯人」を<b>まとめて1通</b>送ります（日報は月150件ほどあり、1件ごとに送るとLINEの無料枠200通/月を使い切ってしまうため）。<br>'
-      +'<b>会議室は予約されたらすぐ</b>、その会議の参加者に届きます（予約した本人には届きません）。</p>'
+      +'<b>会議室は予約されたらすぐ</b>、その会議の<b>参加者と予約した本人</b>に届きます。<b>直したとき・消したとき</b>も届き、変わったところが出ます（参加者から外した人にも届きます）。何も変えずに保存したときは飛びません。</p>'
       +'<div style="font-size:13px">日報のまとめを受け取る人：<b>'+(notiTargets().map(function(m){return aesc(m.name);}).join("、")||"（未設定）")+'</b>'
       +'<br>会議室の通知を受け取る人：<b>'+(kaigiTargets().length)+'人</b></div>'
       +'<p class="amut" style="margin-top:9px">夕方のまとめは、GASで <code>setupDigest</code> を1回実行すると毎日動きます。</p></div>';
@@ -4079,6 +4187,10 @@ function renderAdmin(){
   host.querySelectorAll("[data-mdel]").forEach(function(b){
     b.onclick=function(){ var i=+b.dataset.mdel; if(!confirm(MEMBERS[i].name+" を削除しますか？")) return; MEMBERS.splice(i,1); saveAdmin(); renderAdmin(); };
   });
+  /* 稟議書の承認者 */
+  rtDraw(); if(!ROUTES_LOADED) rtLoad();
+  var ra=$("rtAdd"); if(ra) ra.onclick=function(){ if(!ROUTES_LOADED||ROUTES_NG) return; ROUTES.push({name:"",need:[],order:true}); rtDraw(); rtMsg("まだ保存していません",1); };
+  var rs=$("rtSave"); if(rs) rs.onclick=rtSave;
   var ad=$("mAdd"); if(ad) ad.onclick=function(){ MEMBERS.push({name:"",role:"営業",line:"",noti:false,kaigi:true,need:true}); saveAdmin(); renderAdmin(); };
   var ak=$("mAddK"); if(ak) ak.onclick=function(){ MEMBERS.push({name:"",role:"",line:"",noti:false,kaigi:true,need:false,pages:["会議室"]}); saveAdmin(); renderAdmin(); };   /* 会議室だけ＝日報必須オフ＋会議室しか開けない */
   var mb=$("mMailBulk"); if(mb) mb.onclick=function(){ var b=$("mMailBox"); if(b) b.style.display=(b.style.display==="none"?"":"none"); };

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>承認</title>
+<title>稟議書</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 :root{--green:#1f6f54;--green-d:#174f3c;--green-l:#e7f3ee;--ink:#1f2328;--sub:#707a82;--line:#e4e7ea;--bg:#f3f5f6;--blue:#2563eb;--red:#c02718;--amber:#b45309}
@@ -72,12 +72,29 @@ textarea{min-height:70px;resize:vertical}
 header .back{font:inherit;font-size:12.5px;font-weight:700;color:#fff;background:rgba(255,255,255,.16);
   border:1px solid rgba(255,255,255,.32);border-radius:9px;padding:6px 12px;cursor:pointer;white-space:nowrap;margin-right:10px}
 header .back:hover{background:rgba(255,255,255,.26)}
+/* 稟議書のプレビュー */
+.pv{background:#eef1f3;border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0 10px;overflow:hidden}
+.pvin{position:relative;overflow:hidden;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12);margin:0 auto;max-width:720px}
+.pvt{font-size:12px;font-weight:700;color:var(--sub);margin:0 0 7px}
+.rd{display:none;margin:8px 0 10px;border-top:1px solid var(--line)}
+.ovm{color:#b45309;font-size:12.5px;font-weight:700;margin-top:4px}#fForm .ov{border-color:#d97706}
+.miss{border-color:#c02718!important;background:#fff8f7}.msm{color:#c02718;font-size:12.5px;font-weight:700;margin-top:4px}
+.kept{font-size:12.5px;color:var(--sub);margin:0 0 12px}.kept button{font:inherit;color:var(--green);background:none;border:0;text-decoration:underline;cursor:pointer;padding:0 4px}
+.rd div{padding:8px 2px;border-bottom:1px solid var(--line);font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.rd small{display:block;font-size:11.5px;color:var(--sub);font-weight:700}
+.rd.on{display:block}
+.acts+.acts{margin-top:10px}
+.pvw{position:fixed;inset:0;background:rgba(20,26,30,.55);z-index:80;display:none;overflow:auto;padding:14px}
+.pvw.on{display:block}
+.pvb{max-width:760px;margin:0 auto;background:#fff;border-radius:13px;padding:12px 14px}
+.pvh{display:flex;align-items:center;gap:8px;position:sticky;top:-14px;background:#fff;padding:6px 0;z-index:2}
+.pvh b{flex:1;font-size:15px}
 </style></head>
 <body>
 
 <header><div class="in">
   <button type="button" class="back" id="backBtn" onclick="goBackApp()" title="営業管理システムにもどる">← もどる</button>
-  <h1>承認</h1>
+  <h1>稟議書</h1>
   <span class="sp"></span>
   <span class="who" id="whoWrap" style="display:none"><span id="whoName"></span><button type="button" onclick="chName()">変える</button></span>
 </div></header>
@@ -97,7 +114,7 @@ header .back:hover{background:rgba(255,255,255,.26)}
 
 <div class="lgv" id="loginView">
   <div class="lgc">
-    <h2>承認</h2>
+    <h2>稟議書</h2>
     <p>あなたの名前を選んでください</p>
     <select id="lgSel"><option value="">— 選んでください —</option></select>
     <button class="btn pri" id="lgGo" disabled onclick="lgLogin()">はじめる</button>
@@ -110,19 +127,50 @@ header .back:hover{background:rgba(255,255,255,.26)}
 
 <script>
 /* =========================================================
-   承認（サンプル）
+   稟議書（申請 → 承認）
    ・ログインは営業管理システムと共通（cookie / localStorage の eigyo_me）
-   ・保存はいまこのパソコンの中。GASを貼れば全員で共有されます
-     （用意する関数：getShinsei / addShinsei / actShinsei）
+   ・申請はクラウド（スプレッドシートの「承認」）に保存して全員で共有
+     （使う関数：getShinsei / addShinsei / actShinsei / redoShinsei / getRoutes）
    ========================================================= */
 var GAS_URL="https://script.google.com/macros/s/AKfycbyw2jiKYjytfEjtWhtTB_PbjT8I8SZ7KrtaJ4XJL4xK4S-eO9EYzthrwltsf6PuUMzxvg/exec";
-var LS={app:"shonin_apps", me:"eigyo_me"};
+var LS={app:"shonin_apps", me:"eigyo_me", route:"shonin_route", draft:"shonin_draft"};
 var MEM=[], ME="", APPS=[], TAB="in";
 var KINDS=["経費精算","出張","休暇","発注","見積の提出","値引き","立替","その他"];
+var ROUTES=[], ROUTES_ST="load";   /* 回し方のパターン（営業・土木 など。クラウドで共有） */
+
+/* ===== 稟議書の様式 =====
+   原本＝参照データ/稟議書/●稟議書原紙2026.7.29営業稟議書改訂.xlsx（営業部）
+   欄の名前・並びは原本のまま。様式が増えたら、ここに足すだけで画面もPDFも増える。 */
+var YOSHIKI = {
+  "営業（接待）": {
+    title:"営　業　稟　議　書",
+    fields:[
+      {k:"payday", n:"支払予定日",   t:"date"},
+      {k:"payto",  n:"支払先（予定）", t:"text", ph:"例：割烹 〇〇"},
+      {k:"amount", n:"支払額（予算）", t:"yen",  ph:"例：48,000"},
+      {k:"settai", n:"接待先",        t:"text", ph:"例：〇〇建設株式会社"},
+      {k:"members",n:"参加者",        t:"text", ph:"例：先方3名／当社2名（山田・川井）"},
+      {k:"salesPrev", opt:1, n:"接待先 前期売上高",   t:"yen", ph:"例：12,400,000"},
+      {k:"salesGoal", opt:1, n:"接待先 今期売上目標", t:"yen", ph:"例：15,000,000"},
+      {k:"kakawari", opt:1, n:"接待先との関わり",    t:"text", ph:"例：生コン・骨材の継続取引先（10年）"},
+      {k:"reason",   n:"具体的な理由",        t:"area", ph:"何のために・どうしたいのか"}
+    ]
+  },
+  "営業（物品）": {
+    title:"稟　議　書",
+    fields:[
+      {k:"payto",  n:"支払先（予定）", t:"text", ph:"例：〇〇商事株式会社"},
+      {k:"amount", n:"支払額（予算）", t:"yen",  ph:"例：128,000"},
+      {k:"hinmei", n:"品名",          t:"area", ph:"買うものを書いてください"},
+      {k:"reason", n:"支払理由",      t:"area", ph:"何のために必要か"}
+    ]
+  }
+};
+var YKEYS = Object.keys(YOSHIKI);
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); setTimeout(function(){t.classList.remove("on");},2200); }
+function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); setTimeout(function(){t.classList.remove("on");},3200); }
 function yen(n){ n=String(n==null?"":n).replace(/[^0-9]/g,""); return n?Number(n).toLocaleString("ja-JP"):""; }
 function ymd(d){ d=d||new Date(); return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
 function nowStr(){ var d=new Date(); return ymd(d)+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2); }
@@ -144,7 +192,7 @@ function lgFill(){
   s.onchange=function(){ $("lgGo").disabled=!s.value; };
   $("lgGo").disabled=!s.value;
 }
-function lgLogin(){ var v=$("lgSel").value; if(!v) return; meSet(v); showWho(); gate(); draw(); toast(v+" さんで入りました"); }
+function lgLogin(){ var v=$("lgSel").value; if(!v) return; meSet(v); if(TAB==="new") sel=draftLoad(""); showWho(); gate(); draw(); toast(v+" さんで入りました"); }
 
 /* ---------- 営業管理システムへもどる（会議室と同じ作り） ---------- */
 function goBackApp(){
@@ -187,7 +235,7 @@ function appNorm(a){
 }
 function reloadApps(cb){
   gasCall("getShinsei",[]).then(function(list){
-    ONLINE=true; APPS=(list||[]).map(appNorm); save(); draw();
+    ONLINE=true; APPS=(list||[]).map(appNorm); save(); refresh();
     $("banner").innerHTML='<b>クラウドにつながっています。</b>申請は全員で共有されます。';
     $("banner").style.borderLeftColor="#1f6f54";
     if(cb) cb(true);
@@ -201,6 +249,7 @@ function save(){ lsSet(LS.app, APPS); }
 function boot(){
   APPS=lsGet(LS.app,null) || seed();
   ME=meGet();
+  if(TAB==="new" && ME) sel=draftLoad("");
   loadMembers();
   showWho(); gate(); draw();
 }
@@ -214,13 +263,14 @@ function loadMembers(){
   .then(function(r){return r.json();}).then(function(j){
     var ms=(j&&j.ok)?(j.result||[]):[];
     var names=ms.map(function(m){ return String(m["氏名"]||"").trim(); }).filter(Boolean);
-    if(names.length){ MEM=names; lgFill(); draw(); }
+    if(names.length){ MEM=names; lgFill(); refresh(); }
   }).catch(function(){});
+  gasCall("getRoutes").then(function(list){ ROUTES=(list||[]); ROUTES_ST="ok"; drawRoutes(); }).catch(function(){ ROUTES_ST="ng"; drawRoutes(); });
   reloadApps();
 }
 function offline(why){
   ONLINE=false;
-  $("banner").innerHTML='<b>クラウドにつながりませんでした。</b>いまの申請は<b>このパソコンの中にだけ</b>残ります（ほかの人には見えません）。'
+  $("banner").innerHTML='<b>クラウドにつながりませんでした。</b>いまは申請も承認もできません。書きかけの内容は、このパソコンに残ります。'
     +'<br>通信がもどったら、画面をひらき直してください。'
     +(why?'<br><span style="color:#9aa4ae;font-size:11.5px">理由：'+esc(why)+'</span>':'');
   $("banner").style.borderLeftColor="#b45309";
@@ -248,10 +298,13 @@ function myTurn(a){
 function inbox(){ return APPS.filter(myTurn); }
 
 /* ---------- 画面 ---------- */
-function setTab(t){ TAB=t; draw(); }
+function setTab(t){ TAB=t; if(t==="new") sel=draftLoad(""); draw(); window.scrollTo(0,0); }
+function badge(){ var n=ME?inbox().length:0, b=$("bd1"); b.style.display=n?"":"none"; b.textContent=n; }
+/* 裏で読み込みが終わったとき。申請を書いている途中なら、画面は作り直さない（書いた字が消えるため） */
+function refresh(){ if(TAB==="new" && $("fTitle")){ badge(); drawRoutes(); return; } draw(); }
 function draw(){
   ["tb1","tb2","tb3","tb4"].forEach(function(id,i){ $(id).classList.toggle("on", ["in","mine","all","new"][i]===TAB); });
-  var n=inbox().length; var b=$("bd1"); b.style.display=n?"":"none"; b.textContent=n;
+  badge();
   var v=$("view"); v.innerHTML="";
   if(!ME){ return; }
   if(TAB==="new"){ v.appendChild(formEl()); bindForm(); return; }
@@ -277,8 +330,28 @@ function cardEl(a){
     +'<div class="meta">'+esc(a.who)+'　'+esc(a.at||"")+(a.when?'　希望日 '+fmtD(a.when):'')+'</div>'
     +(a.amt?'<div class="amt">¥'+esc(a.amt)+'</div>':'')
     +(a.body?'<div class="body">'+esc(a.body)+'</div>':'')
+    +(a.yoshiki?'<div class="mini-l" style="margin:2px 0 6px">'+((a.form||{})._route?'<b>'+esc(a.form._route)+'</b>　':'')+'様式：<b>'+esc(a.yoshiki)+'</b>'+rgBrief(a)+'</div>':'')
     +'<div class="steps">'+steps+'</div>';
-  if(a.ng) c.innerHTML+='<div class="cmt">🔙 <b>'+esc(a.ng.by)+'</b> が差し戻しました：'+esc(a.ng.why||"（理由なし）")+'</div>';
+  if(a.ng) c.innerHTML+='<div class="cmt"><b>'+esc(a.ng.by)+'</b> が差し戻しました：'+esc(a.ng.why||"（理由なし）")+'</div>';
+  var acts0=document.createElement("div"); acts0.className="acts";
+  if(a.yoshiki){          /* 様式のある申請だけ */
+    var rd=document.createElement("div");      /* 承認する人には、書いてある内容を文字で出す（紙はプレビューで） */
+    rd.innerHTML=((YOSHIKI[a.yoshiki]||{}).fields||[]).map(function(f){
+      var t=(a.form||{})[f.k]; if(!t) return "";
+      return '<div><small>'+esc(f.n)+'</small>'+esc(f.t==="yen"?"¥"+t:(f.t==="date"?wareki(t):t))+'</div>';
+    }).join("");
+    var tg=document.createElement("button"); tg.className="btn";
+    rd.className="rd"+(TAB==="in"?" on":""); c.appendChild(rd);
+    tg.textContent="プレビュー"; tg.onclick=function(){ openPv(a); }; acts0.appendChild(tg);
+  }
+  var pb=document.createElement("button"); pb.className="btn"; pb.textContent="印刷／PDF";
+  pb.onclick=function(){ printRingi(a); };
+  acts0.appendChild(pb); c.appendChild(acts0);
+  if(st==="ng" && a.who===ME){
+    var ra=document.createElement("div"); ra.className="acts";
+    var rb=document.createElement("button"); rb.className="btn pri"; rb.textContent="直して出し直す"; rb.onclick=function(){ redo(a); };
+    ra.appendChild(rb); c.appendChild(ra);
+  }
   if(myTurn(a)){
     var acts=document.createElement("div"); acts.className="acts";
     var ok=document.createElement("button"); ok.className="btn pri"; ok.textContent="承認する";
@@ -290,8 +363,16 @@ function cardEl(a){
   }
   return c;
 }
+function rgBrief(a){
+  var f=a.form||{}, b=[];
+  if(f.payto) b.push("支払先 "+f.payto);
+  if(f.settai) b.push("接待先 "+f.settai);
+  if(f.hinmei) b.push("品名 "+String(f.hinmei).replace(/\s+/g," ").slice(0,18));
+  if(f.payday) b.push("支払予定 "+fmtD(f.payday));
+  return b.length ? "　"+esc(b.join("　")) : "";
+}
 function doOk(a){
-  if(!ONLINE){ a.done=(a.done||[]).concat([ME]); save(); draw(); toast("⚠ クラウドにつながっていません（この端末にだけ残ります）"); return; }
+  if(!ONLINE){ toast("クラウドにつながっていないので、承認できません"); return; }
   busyOn("承認中…");
   gasCall("actShinsei",[a.id, ME, "ok", ""]).then(function(r){
     busyOff();
@@ -301,7 +382,7 @@ function doOk(a){
   }).catch(function(e){ busyOff(); toast("エラー："+((e&&e.message)||e)); });
 }
 function doNg(a,why){
-  if(!ONLINE){ a.ng={by:ME, why:(why||"").trim(), at:nowStr()}; save(); draw(); toast("⚠ クラウドにつながっていません（この端末にだけ残ります）"); return; }
+  if(!ONLINE){ toast("クラウドにつながっていないので、差し戻せません"); return; }
   busyOn("差し戻し中…");
   gasCall("actShinsei",[a.id, ME, "ng", (why||"").trim()]).then(function(r){
     busyOff();
@@ -312,82 +393,366 @@ function doNg(a,why){
 }
 
 /* ---------- 申請フォーム ---------- */
-var sel={kind:"経費精算", need:[], order:false};
+function selNew(){ return {id:"", redo:"", why:"", kind:"", need:[], order:false, route:"", yoshiki:YKEYS[0], form:{}, title:"", when:"", body:""}; }
+var sel=selNew();
+/* ---------- 下書き（このパソコンの中・人ごと） ----------
+   書くたびに残す。申請できたら消す。差し戻しの直しは、ふつうの下書きと別に持つ */
+function draftKey(redo){ return LS.draft+":"+ME+(redo?":"+redo:""); }
+function draftSave(){
+  readForm();
+  var has=sel.title||sel.body||sel.when||sel.redo||Object.keys(sel.form).some(function(k){ return String(sel.form[k]||"").trim(); });
+  try{ if(has) localStorage.setItem(draftKey(sel.redo),JSON.stringify(sel)); else localStorage.removeItem(draftKey(sel.redo)); }catch(e){}
+}
+function draftLoad(redo){
+  var d=lsGet(draftKey(redo),null), n=selNew();
+  if(!d) return n;
+  Object.keys(n).forEach(function(k){ if(d[k]!=null) n[k]=d[k]; });
+  if(!YOSHIKI[n.yoshiki]) n.yoshiki=YKEYS[0];
+  n.kept=true; return n;
+}
+function draftDrop(){ try{ localStorage.removeItem(draftKey(sel.redo)); }catch(e){} }
+function draftClear(){ if(!confirm("書きかけの内容を消して、はじめから書きますか。")) return; draftDrop(); sel=selNew(); draw(); }
+function readForm(){ if(!$("fTitle")) return; sel.title=$("fTitle").value; sel.when=$("fWhen").value; sel.body=$("fBody").value; }
+/* 差し戻された申請を、前の内容が入った状態で開く */
+function redo(a){
+  var d=draftLoad(a.id);
+  if(d.redo!==a.id){
+    d=selNew(); d.redo=a.id; d.title=a.title||""; d.when=a.when||""; d.body=a.body||"";
+    d.kind=(KINDS.indexOf(a.kind)>=0)?a.kind:""; if(YOSHIKI[a.yoshiki]) d.yoshiki=a.yoshiki;
+    Object.keys(a.form||{}).forEach(function(k){ if(k==="_route") d.route=a.form[k]; else d.form[k]=a.form[k]; });
+  }
+  d.why=(a.ng&&a.ng.why)||""; d.by=(a.ng&&a.ng.by)||"";
+  sel=d; TAB="new"; draw(); window.scrollTo(0,0);
+}
 function formEl(){
   var f=document.createElement("div"); f.className="card";
-  f.innerHTML='<h3>申請する</h3>'
-    +'<div class="fld"><label>種類</label><div class="chips" id="fKinds"></div>'
+  f.innerHTML='<h3>'+(sel.redo?'稟議書を直して出し直す':'稟議書をつくる')+'</h3>'
+    +(sel.redo?'<div class="cmt"><b>'+esc(sel.by||"")+'</b> が差し戻しました：'+esc(sel.why||"（理由なし）")+'</div>'
+      :sel.kept?'<div class="kept">書きかけの内容を開きました。<button type="button" onclick="draftClear()">消して、はじめから書く</button></div>':'')
+    +'<div class="fld"><label>どこの稟議書か</label><div class="chips" id="fRoutes"></div><div id="fLine"></div></div>'
+    +'<div class="fld"><label>どの様式か</label><div class="chips" id="fYoshiki"></div></div>'
+    +'<div class="fld"><label>件名</label><input type="text" id="fTitle" placeholder="例：〇〇建設 接待のお願い"></div>'
+    +'<div id="fForm"></div>'
+    +'<details style="margin:0 0 14px"><summary class="mini-l" style="cursor:pointer">種類・希望日・ひとこと（なくても大丈夫）</summary>'
+      +'<div class="fld" style="margin-top:10px"><label>種類</label><div class="chips" id="fKinds"></div>'
       +'<input type="text" id="fKindFree" placeholder="ここに書けば、ほかの種類でもOK" style="margin-top:8px"></div>'
-    +'<div class="fld"><label>件名</label><input type="text" id="fTitle" placeholder="例：〇〇商事 訪問の交通費"></div>'
-    +'<div class="row2"><div class="fld"><label>金額（任意）</label><input type="text" id="fAmt" inputmode="numeric" placeholder="例：4,820"></div>'
-      +'<div class="fld"><label>希望日（任意）</label><input type="date" id="fWhen"></div></div>'
-    +'<div class="fld"><label>内容</label><textarea id="fBody" placeholder="何を・なぜ・いくら"></textarea></div>'
-    +'<div class="fld"><label>承認してもらう人（押して選ぶ・何人でも）</label><div class="chips" id="fNeed"></div></div>'
-    +'<label class="mini-l" style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><input type="checkbox" id="fOrder"> 選んだ順に回す（上から1人ずつ）</label>'
-    +'<div id="fLine"></div>'
-    +'<div class="acts" style="margin-top:12px"><button class="btn pri" id="fGo">この内容で申請する</button>'
-      +'<button class="btn" onclick="setTab(\'mine\')">やめる</button></div>';
+      +'<div class="fld"><label>希望日（任意）</label><input type="date" id="fWhen"></div>'
+      +'<div class="fld"><label>ひとこと（任意・稟議書には入りません）</label><textarea id="fBody" placeholder="回す人に伝えたいことがあれば"></textarea></div>'
+      +'</details>'
+    +'<div class="acts" style="margin-top:12px"><button class="btn pri" id="fGo">'+(sel.redo?'この内容で出し直す':'この内容で申請する')+'</button>'
+      +'<button class="btn" onclick="openPv(draftOf())">プレビュー</button><button class="btn" onclick="setTab(\'mine\')">やめる</button></div>';
   return f;
 }
 function bindForm(){
   if(!$("fKinds")) return;
   (function(){
-    drawKinds(); drawNeed();
-    $("fAmt").oninput=function(){ this.value=yen(this.value); linePrev(); };
-    ["fTitle","fBody"].forEach(function(id){ $(id).oninput=linePrev; });
-    $("fKindFree").oninput=function(){ if(this.value.trim()){ sel.kind=this.value.trim(); drawKinds(); linePrev(); } };
-    $("fOrder").onchange=function(){ sel.order=this.checked; linePrev(); };
+    drawYoshiki(); drawForm(); drawKinds(); drawRoutes();
+    $("fTitle").value=sel.title; $("fWhen").value=sel.when; $("fBody").value=sel.body;
+    if(sel.kind && KINDS.indexOf(sel.kind)<0) $("fKindFree").value=sel.kind;
+    ["fTitle","fBody","fWhen"].forEach(function(id){ $(id).oninput=function(){ needClear(this); draftSave(); }; });
+    $("fKindFree").oninput=function(){ sel.kind=this.value.trim(); drawKinds(); draftSave(); };
     $("fGo").onclick=submit;
-    linePrev();
   })();
 }
 function drawKinds(){
   $("fKinds").innerHTML=KINDS.map(function(k){ return '<span class="chip'+(sel.kind===k?" on":"")+'" onclick="pickKind(\''+esc(k)+'\')">'+esc(k)+'</span>'; }).join("");
 }
-function pickKind(k){ sel.kind=k; if($("fKindFree")) $("fKindFree").value=""; drawKinds(); linePrev(); }
-function drawNeed(){
-  $("fNeed").innerHTML=MEM.filter(function(n){ return n!==ME; }).map(function(n){
-    return '<span class="chip'+(sel.need.indexOf(n)>=0?" on":"")+'" onclick="pickNeed(\''+esc(n)+'\')">'+esc(n)+(sel.order&&sel.need.indexOf(n)>=0?" "+(sel.need.indexOf(n)+1):"")+'</span>';
+function pickKind(k){ sel.kind=(sel.kind===k?"":k); if($("fKindFree")) $("fKindFree").value=""; drawKinds(); draftSave(); }
+/* ---------- 様式（どの稟議書か） ---------- */
+function drawYoshiki(){
+  var h=$("fYoshiki"); if(!h) return;
+  h.innerHTML=YKEYS.map(function(k){
+    return '<span class="chip'+(sel.yoshiki===k?" on":"")+'" onclick="pickYoshiki(\''+esc(k)+'\')">'+esc(k)+'</span>';
   }).join("");
 }
-function pickNeed(n){
-  var i=sel.need.indexOf(n);
-  if(i>=0) sel.need.splice(i,1); else sel.need.push(n);
-  drawNeed(); linePrev();
+function pickYoshiki(k){ if(!YOSHIKI[k]) return; sel.yoshiki=k; drawYoshiki(); drawForm(); draftSave(); }
+function drawForm(){
+  var h=$("fForm"); if(!h) return;
+  var def=YOSHIKI[sel.yoshiki]; if(!def){ h.innerHTML=""; return; }
+  h.innerHTML=def.fields.map(function(f){
+    var v=esc(sel.form[f.k]||"");
+    if(f.t==="area") return '<div class="fld"><label>'+esc(f.n)+(f.opt?"（なければ空でOK）":"")+'</label><textarea data-fk="'+f.k+'" placeholder="'+esc(f.ph||"")+'">'+v+'</textarea></div>';
+    if(f.t==="date") return '<div class="fld"><label>'+esc(f.n)+(f.opt?"（なければ空でOK）":"")+'</label><input type="date" data-fk="'+f.k+'" value="'+v+'"></div>';
+    return '<div class="fld"><label>'+esc(f.n)+(f.opt?"（なければ空でOK）":"")+'</label><input type="text" data-fk="'+f.k+'"'
+      +(f.t==="yen"?' inputmode="numeric"':'')+' value="'+v+'" placeholder="'+esc(f.ph||"")+'"></div>';
+  }).join("");
+  h.querySelectorAll("[data-fk]").forEach(function(el){
+    var f=def.fields.filter(function(x){ return x.k===el.dataset.fk; })[0]||{};
+    el.oninput=function(){ if(f.t==="yen") el.value=yen(el.value); sel.form[el.dataset.fk]=el.value; needClear(el); overShow(); draftSave(); };
+  });
+  overShow();
+}
+/* 紙に入りきらない欄の下に、その場で知らせる */
+function overShow(){
+  var def=YOSHIKI[sel.yoshiki], h=$("fForm"); if(!def||!h) return [];
+  var ov=rgOver(draftOf());
+  h.querySelectorAll("[data-fk]").forEach(function(el){
+    var f=def.fields.filter(function(x){ return x.k===el.dataset.fk; })[0]||{}, on=ov.indexOf(f.n)>=0;
+    var m=el.parentNode.querySelector(".ovm");
+    if(on && !m){ m=document.createElement("div"); m.className="ovm"; m.textContent="長すぎて、紙の枠に入りきりません。短くしてください。"; el.parentNode.appendChild(m); }
+    if(!on && m) m.remove();
+    el.classList.toggle("ov",on);
+  });
+  return ov;
+}
+/* 書き忘れ：空の欄を赤くして、いちばん上の欄へ動く */
+function needMark(el,t){ el.classList.add("miss"); if(!el.parentNode.querySelector(".msm")){ var m=document.createElement("div"); m.className="msm"; m.textContent=t; el.parentNode.appendChild(m); } }
+function needClear(el){ el.classList.remove("miss"); var m=el.parentNode.querySelector(".msm"); if(m) m.remove(); }
+function needCheck(){
+  var bad=[];
+  function chk(el,n){ if(String(el.value||"").trim()){ needClear(el); return; } needMark(el,"書き忘れています"); bad.push({el:el,n:n}); }
+  chk($("fTitle"),"件名");
+  YOSHIKI[sel.yoshiki].fields.forEach(function(f){ if(!f.opt) chk(document.querySelector('#fForm [data-fk="'+f.k+'"]'),f.n); });
+  return bad;
+}
+function formAmt(){ return String(sel.form.amount||"").trim(); }
+
+/* ---------- どこの稟議書か（営業部・土木部・その他 など） ----------
+   ・承認する人と順番は、管理者が部署ごとに決めてある。申請する人は部署を選ぶだけ
+   ・前に選んだ部署を覚えておく */
+function curRoute(){ return ROUTES.filter(function(r){ return r.name===sel.route; })[0]||null; }
+function drawRoutes(){
+  var h=$("fRoutes"); if(!h) return;
+  if(!sel.route){ var last=""; try{ last=localStorage.getItem(LS.route)||""; }catch(e){} if(ROUTES.some(function(r){ return r.name===last; })) sel.route=last; }
+  h.innerHTML=ROUTES.map(function(r,i){ return '<span class="chip'+(sel.route===r.name?" on":"")+'" onclick="useRoute('+i+')">'+esc(r.name)+'</span>'; }).join("")
+    || '<span class="mini-l">'+(ROUTES_ST==="load"?"読み込み中…":ROUTES_ST==="ng"?"部署を読み込めませんでした。画面を開き直してください。":"まだ登録がありません。管理者に、部署ごとの承認者を登録してもらってください。")+'</span>';
+  setNeed(); linePrev();
+}
+function setNeed(){
+  var r=curRoute();
+  sel.need=r?(r.need||[]).filter(function(n){ return n!==ME; }):[];   /* 自分が承認者に入っているときは、自分を飛ばす */
+  sel.order=!!(r&&r.order);
+}
+function useRoute(i){
+  var r=ROUTES[i]; if(!r) return;
+  sel.route=r.name; try{ localStorage.setItem(LS.route,r.name); }catch(e){}
+  drawRoutes(); draftSave();
 }
 function linePrev(){
   var h=$("fLine"); if(!h) return;
-  if(!sel.need.length){ h.innerHTML='<div class="mini-l">承認してもらう人を選ぶと、その人に届くLINEの文面がここに出ます。</div>'; return; }
-  var to = sel.order ? sel.need[0] : sel.need.join("・");
-  h.innerHTML='<div class="line"><b>'+esc(to)+' さんに届きます</b>\n'
-    +'【承認のお願い】'+esc(sel.kind)+'\n'
-    +esc(($("fTitle")&&$("fTitle").value)||"（件名なし）")+'\n'
-    +(($("fAmt")&&$("fAmt").value)?('金額：¥'+esc($("fAmt").value)+'\n'):'')
-    +'申請：'+esc(ME)+'\n'
-    +'▼ ひらく\nhttps://marubeni-shimada.github.io/eigyo-tool/shonin.html</div>';
+  h.innerHTML=sel.need.length ? '<div class="mini-l" style="margin-top:7px">承認：'+esc(sel.need.join(sel.order?" → ":"・"))+'</div>' : "";
 }
+/* 申請できない理由（なければ空） */
+function routeNg(){
+  setNeed();
+  if(!curRoute()) return "どこの稟議書かを選んでください";
+  if(!sel.need.length) return "この部署には、あなたのほかに承認する人がいません。管理者に伝えてください";
+  var miss=MEM.length?sel.need.filter(function(n){ return MEM.indexOf(n)<0; }):[];
+  return miss.length ? miss.join("・")+" さんが名簿にいません。管理者に伝えてください" : "";
+}
+var SENDING=false;
 function submit(){
-  var t=($("fTitle").value||"").trim();
-  if(!t){ $("fTitle").focus(); toast("件名を書いてください"); return; }
-  if(!sel.need.length){ toast("承認してもらう人を選んでください"); return; }
-  var rec={ id:"S"+Date.now().toString(36), who:ME, kind:sel.kind, title:t,
-    amt:($("fAmt").value||"").trim(), body:($("fBody").value||"").trim(), when:$("fWhen").value||"",
-    need:sel.need.slice(), done:[], ng:null, order:!!sel.order, at:nowStr() };
-  if(!ONLINE){
-    APPS.push(rec); save(); sel={kind:"経費精算", need:[], order:false};
-    setTab("mine"); toast("⚠ クラウドにつながっていません（この端末にだけ残ります）"); return;
-  }
-  busyOn("申請中…");
-  gasCall("addShinsei",[rec]).then(function(r){
-    busyOff();
+  if(SENDING) return;
+  readForm();
+  var ng=routeNg(); if(ng){ $("fRoutes").scrollIntoView({block:"center"}); toast(ng); return; }
+  var bad=needCheck();
+  if(bad.length){ bad[0].el.focus(); bad[0].el.scrollIntoView({block:"center"}); toast("書き忘れがあります："+bad.map(function(b){ return b.n; }).join("、")); return; }
+  var ov=overShow();
+  if(ov.length){ var oe=document.querySelector("#fForm .ov"); if(oe) oe.focus(); toast("「"+ov.join("」「")+"」が長すぎて、紙に入りません"); return; }
+  if(!ONLINE){ draftSave(); toast("クラウドにつながっていないので、まだ申請できません（書いた内容は残っています）"); return; }
+  var form={_route:sel.route};       /* 選んだ様式の欄だけを送る */
+  YOSHIKI[sel.yoshiki].fields.forEach(function(f){ var v=String(sel.form[f.k]||"").trim(); if(v) form[f.k]=v; });
+  if(!sel.id) sel.id="S"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);   /* 送り直しても2件にならないよう、番号は1回だけ決める */
+  draftSave();
+  var rec={ id:sel.redo||sel.id, who:ME, kind:sel.kind||sel.yoshiki, title:sel.title.trim(),
+    amt:formAmt(), body:sel.body.trim(), when:sel.when||"", need:sel.need.slice(), order:!!sel.order,
+    yoshiki:sel.yoshiki, form:form };
+  var re=!!sel.redo;
+  SENDING=true; busyOn(re?"出し直し中…":"申請中…");
+  gasCall(re?"redoShinsei":"addShinsei",[rec]).then(function(r){
+    SENDING=false; busyOff();
     if(r && r.ok===false){ toast(r.error||"申請できませんでした"); return; }
-    sel={kind:"経費精算", need:[], order:false};
-    setTab("mine");
-    toast("申請しました（"+(rec.order?rec.need[0]:rec.need.join("・"))+" さんに通知）");
+    draftDrop(); sel=selNew(); setTab("mine");
+    toast((re?"出し直しました（":"申請しました（")+(rec.order?rec.need[0]:rec.need.join("・"))+" さんに通知）");
     reloadApps();
-  }).catch(function(e){ busyOff(); toast("エラー："+((e&&e.message)||e)); });
+  }).catch(function(e){ SENDING=false; busyOff(); toast("申請できませんでした。もう一度押してください（書いた内容は残っています）"); });
 }
 
+/* ---------- 稟議書を紙（PDF）で出す ----------
+   原本の行の高さ・列の幅・罫線をそのまま写した表を作り、ブラウザの印刷から
+   「PDFとして保存」で出す。承認欄はいまは空欄のまま（ハンコ用）。 */
+function wareki(ymd){
+  var m=String(ymd||"").match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if(!m) return "";
+  var y=+m[1]-2018, d=new Date(+m[1],+m[2]-1,+m[3]);
+  var w=["日","月","火","水","木","金","土"][d.getDay()];
+  return "令和 "+y+" 年 "+(+m[2])+" 月 "+(+m[3])+" 日（"+w+"）";
+}
+function warekiS(ymd){ return String(wareki(ymd)).replace(/（.）$/,""); }
+function rgRow(h, inner){ return '<tr style="height:'+Math.round(h*4/3)+'px">'+inner+'</tr>'; }
+/* 枠に文字を入れる。
+   ・Enterの改行はそのまま／長い行は枠の幅で折り返す
+   ・入りきらなければ字を少しずつ小さく（8ptまで）
+   ・それでも入らないときは over に記録する。文字は捨てず、枠を伸ばして全部出す */
+var RG_FONT='"HG明朝E","Yu Mincho","YuMincho","Hiragino Mincho ProN","MS Mincho",serif', RG_MIN=8, RG_CV=null;
+function rgWrap(t,px,w){
+  if(!RG_CV) RG_CV=document.createElement("canvas").getContext("2d");
+  RG_CV.font=px+"px "+RG_FONT;
+  var out=[], HEAD="、。，．・）」』】！？ー々ぁぃぅぇぉっゃゅょァィゥェォッャュョ,.)";
+  String(t).split("\n").forEach(function(line){
+    var cur="";
+    (line.match(/[A-Za-z0-9,.\-]+|[\s\S]/gu)||[]).forEach(function(c){
+      if(RG_CV.measureText(cur+c).width<=w){ cur+=c; return; }
+      if(!cur || RG_CV.measureText(c).width>w){ Array.from(c).forEach(function(x){ if(cur && RG_CV.measureText(cur+x).width>w){ out.push(cur); cur=""; } cur+=x; }); return; }
+      var carry="";
+      if(HEAD.indexOf(c.charAt(0))>=0){ var q=Array.from(cur); if(q.length>1){ carry=q.pop(); cur=q.join(""); } }   /* 「。」などを行の頭に置かない */
+      out.push(cur); cur=carry+c;
+    });
+    out.push(cur);
+  });
+  return out;
+}
+function rgFill(a,name,t,w,rows,h,pt){
+  t=String(t||"").replace(/\r\n?/g,"\n").replace(/\s+$/,"").replace(/^\n+/,"");
+  var res=[], i; for(i=0;i<rows;i++) res.push("");
+  if(!t) return res;
+  var L,per,ok=false,p;
+  for(p=pt;p>=RG_MIN;p-=0.5){
+    var px=p*4/3; L=rgWrap(t,px,w-10); per=Math.max(1,Math.floor((h-1)/(px*1.2)));
+    if(L.length<=rows*per){ ok=true; break; }
+  }
+  if(!ok){ p=RG_MIN; if(a._over) a._over.push(name); }
+  var n=Math.max(1,Math.ceil(L.length/rows));
+  for(i=0;i<rows;i++){
+    var part=L.slice(i*n,(i+1)*n); if(!part.length) continue;
+    res[i]='<div class="ink'+(L.length>1&&(rows>1||pt===12&&name==="接待先との関わり")?" ml":"")+'" style="font-size:'+p+'pt;line-height:1.2">'+part.map(function(x){ return esc(x)||"&nbsp;"; }).join("<br>")+'</div>';
+  }
+  return res;
+}
+/* 紙に入りきらない欄の名前 */
+function rgOver(a){ var b={who:a.who,at:a.at,yoshiki:a.yoshiki,form:a.form,_over:[]}; rgBody(b); return b._over; }
+function rgEigyo(a){
+  var f=a.form||{}, E=esc, ink=function(t){ return t?'<span class="ink">'+E(t)+'</span>':''; };
+  var o=[];
+  o.push('<table class="rg" style="width:685px"><colgroup><col style="width:46px"><col style="width:87px"><col style="width:48px"><col style="width:48px"><col style="width:87px"><col style="width:87px"><col style="width:87px"><col style="width:87px"><col style="width:108px"></colgroup>');
+  o.push(rgRow(33,'<td colspan="9" class="c tt">営　業　稟　議　書</td>'));
+  o.push(rgRow(19.5,'<td colspan="9"></td>'));
+  o.push(rgRow(26.1,'<td colspan="4"></td><td colspan="5" class="r f12">'+(warekiS(String(a.at||"").slice(0,10))||"令和　 　年 　　月　 　日")+'</td>'));
+  o.push(rgRow(34.5,'<td colspan="4"></td><td colspan="5" class="r f12 u">'+ink(a.who)+'　　　　　㊞</td>'));
+  o.push(rgRow(15.8,'<td colspan="9"></td>'));
+  o.push(rgRow(21,'<td colspan="7" class="f14">下記理由により御支払いを承認して下さい。</td><td colspan="2"></td>'));
+  o.push(rgRow(15.8,'<td colspan="9"></td>'));
+  o.push(rgRow(30,'<td colspan="2" class="c f12">支払予定日</td><td colspan="7" class="c f12 b-b">'+(ink(wareki(f.payday))||'令和　    年　　　月  　　日（ 　）')+'</td>'));
+  o.push(rgRow(30,'<td colspan="2" class="c f12">支払先（予定）</td><td colspan="7" class="c f16 b-t b-b">'+rgFill(a,"支払先（予定）",f.payto,552,1,40,16)[0]+'</td>'));
+  o.push(rgRow(30,'<td colspan="2" class="c f12">支払額（予算）</td><td colspan="7" class="c f14 b-t b-b">'+(f.amount?ink("¥"+f.amount):"")+'</td>'));
+  o.push(rgRow(30,'<td colspan="2" class="c f12">接 待 先</td><td colspan="7" class="c f16 b-t b-b">'+rgFill(a,"接待先",f.settai,552,1,40,16)[0]+'</td>'));
+  o.push(rgRow(30,'<td colspan="2" class="c f12">参 加 者</td><td colspan="7" class="c f16 b-t">'+rgFill(a,"参加者",f.members,552,1,40,16)[0]+'</td>'));
+  o.push(rgRow(30,'<td rowspan="5" class="c f12 all"><span class="tate">支払理由・目的</span></td><td class="c f9 all wr">接待先<br>前期売上高</td><td colspan="7" class="r f12 all">'+(f.salesPrev?ink("¥"+f.salesPrev):"")+'</td>'));
+  o.push(rgRow(30,'<td class="c f9 all wr">接待先<br>今期売上目標</td><td colspan="7" class="r f12 all">'+(f.salesGoal?ink("¥"+f.salesGoal):"")+'</td>'));
+  o.push(rgRow(30,'<td class="c f9 all wr">接待先との<br>関わり</td><td colspan="7" class="r f12 all">'+rgFill(a,"接待先との関わり",f.kakawari,552,1,40,12)[0]+'</td>'));
+  var rs=rgFill(a,"具体的な理由",f.reason,552,2,40,12);
+  o.push(rgRow(30,'<td rowspan="2" class="c f9 all wr">具体的な理由</td><td colspan="7" class="r f12 all">'+rs[0]+'</td>'));
+  o.push(rgRow(30,'<td colspan="7" class="r f12 all">'+rs[1]+'</td>'));
+  o.push(rgRow(15,'<td colspan="9"></td>'));
+  o.push(rgRow(21,'<td colspan="7" class="c f12 bold">※計画等は前もって提出し、承認を受けること。</td><td colspan="2"></td>'));
+  o.push(rgRow(12,'<td colspan="9" class="dash"></td>'));
+  o.push(rgRow(12,'<td colspan="9"></td>'));
+  o.push(rgRow(21,'<td colspan="4" class="c f14">上記支払を承認します。</td><td colspan="5"></td>'));
+  o.push(rgRow(15,'<td colspan="9"></td>'));
+  o.push(rgRow(20.1,'<td></td><td class="c f10 all">紅林社長</td><td colspan="2" class="c f10 all">漆畑副社長</td><td class="c f10 all">駒井専務</td><td class="c f10 all"></td><td class="c f10 all"></td><td class="c f10 all"></td><td></td>'));
+  o.push(rgRow(48,'<td></td><td class="c all"></td><td colspan="2" class="c b-l b-r b-b"></td><td class="c b-l b-r b-b"></td><td class="c b-l b-r b-b"></td><td class="c b-l b-r b-b"></td><td class="c b-l b-r b-b"></td><td></td>'));
+  o.push(rgRow(20.1,'<td></td><td class="c f10 all wr">経理担当者</td><td colspan="3"></td><td colspan="4" class="c f9 bold">※必要に応じ担当記入・押印</td>'));
+  o.push(rgRow(48,'<td></td><td class="c all"></td><td colspan="7"></td>'));
+  o.push(rgRow(9,'<td colspan="9"></td>'));
+  o.push(rgRow(36,'<td></td><td colspan="8" class="f11 wr">※代取承認後、この書類は経理担当者にて保管。経理担当者は稟議書提出者に承認がおりたことを伝達すること。</td>'));
+  o.push(rgRow(24,'<td colspan="5"></td><td colspan="4" class="r f14 bold">株式会社　丸　紅</td>'));
+  o.push(rgRow(12.8,'<td colspan="9"></td>'));
+  o.push(rgRow(11.2,'<td colspan="6"></td><td colspan="3" class="r f9">2026.7.29改訂</td>'));
+  o.push('</table>');
+  return o.join("");
+}
+function rgBuppin(a){
+  var f=a.form||{}, E=esc, ink=function(t){ return t?'<span class="ink">'+E(t)+'</span>':''; };
+  var o=[];
+  o.push('<table class="rg" style="width:609px"><colgroup><col style="width:87px"><col style="width:87px"><col style="width:87px"><col style="width:87px"><col style="width:87px"><col style="width:87px"><col style="width:87px"></colgroup>');
+  o.push(rgRow(33,'<td colspan="7" class="c tt">稟　議　書</td>'));
+  o.push(rgRow(19.5,'<td colspan="7"></td>'));
+  o.push(rgRow(26.1,'<td colspan="4"></td><td colspan="3" class="c f12">'+(warekiS(String(a.at||"").slice(0,10))||"令和　 　年 　　月　 　日")+'</td>'));
+  o.push(rgRow(34.5,'<td colspan="4"></td><td colspan="3" class="c f12 u">'+ink(a.who)+'　　㊞</td>'));
+  o.push(rgRow(15.8,'<td colspan="7"></td>'));
+  o.push(rgRow(21,'<td colspan="7" class="f14">下記理由により御支払いを承認して下さい。</td>'));
+  o.push(rgRow(15.8,'<td colspan="7"></td>'));
+  o.push(rgRow(30,'<td colspan="2" class="c f12">支払先（予定）</td><td colspan="5" class="f12 b-b">'+rgFill(a,"支払先（予定）",f.payto,435,1,40,12)[0]+'</td>'));
+  o.push(rgRow(30,'<td colspan="2" class="c f12">支払額（予算）</td><td colspan="5" class="f16 b-t b-b">'+(f.amount?ink("¥"+f.amount):"")+'</td>'));
+  o.push(rgRow(30,'<td colspan="2" class="c f12">品　 　　名</td><td colspan="5" class="f10 b-b wr">'+rgFill(a,"品名",f.hinmei,435,1,40,10)[0]+'</td>'));
+  var rs=rgFill(a,"支払理由",f.reason,435,7,40,10);
+  o.push(rgRow(30,'<td colspan="2" class="c f12">支 払 理 由</td><td colspan="5" class="f10 b-t b-b wr">'+rs[0]+'</td>'));
+  for(var i=1;i<7;i++) o.push(rgRow(30,'<td colspan="2"></td><td colspan="5" class="f10 b-t b-b wr">'+rs[i]+'</td>'));
+  o.push(rgRow(15,'<td colspan="2"></td><td colspan="5" class="b-t">　</td>'));
+  o.push(rgRow(21,'<td colspan="7" class="c f12 bold">※計画等は前もって提出し、承認を受けること。</td>'));
+  o.push(rgRow(12,'<td colspan="7" class="dash"></td>'));
+  o.push(rgRow(12,'<td colspan="7"></td>'));
+  o.push(rgRow(21,'<td colspan="4" class="c f14">上記支払を承認します。</td><td colspan="3"></td>'));
+  o.push(rgRow(15,'<td colspan="7"></td>'));
+  o.push(rgRow(20.1,'<td></td><td class="c f10 all">紅林社長</td><td class="c f10 all">漆畑副社長</td><td class="c f10 all">駒井専務</td><td class="c f10 all"></td><td class="c f10 all"></td><td class="c f10 all"></td>'));
+  o.push(rgRow(48,'<td></td><td class="c all"></td><td class="c b-l b-r b-b"></td><td class="c b-l b-r b-b"></td><td class="c b-l b-r b-b"></td><td class="c b-l b-r b-b"></td><td class="c b-l b-r b-b"></td>'));
+  o.push(rgRow(20.1,'<td></td><td class="c f10 all wr">経理担当者</td><td colspan="3"></td><td colspan="2" class="f9 bold">※必要に応じ担当記入・押印</td>'));
+  o.push(rgRow(48,'<td></td><td class="c all"></td><td colspan="5"></td>'));
+  o.push(rgRow(9,'<td colspan="7"></td>'));
+  o.push(rgRow(36,'<td></td><td colspan="6" class="f11 wr">※代取承認後、この書類は経理担当者にて保管。経理担当者は稟議書提出者に承認がおりたことを伝達すること。</td>'));
+  o.push(rgRow(24,'<td colspan="5"></td><td colspan="2" class="c f14 bold">株式会社　丸　紅</td>'));
+  o.push(rgRow(12.8,'<td colspan="7"></td>'));
+  o.push(rgRow(11.2,'<td colspan="4"></td><td colspan="3" class="r f9">2026.1.22改訂</td>'));
+  o.push('</table>');
+  return o.join("");
+}
+var RG_CSS = '*{box-sizing:border-box}'
+ +'body{margin:0;background:#fff;font-family:"HG明朝E","Yu Mincho","YuMincho","Hiragino Mincho ProN","MS Mincho",serif;color:#000}'
+ +'.sheet{padding:28px 26px}'
+ +'table.rg{border-collapse:collapse;table-layout:fixed}'
+ +'table.rg td{padding:0 3px;vertical-align:middle;font-size:12px;line-height:1.3;white-space:nowrap}'
+ +'.b-t{border-top:1px solid #000}.b-b{border-bottom:1px solid #000}.b-l{border-left:1px solid #000}.b-r{border-right:1px solid #000}'
+ +'.all{border:1px solid #000}.dash{border-bottom:1px dashed #666}'
+ +'.c{text-align:center}.r{text-align:right}.vt{vertical-align:top}table.rg .wr{white-space:normal}.ink{white-space:pre}'
+ +'table.rg .tt{font-size:22pt;font-weight:700}.u{text-decoration:underline}'
+ +'table.rg .f9{font-size:9pt}table.rg .f10{font-size:10pt}table.rg .f11{font-size:11pt}table.rg .f12{font-size:12pt}table.rg .f14{font-size:14pt}table.rg .f16{font-size:16pt}'
+ +'.ml{text-align:left}.tate{writing-mode:vertical-rl;text-orientation:upright;letter-spacing:.06em}'
+ +'.bold{font-weight:700}.ink{color:#000}'
+ +'@page{size:A4 portrait;margin:10mm 12mm}@media print{.noprint{display:none}.sheet{padding:0;zoom:.94}table.rg{margin:0 auto}}'
+ +'.noprint{font-family:system-ui,sans-serif;padding:10px 26px;background:#f3f5f6;border-bottom:1px solid #e4e7ea}'
+ +'.noprint button{font:inherit;font-size:13px;font-weight:700;padding:8px 16px;border-radius:9px;border:1px solid #1f6f54;background:#1f6f54;color:#fff;cursor:pointer}'
+ +'.noprint span{font-size:12.5px;color:#707a82;margin-left:10px}';
+/* 画面の中に紙を出す。印刷と同じ表・同じ見た目を使うので、紙とズレない。幅に合わせて縮む */
+function draftOf(){ return {who:ME, at:nowStr(), yoshiki:sel.yoshiki, form:sel.form, title:($("fTitle")&&$("fTitle").value)||""}; }
+function openPv(a){
+  var w=$("pvw");
+  if(!w){ w=document.createElement("div"); w.id="pvw"; w.className="pvw"; document.body.appendChild(w); w.onclick=function(e){ if(e.target===w) closePv(); };
+    document.addEventListener("keydown",function(e){ if(e.key==="Escape") closePv(); }); }
+  w.innerHTML='<div class="pvb"><div class="pvh"><b>稟議書のプレビュー</b><button class="btn" id="pvP">印刷／PDF</button><button class="btn" onclick="closePv()">とじる</button></div><div class="pv"></div></div>';
+  w.classList.add("on"); w.scrollTop=0; $("pvP").onclick=function(){ printRingi(a); };
+  paperInto(w.querySelector(".pv"),a);
+}
+function closePv(){ var w=$("pvw"); if(w) w.classList.remove("on"); }
+function rgBody(a){ return (String(a.yoshiki||"").indexOf("物品")>=0) ? rgBuppin(a) : rgEigyo(a); }
+function paperInto(h,a){
+  var box=h.firstChild;
+  if(!box){
+    box=document.createElement("div"); box.className="pvin"; h.appendChild(box);
+    box.attachShadow({mode:"open"});
+    if(window.ResizeObserver) new ResizeObserver(function(){ requestAnimationFrame(function(){ paperFit(box); }); }).observe(box);
+  }
+  box.shadowRoot.innerHTML='<style>'+RG_CSS+'.sheet{position:absolute;left:0;top:0;width:max-content;transform-origin:0 0;color:#000;font-family:"HG明朝E","Yu Mincho","YuMincho","Hiragino Mincho ProN","MS Mincho",serif}</style><div class="sheet">'+rgBody(a)+'</div>';
+  paperFit(box);
+}
+function paperFit(box){
+  var p=box.shadowRoot.querySelector(".sheet"); if(!p||!box.clientWidth) return;
+  var k=box.clientWidth/p.offsetWidth;
+  p.style.transform="scale("+k+")"; box.style.height=Math.ceil(p.offsetHeight*k)+"px";
+}
+function printRingi(a){
+  var body = rgBody(a);
+  var w=window.open("","_blank");
+  if(!w){ toast("ポップアップがブロックされました。許可してください"); return; }
+  w.document.write('<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>'
+    +esc(a.title||"稟議書")+'</title><style>'+RG_CSS+'</style></head><body>'
+    +'<div class="noprint"><button onclick="window.print()">印刷／PDFで保存</button>'
+    +'<span>印刷画面の「送信先」で<b>PDFに保存</b>を選ぶとPDFになります。</span></div>'
+    +'<div class="sheet">'+body+'</div></body></html>');
+  w.document.close();
+  setTimeout(function(){ try{ w.focus(); }catch(e){} }, 200);
+}
+
+if(/[?&]tab=new/.test(location.search)) TAB="new";   /* ?tab=new で申請の画面から開く */
 boot();
 </script>
 </body>
