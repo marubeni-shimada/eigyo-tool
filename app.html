@@ -36,6 +36,7 @@ body{font-family:"Noto Sans JP",-apple-system,"Hiragino Kaku Gothic ProN",sans-s
 .ri .soon{position:absolute;top:3px;right:8px;width:5px;height:5px;border-radius:50%;background:#e0a020}
 .rtc{display:inline-block;border:1px solid #e5e7eb;background:#fff;border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer;user-select:none}
 .rtc.on{background:#1f6f54;border-color:#1f6f54;color:#fff;font-weight:700}
+.saveerr{background:#fdecea;border-top:1px solid #f3c6bf;color:#a32116;font-size:13.5px;font-weight:700;line-height:1.6;padding:10px 16px}
 .ri .rbd{position:absolute;top:2px;right:7px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#d93025;color:#fff;font-size:10px;font-weight:700;line-height:16px;text-align:center}
 .ri.lk{opacity:.42}
 .ri.lk .lki{position:absolute;top:3px;left:5px;line-height:0}
@@ -272,6 +273,8 @@ tr:hover td{background:#fafbfb}
 
 /* 日報フォーム：スマホ最適化 */
 @media(max-width:820px){
+  .scrim{z-index:70}  /* 下のメニュー(55)より前＝保存ボタンが隠れない */
+  #nippouScrim,#dealScrim{padding:0}
   #nippouScrim .modal{width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0;display:flex;flex-direction:column}
   #nippouScrim .mb{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:12px}
   #nippouScrim .fld.row2{grid-template-columns:1fr!important;display:grid;gap:10px}
@@ -926,6 +929,7 @@ var DATA={customers:[],anken:[],reports:[]};
 var ANK=[], REP=[], CUST=[], KOUJI=[];
 var TOKUI=[], TOKUI_LOADED=false, TOKUI_LOADING=false;  // 得意先マスタ（弥生）＝顧客タブを開いた時だけ遅延読込
 var USING_SAMPLE=false, editIdx=-1;
+var OFFLINE=false;  // つながらなかった（案内の帯を「読み込み中」で上書きしない）
 var _ankenLoaded=false, _reportsLoaded=false;  // 3分割読込の完了フラグ（未完了は「読み込み中」表示にして0件に見せない）
 /* ===== 日報の遅延読込：778件を毎回取らず、直近だけ＋必要な時にその期間だけ取りに行く ===== */
 var _repFrom=null;             // [_repFrom..今日] は読込済み（この範囲は全部ある、という不変条件）
@@ -1022,7 +1026,7 @@ function boot(){
     DATA.anken=((c&&c.anken)||[]).map(adaptAnken);
     DATA.customers=(c&&c.customers)||[];
     if(c && c.kouji) KOUJI=(c.kouji||[]).map(function(n){return String(n||"").trim();}).filter(Boolean);
-    _ankenLoaded=true; USING_SAMPLE=false; afterLoad("クラウド共有に接続");
+    _ankenLoaded=true; USING_SAMPLE=false; OFFLINE=false; afterLoad("クラウド共有に接続");
   }).catch(function(e){ console.warn("getCore", e);
     if(!membersOK){ useSample("GASに接続できませんでした"); }
     else { DATA.anken=DATA.anken||[]; afterLoad("接続（案件の取得に失敗・再読み込み）"); }
@@ -1034,12 +1038,20 @@ function boot(){
       if(Array.isArray(rs)){ DATA.reports=rs.map(adaptReport); _reportsLoaded=true; _repFrom=_bf; cacheSave(); }
       if(!USING_SAMPLE){ try{ afterLoad("クラウド共有に接続"); }catch(e){} }
     }).catch(function(e){ console.warn("getReportsRange", e);
-      gasRead("getReports").then(function(rs){ if(Array.isArray(rs)){ DATA.reports=rs.map(adaptReport); _reportsLoaded=true; _repFrom="0000-01-01"; cacheSave(); } if(!USING_SAMPLE){ try{ afterLoad("クラウド共有に接続"); }catch(e){} } }).catch(function(){ try{ var b=document.getElementById("banner"); if(b && !USING_SAMPLE) b.innerHTML='<div class="note warn">● 日報の取得に失敗しました（案件は表示中）。再読み込みで取得します。</div>'; }catch(_){} });
+      gasRead("getReports").then(function(rs){ if(Array.isArray(rs)){ DATA.reports=rs.map(adaptReport); _reportsLoaded=true; _repFrom="0000-01-01"; cacheSave(); } if(!USING_SAMPLE){ try{ afterLoad("クラウド共有に接続"); }catch(e){} } }).catch(function(){ try{ var b=document.getElementById("banner"); if(b && !USING_SAMPLE && !OFFLINE) b.innerHTML='<div class="note warn">● 日報の取得に失敗しました（案件は表示中）。再読み込みで取得します。</div>'; }catch(_){} });
     });
   })();
-  setTimeout(function(){ try{ var b=document.getElementById("banner"); if(b && !USING_SAMPLE && !coreOK) b.innerHTML='<div class="note">● 読み込み中…</div>'; }catch(e){} }, 7000);
+  setTimeout(function(){ try{ var b=document.getElementById("banner"); if(b && !USING_SAMPLE && !coreOK && !OFFLINE) b.innerHTML='<div class="note">● 読み込み中…</div>'; }catch(e){} }, 7000);
 }
+/* つながらないとき。前は「見本のデータ」を出していたが、本物と見分けがつかず、
+   書いた日報が保存されたように見えて消えるため、やめた。前回のデータがあればそれを見せ、保存は止まる */
 function useSample(why){
+  if(/[?&]demo=1/.test(location.search)){ demoSample(why); return; }
+  USING_SAMPLE=false; OFFLINE=true; if(!DATA.anken) DATA.anken=[]; if(!DATA.reports) DATA.reports=[]; if(!DATA.customers) DATA.customers=[];
+  try{ afterLoad("つながっていません"); }catch(e){}
+  $("banner").innerHTML='<div class="note warn">● <b>クラウドにつながりませんでした。</b>'+(DATA.reports.length||DATA.anken.length?"前に開いたときの内容を出しています。":"")+'いまは保存できません。電波のいいところで <button class="btn sm" onclick="location.reload()">開き直す</button></div>';
+}
+function demoSample(why){
   USING_SAMPLE=true; _ankenLoaded=true; _reportsLoaded=true;
   DATA={customers:SAMPLE.customers.slice(),members:(function(){var s={},l=[];SAMPLE.reports.concat(SAMPLE.anken).forEach(function(x){var n=String(x.rep||"").trim();if(n&&!s[n]){s[n]=1;l.push({"氏名":n,"役割":/川井/.test(n)?"部長":"営業","LINE_ID":"","日報通知":"","会議室通知":true});}});return l;})(),anken:SAMPLE.anken.slice(),reports:SAMPLE.reports.slice()};
   afterLoad("サンプル表示（"+why+"）");
@@ -1270,6 +1282,7 @@ function applyHashView(){
 }
 function afterLoad(connMsg){
   ANK=DATA.anken.map(function(a,i){a._i=i;return a;});
+  ANK_SRV={}; ANK.forEach(function(a){ if(a.id) ANK_SRV[a.id]=toAnkenSheet(a); });
   REP=DATA.reports.map(function(r,i){r._i=i; r._nsite=normSite(r.site); r._ncust=normSite(r.cust); return r;});
   CUST=DATA.customers.slice();
   $("connLabel").textContent=connMsg;
@@ -1574,7 +1587,7 @@ function nipMakeAnken(openIt){
   var rec={type:"工事",status:st,rep:r.rep||"",koujiRep:"",officer:"",client:r.cust||"",site:site,
     kubun:"",koushu:"",amount:(ket||mik||0),from:"",to:"",gyousha:"",memo:memo.join("\n")};
   rec._i=ANK.length?Math.max.apply(null,ANK.map(function(x){return x._i;}))+1:0;
-  ANK.push(rec); NIPLAST.picked=rec;
+  rec.id=newId("A"); ANK.push(rec); NIPLAST.picked=rec;
   try{ renderAnken(); renderDash(); fillAnkenSiteList(); }catch(e){}
   try{ pushAnken(rec,true,"日報から案件を作成しました"); }catch(e){}
   if(openIt){ try{ closeNippou(); openDeal(rec._i); }catch(e){} }
@@ -1588,7 +1601,7 @@ function renderDash(){
   var pipe=open.reduce(function(s,a){return s+nn(a.amount);},0);
   var lost=ANK.filter(function(a){return a.status==="失注";}).length;
   var rate=ANK.length?Math.round(lost/ANK.length*100):0;
-  var _ac=(USING_SAMPLE||_ankenLoaded)?(ANK.length+"件"):"読み込み中…", _rc=(USING_SAMPLE||_reportsLoaded)?(REP.length+"件"):"読み込み中…";
+  var _ac=(USING_SAMPLE||_ankenLoaded)?(ANK.length+"件"):(OFFLINE?"未取得":"読み込み中…"), _rc=(USING_SAMPLE||_reportsLoaded)?(REP.length+"件"):(OFFLINE?"未取得":"読み込み中…");
   $("dashSub").textContent=(USING_SAMPLE?"サンプル":"実データ")+" / 案件"+_ac+"・日報"+_rc;
   $("kpis").innerHTML=
     '<div class="kpi"><div class="l">受注〜進行中の金額</div><div class="v">'+yenS(won)+'円</div><div class="d up">決定以降 '+ANK.filter(function(a){return /決定|施工|納入|完了/.test(a.status);}).length+'件</div></div>'+
@@ -1601,7 +1614,7 @@ function renderDash(){
   $("plMm").textContent="全"+ANK.length+"案件";
   $("plBox").innerHTML=cols.map(function(s){return '<div class="row"><span style="color:'+STATUS_COL[s]+';font-weight:700">●</span><span>'+s+'</span><div class="bar"><i style="width:'+Math.round((sum[s]||0)/max*100)+'%;background:'+STATUS_COL[s]+'"></i></div><span class="amt">'+yenS(sum[s]||0)+'</span></div>';}).join("");
   var feed=REP.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date));}).slice(0,6);
-  $("feedBox").innerHTML=feed.length?feed.map(function(r){var line=(r.kettei>0?"受注 "+yenS(r.kettei)+"円：":"")+(r.cust||r.site||"")+"／"+String(r.memo||"").slice(0,40);return '<div class="li"><span class="dot" style="background:'+(r.kettei>0?"#1f6f54":"#2563eb")+'"></span><div class="g"><b>'+esc(line)+'</b><small>'+esc(r.rep||"")+'</small></div><span class="t">'+esc(r.date||"")+'</span></div>';}).join(""):'<div class="empty">'+((USING_SAMPLE||_reportsLoaded)?"日報がまだありません":"日報を読み込み中…")+'</div>';
+  $("feedBox").innerHTML=feed.length?feed.map(function(r){var line=(r.kettei>0?"受注 "+yenS(r.kettei)+"円：":"")+(r.cust||r.site||"")+"／"+String(r.memo||"").slice(0,40);return '<div class="li"><span class="dot" style="background:'+(r.kettei>0?"#1f6f54":"#2563eb")+'"></span><div class="g"><b>'+esc(line)+'</b><small>'+esc(r.rep||"")+'</small></div><span class="t">'+esc(r.date||"")+'</span></div>';}).join(""):'<div class="empty">'+((USING_SAMPLE||_reportsLoaded)?"日報がまだありません":(OFFLINE?"日報は未取得です":"日報を読み込み中…"))+'</div>';
   renderDashUnsub();
 }
 /* ダッシュボードの「日報 未提出」サマリー（自分＋チーム・詳細はカレンダー画面へ） */
@@ -1768,6 +1781,8 @@ function openDeal(i){
   if(typeof canPage==="function" && !canPage("kanban")){ try{toast("案件は開けません");}catch(e){} return; }
   editIdx=(typeof i==="number")?i:-1;
   var a=editIdx>=0?ANK.filter(function(x){return x._i===editIdx;})[0]:{type:"工事",status:"営業中"};
+  if(editIdx>=0 && !a){ toast("この案件が見つかりません。画面を開き直してください"); return; }
+  DEAL_SEQ++; DEAL_CUR=editIdx>=0?Object.assign({},a):null; DEAL_NEWID=newId("A"); saveErr("dealScrim","");
   $("dealTitle").textContent=editIdx>=0?"案件を編集":"案件を追加";
   $("dealDelBtn").style.display=editIdx>=0?"inline-flex":"none";
   fillStatusSelect(a.status);
@@ -1847,24 +1862,39 @@ function openNippouOn(ds){
 function closeDeal(){ $("dealScrim").classList.remove("on"); }
 function saveDeal(){
   var site=$("d_site").value.trim(); if(!site){ alert("現場名を入力してください"); return; }
+  if(DEAL_BUSY) return;
   var client=coFix($("d_client").value); $("d_client").value=client;   /* 会社名のゆれを整える（新規のときだけ聞く） */
   var rec={type:$("d_type").value,status:$("d_status").value,rep:$("d_rep").value.trim(),koujiRep:koujiRepVal(),officer:$("d_officer").value.trim(),
     client:client,site:site,kubun:$("d_kubun").value.trim(),koushu:$("d_koushu").value.trim(),
     amount:nn($("d_amount").value),from:$("d_from").value.trim(),to:$("d_to").value.trim(),gyousha:$("d_gyousha").value.trim(),memo:$("d_memo").value.trim()};
-  var target;
-  if(editIdx>=0){ var a=ANK.filter(function(x){return x._i===editIdx;})[0]; for(var k in rec)a[k]=rec[k]; target=a; }
-  else { rec._i=ANK.length?Math.max.apply(null,ANK.map(function(x){return x._i;}))+1:0; ANK.push(rec); target=rec; }
-  closeDeal(); renderAnken(); renderDash(); fillCustList(); fillAnkenSiteList();
-  pushAnken(target, editIdx<0, editIdx>=0?"案件を更新しました":"案件を追加しました");
+  var isNew=!DEAL_CUR, seq=DEAL_SEQ, m;
+  /* 保存できてから画面に反映する。できなかったら入力は残したまま、もう一度押せるようにする */
+  if(isNew){ m=rec; m.id=DEAL_NEWID; }
+  else {
+    /* 開いたあとに自分が変えた欄だけを重ねる＝開いているあいだに他で変わった分を戻さない */
+    m=Object.assign({}, ankById(DEAL_CUR.id)||DEAL_CUR);
+    for(var k in rec){ if(String(rec[k]==null?"":rec[k])!==String(DEAL_CUR[k]==null?"":DEAL_CUR[k])) m[k]=rec[k]; }
+  }
+  DEAL_BUSY=true; saveBtn("dealSaveBtn",true); saveErr("dealScrim","");
+  pushAnken(m, isNew, isNew?"案件を追加しました":"案件を更新しました", {
+    ok:function(){
+      DEAL_BUSY=false; saveBtn("dealSaveBtn",false);
+      if(isNew){ m._i=ANK.length?Math.max.apply(null,ANK.map(function(x){return x._i;}))+1:0; ANK.push(m); DATA.anken.push(m); }
+      else { var a=ankById(m.id); if(a){ var i=a._i; Object.assign(a,m); a._i=i; } }
+      if(DEAL_SEQ===seq) closeDeal();
+      renderAnken(); renderDash(); fillCustList(); fillAnkenSiteList(); try{cacheSave();}catch(e){}
+    },
+    ng:function(e){ DEAL_BUSY=false; saveBtn("dealSaveBtn",false); saveErr("dealScrim","保存できていません。入力はそのまま残っています。もう一度「保存」を押してください。（"+((e&&e.message)||e)+"）"); }
+  });
 }
 function deleteDeal(){
-  if(editIdx<0)return; if(!confirm("この案件を削除しますか？"))return;
-  var a=ANK.filter(function(x){return x._i===editIdx;})[0];
-  ANK=ANK.filter(function(x){return x._i!==editIdx;});
-  closeDeal(); renderAnken(); renderDash(); fillAnkenSiteList();
-  if(USING_SAMPLE){ toast("（サンプル表示中：画面のみ削除）"); return; }
-  if(a && a.id){ toast("削除中…"); gasCall("deleteAnken",[a.id]).then(function(){ toast("✓ 案件を削除しました"); }).catch(function(e){ toast("⚠ 削除エラー："+((e&&e.message)||e)); }); }
-  else { toast("✓ 案件を削除しました（未保存のため画面のみ）"); }
+  if(!DEAL_CUR||DEAL_BUSY)return; if(!confirm("この案件を削除しますか？"))return;
+  var id=DEAL_CUR.id, seq=DEAL_SEQ;
+  var gone=function(){ ANK=ANK.filter(function(x){return x.id!==id;}); DATA.anken=DATA.anken.filter(function(x){return x.id!==id;}); if(DEAL_SEQ===seq) closeDeal(); renderAnken(); renderDash(); fillAnkenSiteList(); try{cacheSave();}catch(e){} };
+  if(USING_SAMPLE){ gone(); toast("（サンプル表示中：画面のみ削除）"); return; }
+  DEAL_BUSY=true; saveErr("dealScrim","");
+  gasCall("deleteAnken",[id]).then(function(){ DEAL_BUSY=false; gone(); toast("✓ 案件を削除しました"); })
+    .catch(function(e){ DEAL_BUSY=false; saveErr("dealScrim","削除できていません。もう一度押してください。（"+((e&&e.message)||e)+"）"); });
 }
 /* 画面の案件レコード → 新GAS(日本語キー) */
 function toAnkenSheet(a){
@@ -1873,13 +1903,45 @@ function toAnkenSheet(a){
     "受注区分":a.kubun||"", "工種":a.koushu||"", "見積金額":nn(a.amount), "自":a.from||"", "至":a.to||"",
     "業者":a.gyousha||"", "打合せ事項":a.memo||"", "作成者":a.creator||(typeof ME!=="undefined"?ME:""), "受注日":a.jdate||"" };
 }
-/* 案件を1件ずつ保存（新GAS：addAnken / updateAnken） */
-function pushAnken(a, isNew, msg){
-  if(USING_SAMPLE){ toast("（サンプル表示中：保存はされません）"); return; }
+/* ===== 保存の土台（2026-12-21） =====
+   ・いま開いているものは「並び順の番号」でなく id で覚える（裏の読み込みで番号がずれ、別の案件・日報を直してしまうため）
+   ・新しく作るときは、番号(id)を先に決めて送る（送り直しても2件にならない）
+   ・直すときは、変わった欄だけを送る（ほかの人が同じ案件の別の欄を直していても消さない） */
+var DEAL_CUR=null, DEAL_NEWID="", DEAL_BUSY=false, DEAL_SEQ=0, NIP_CUR=null, NIP_NEWID="", NIP_BUSY=false, NIP_SEQ=0;
+var ANK_SRV={};   /* id → 最後にクラウドと合っていた中身 */
+function newId(p){ return p+Date.now()+Math.random().toString(36).slice(2,6); }
+function ankById(id){ return ANK.filter(function(x){return String(x.id)===String(id);})[0]||null; }
+function repById(id){ return REP.filter(function(x){return String(x._id)===String(id);})[0]||null; }
+function diffRec(before, after){
+  var o={id:after.id}, n=0;
+  Object.keys(after).forEach(function(k){ if(k==="id") return; if(String(before[k]==null?"":before[k])!==String(after[k]==null?"":after[k])){ o[k]=after[k]; n++; } });
+  o.__n=n; return o;
+}
+function saveBtn(id,on){ var b=$(id); if(!b) return; if(!b.dataset.t) b.dataset.t=b.textContent; b.disabled=on; b.textContent=on?"保存中…":b.dataset.t; }
+/* 保存できなかったことを、消えない赤い帯で入力画面の下に出す */
+function saveErr(scrim,msg){
+  var mf=document.querySelector("#"+scrim+" .mf"); if(!mf) return;
+  var e=document.querySelector("#"+scrim+" .saveerr"); if(!msg){ if(e) e.remove(); return; }
+  if(!e){ e=document.createElement("div"); e.className="saveerr"; mf.parentNode.insertBefore(e,mf); }
+  e.textContent=msg;
+}
+/* 案件を1件ずつ保存（新GAS：addAnken / updateAnken）。
+   cb を渡さない呼び方（カードを動かす・一覧で直接直す）は、失敗したら画面を元に戻す */
+function pushAnken(a, isNew, msg, cb){
+  if(USING_SAMPLE){ toast("（サンプル表示中：保存はされません）"); if(cb&&cb.ok) cb.ok(); return; }
+  if(isNew && !a.id) a.id=newId("A");
+  var now=toAnkenSheet(a), srv=ANK_SRV[a.id], send=now;
+  if(!isNew && srv){ send=diffRec(srv,now); if(!send.__n){ toast("変わったところはありません"); if(cb&&cb.ok) cb.ok(); return; } delete send.__n; }
   toast("保存中…");
-  gasCall(isNew?"addAnken":"updateAnken",[toAnkenSheet(a)])
-    .then(function(res){ if(isNew && res) a.id=res; toast("✓ "+(msg||"保存しました")); })
-    .catch(function(e){ toast("⚠ 保存エラー："+((e&&e.message)||e)); });
+  gasCall(isNew?"addAnken":"updateAnken",[send])
+    .then(function(){ ANK_SRV[a.id]=now; toast("✓ "+(msg||"保存しました")); if(cb&&cb.ok) cb.ok(); else { try{cacheSave();}catch(e){} } })
+    .catch(function(e){
+      if(cb&&cb.ng){ cb.ng(e); return; }
+      if(isNew){ ANK=ANK.filter(function(x){return x!==a;}); if(typeof NIPLAST!=="undefined" && NIPLAST && NIPLAST.picked===a) NIPLAST.picked=null; }
+      else if(srv){ var b=ankById(a.id), o=adaptAnken(srv); if(b){ o._i=b._i; Object.assign(b,o); } }
+      try{ renderAnken(); renderDash(); nipDoneBar(null); }catch(_){}
+      alert("保存できませんでした。「"+(a.site||"案件")+"」は、変える前の状態に戻しました。\n電波のいいところで、もう一度やり直してください。\n（"+((e&&e.message)||e)+"）");
+    });
 }
 
 /* ===== 日報 ===== */
@@ -1963,6 +2025,8 @@ function renderNippou(){
 function openNippou(i){
   nipEdit=(typeof i==="number")?i:-1;
   var r=nipEdit>=0?REP.filter(function(x){return x._i===nipEdit;})[0]:{date:todayStr()};
+  if(nipEdit>=0 && !r){ toast("この日報が見つかりません。画面を開き直してください"); return; }
+  NIP_SEQ++; NIP_CUR=nipEdit>=0?r:null; NIP_NEWID=newId("R"); saveErr("nippouScrim","");
   $("nippouTitle").textContent=nipEdit>=0?"日報を編集":"日報を書く";
   $("nippouDelBtn").style.display=nipEdit>=0?"inline-flex":"none";
   $("n_date").value=r.date||todayStr();
@@ -1979,7 +2043,7 @@ function openNippou(i){
   $("n_purpose").value=r.purpose||""; $("n_product").value=r.product||""; $("n_mikomi").value=nn(r.mikomi)?nn(r.mikomi).toLocaleString():""; $("n_kettei").value=nn(r.kettei)?nn(r.kettei).toLocaleString():""; $("n_arari").value=nn(r.arari)?nn(r.arari).toLocaleString():""; $("n_memo").value=r.memo||"";
   // --- 2026-11-24 追加：入力補助の初期化 ---
   var _db=$("n_doneBar"); if(_db){ _db.style.display="none"; _db.innerHTML=""; }
-  if($("nippouSaveBtn")){ $("nippouSaveBtn").disabled=false; $("nippouSaveBtn").textContent="日報を保存"; }
+  if(!NIP_BUSY) saveBtn("nippouSaveBtn",false);
   try{ nipClearSug(); buildPurChips(); nipSyncPurChips(); }catch(e){}
   try{ if(($("n_cust").value||"").trim()) onNipCustInput(); }catch(e){}   // 編集でも候補は出す（自動で入れるのは新規だけ）
   try{ sugInit(); }catch(e){}
@@ -2129,14 +2193,14 @@ function nipDoneBar(msg){
 }
 function nipAgain(){
   var rep0=($("n_rep")&&$("n_rep").value)||"", date0=($("n_date")&&$("n_date").value)||"";
-  nipEdit=-1;
+  nipEdit=-1; NIP_SEQ++; NIP_CUR=null; NIP_NEWID=newId("R"); saveErr("nippouScrim","");
   ["n_cust","n_aite","n_site","n_purpose","n_product","n_mikomi","n_kettei","n_arari","n_memo"].forEach(function(id){ if($(id)) $(id).value=""; });
   nipClearSug(); nipSyncPurChips();
   if($("n_rep")) $("n_rep").value=rep0;
   if($("n_date")) $("n_date").value=date0;
   var b=$("n_doneBar"); if(b){ b.style.display="none"; b.innerHTML=""; b.removeAttribute("data-msg"); }
   NIPLAST=null; NIPGOFF=false;
-  if($("nippouSaveBtn")){ $("nippouSaveBtn").disabled=false; $("nippouSaveBtn").textContent="日報を保存"; }
+  saveBtn("nippouSaveBtn",false);
   if($("nippouDelBtn")) $("nippouDelBtn").style.display="none";
   if($("nippouTitle")) $("nippouTitle").textContent="日報を書く（続けて）";
   if($("n_cust")) $("n_cust").focus();
@@ -2161,33 +2225,56 @@ function exportNippouCSV(){
 }
 
 function saveNippou(){
+  if(NIP_BUSY) return;
   var rep=$("n_rep").value.trim(); var memo=$("n_memo").value.trim();
   var cust=coFix($("n_cust").value); $("n_cust").value=cust;   /* 会社名のゆれを整える（新規のときだけ聞く） */
   if(!rep){ alert("氏名を入力してください"); return; }
+  if(!$("n_date").value){ alert("日付を入れてください"); return; }
   if(!cust && !memo && !$("n_site").value.trim()){ alert("訪問先・現場・報告のいずれかを入力してください"); return; }
   var rec={date:$("n_date").value,rep:rep,cust:cust,aite:$("n_aite").value.trim(),site:$("n_site").value.trim(),
     purpose:$("n_purpose").value.trim(),product:$("n_product").value.trim(),mikomi:nn($("n_mikomi").value),
     kettei:nn($("n_kettei").value),arari:nn($("n_arari").value),memo:memo};
-  if(nipEdit>=0){ var r=REP.filter(function(x){return x._i===nipEdit;})[0]; if(r)for(var k in rec)r[k]=rec[k]; }
-  else { rec._i=REP.length?Math.max.apply(null,REP.map(function(x){return x._i;}))+1:0; REP.unshift(rec); if(DATA.reports) DATA.reports.unshift(rec); }  // 遅延読込のrebuildREPで消えないようDATA側にも追加
-  var _wasNew=(nipEdit<0), _pickedAnk=nipAnk;   // 2026-11-24：新規は閉じずに「続けてもう1件」を出す
-  var after=function(msg){ if(_wasNew){ NIPLAST={r:rec,picked:_pickedAnk}; NIPGOFF=false; try{ nipDoneBar(msg); }catch(e){ closeNippou(); } } else { closeNippou(); } renderNippou(); renderDash(); renderAnken(); renderCalendar(); buildFilters(); try{cacheSave();}catch(e){} toast(msg); };
+  var cur=NIP_CUR, isNew=!cur, seq=NIP_SEQ, _pickedAnk=nipAnk;   // 2026-11-24：新規は閉じずに「続けてもう1件」を出す
+  /* クラウドに入ってから画面に出す。入らなかったら、入力は残したまま、もう一度押せるようにする */
+  var after=function(msg){
+    NIP_BUSY=false; saveBtn("nippouSaveBtn",false);
+    var here=(NIP_SEQ===seq);
+    if(isNew){
+      rec._id=NIP_SENT; rec._i=REP.length?Math.max.apply(null,REP.map(function(x){return x._i;}))+1:0;
+      rec._nsite=normSite(rec.site); rec._ncust=normSite(rec.cust);
+      REP.unshift(rec); if(DATA.reports) DATA.reports.unshift(rec);   // 遅延読込のrebuildREPで消えないようDATA側にも追加
+      if(here){ NIPLAST={r:rec,picked:_pickedAnk}; NIPGOFF=false; try{ nipDoneBar(msg); }catch(e){ closeNippou(); } }
+    } else {
+      var t=repById(cur._id)||cur; for(var k in rec) t[k]=rec[k];
+      t._nsite=normSite(t.site); t._ncust=normSite(t.cust);
+      if(here) closeNippou();
+    }
+    renderNippou(); renderDash(); renderAnken(); renderCalendar(); buildFilters(); try{cacheSave();}catch(e){} toast(msg);
+  };
+  var NIP_SENT=NIP_NEWID;
   if(USING_SAMPLE){ after("（サンプル表示中：画面のみ）"); return; }
-  $("nippouSaveBtn").disabled=true; $("nippouSaveBtn").textContent="保存中…";
-  var ok=function(msg){ $("nippouSaveBtn").disabled=false; $("nippouSaveBtn").textContent="日報を保存"; after(msg); };
-  var ng=function(e){ $("nippouSaveBtn").disabled=false; $("nippouSaveBtn").textContent="日報を保存"; toast("⚠ 保存エラー："+((e&&e.message)||e)); };
-  if(nipEdit>=0){ gasCall("updateNippou",[toSheetRec(rec)]).then(function(){ ok("✓ 日報を更新しました"); }).catch(ng); }
-  else { gasCall("addNippou",[toSheetRec(rec)]).then(function(id){ rec._id=id; renderAnken(); ok("✓ 日報を保存しました（全社共有）"); try{ reflectToAnken(rec,_pickedAnk); }catch(e){} /* フェーズ2：管理者へLINE通知 */ }).catch(ng); }
+  var ng=function(e){ NIP_BUSY=false; saveBtn("nippouSaveBtn",false); saveErr("nippouScrim","保存できていません。入力はそのまま残っています。もう一度「日報を保存」を押してください。（"+((e&&e.message)||e)+"）"); };
+  saveErr("nippouScrim","");
+  if(isNew){
+    NIP_BUSY=true; saveBtn("nippouSaveBtn",true);
+    gasCall("addNippou",[toSheetRec(Object.assign({_id:NIP_SENT},rec))]).then(function(){ after("✓ 日報を保存しました（全社共有）"); }).catch(ng);
+  } else {
+    if(!cur._id){ ng(new Error("この日報はまだクラウドにありません。画面を開き直してください")); return; }
+    var d=diffRec(toSheetRec(cur), toSheetRec(Object.assign({},cur,rec)));
+    if(!d.__n){ closeNippou(); toast("変わったところはありません"); return; }
+    delete d.__n; NIP_BUSY=true; saveBtn("nippouSaveBtn",true);
+    gasCall("updateNippou",[d]).then(function(){ after("✓ 日報を更新しました"); }).catch(ng);
+  }
 }
 function deleteNippou(){
-  if(nipEdit<0)return; if(!confirm("この日報を削除しますか？"))return;
-  var r=REP.filter(function(x){return x._i===nipEdit;})[0];
-  REP=REP.filter(function(x){return x._i!==nipEdit;});
-  if(r && DATA.reports){ DATA.reports=DATA.reports.filter(function(x){ return x!==r && (!r._id || String(x._id)!==String(r._id)); }); }  // 遅延読込のrebuildREPで復活しないようDATA側からも削除
-  var after=function(msg){ closeNippou(); renderNippou(); renderDash(); renderAnken(); renderCalendar(); buildFilters(); try{cacheSave();}catch(e){} toast(msg); };
-  if(USING_SAMPLE){ after("（サンプル表示中：画面のみ削除）"); return; }
-  if(r && r._id){ gasCall("deleteNippou",[r._id]).then(function(){ after("✓ 日報を削除しました"); }).catch(function(e){ after("⚠ 削除エラー："+((e&&e.message)||e)); }); }
-  else { after("✓ 日報を削除しました（未保存のため画面のみ）"); }
+  if(!NIP_CUR||NIP_BUSY)return; if(!confirm("この日報を削除しますか？"))return;
+  var r=NIP_CUR, seq=NIP_SEQ, same=function(x){ return x===r || (r._id && String(x._id)===String(r._id)); };
+  var after=function(msg){ NIP_BUSY=false; REP=REP.filter(function(x){return !same(x);}); if(DATA.reports) DATA.reports=DATA.reports.filter(function(x){return !same(x);});
+    if(NIP_SEQ===seq) closeNippou(); renderNippou(); renderDash(); renderAnken(); renderCalendar(); buildFilters(); try{cacheSave();}catch(e){} toast(msg); };
+  if(USING_SAMPLE || !r._id){ after("（画面のみ削除）"); return; }
+  NIP_BUSY=true; saveErr("nippouScrim","");
+  gasCall("deleteNippou",[r._id]).then(function(){ after("✓ 日報を削除しました"); })
+    .catch(function(e){ NIP_BUSY=false; saveErr("nippouScrim","削除できていません。もう一度押してください。（"+((e&&e.message)||e)+"）"); });
 }
 
 /* ===== 顧客（案件の発注者＋日報の訪問先から自動集計） ===== */
@@ -5008,10 +5095,10 @@ function ykPick(i,act){
 
 /* ② 受注日：決定になった瞬間に日付を入れる（保存の直前に1回だけ） */
 var _ykPush=pushAnken;
-pushAnken=function(a,isNew,msg){
+pushAnken=function(a,isNew,msg,cb){
   try{ if(a && a.status==="決定" && !a.jdate) a.jdate=todayStr(); }catch(e){}
   if(SAMPLE_VIEW){ toast("（サンプル：クラウドには保存しません）"+(msg?" / "+msg:"")); return; }
-  return _ykPush(a,isNew,msg);
+  return _ykPush(a,isNew,msg,cb);
 };
 
 /* ③ 案件カードに「最後に動いた日」と「受注日」を出す */
