@@ -285,18 +285,24 @@ function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); set
 function goBackApp(){
   var m=String(location.search||"").match(/[?&]from=([a-z]+)/);
   var v=m?m[1]:"";
-  /* 営業ツールが控えておいた「帰り道」を使う（history.back は読み直しになって元のページを忘れるため使わない） */
-  try{
+  /* 営業ツールが控えておいた「帰り道」を使う（history.back は読み直しになって元のページを忘れるため使わない）。
+     ただし営業ツールから来ていないとき（Teams/LINEから直接）は、同じタブに残っている“古い帰り道”を使わず、入口へ行く */
+  if(window.FROM_APP){ try{
     var b=JSON.parse(sessionStorage.getItem("eigyo_back")||"null");
     if(b && b.u){ location.href = b.u + "#v=" + (v || b.v || "dash"); return; }
-  }catch(e){}
+  }catch(e){} }
   location.href = "./" + (v ? "#v="+v : "");
 }
 (function(){
-  /* 営業ツールから来ていないとき（LINEのメニューから直接など）は「もどる」を出さない */
+  /* 「もどる」は、営業ツールから来たときだけ出す。
+     Teams や LINE から直接ひらいた人には出さない＝この画面だけで完結させる。
+     （営業ツールへの導線を増やさないため。画面の出し分けは仕切りであって鍵ではないので、
+       そもそも入口を知らせない形にしておく） */
   var fromApp=false;
   try{ fromApp = (document.referrer && document.referrer.indexOf(location.origin)===0) || /[?&]from=/.test(location.search); }catch(e){}
-  if(!fromApp){ var b=document.getElementById("backBtn"); if(b) b.style.display="none"; }
+  window.FROM_APP = fromApp;
+  var b=document.getElementById("backBtn");
+  if(b) b.style.display = fromApp ? "" : "none";
 })();
 /* ログイン情報は営業管理システムのものを引用するだけ（この画面では作らない・変えない） */
 function getCk(n){ try{ var m=document.cookie.match("(?:^|; )"+String(n).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"=([^;]*)"); return m?decodeURIComponent(m[1]):""; }catch(e){ return ""; } }
