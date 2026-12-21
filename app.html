@@ -1615,7 +1615,7 @@ function nipMakeAnken(openIt){
   var rec={type:"工事",status:st,rep:r.rep||"",koujiRep:"",officer:"",client:r.cust||"",site:site,
     kubun:"",koushu:"",amount:(ket||mik||0),from:"",to:"",gyousha:"",memo:memo.join("\n")};
   rec._i=ANK.length?Math.max.apply(null,ANK.map(function(x){return x._i;}))+1:0;
-  rec.id=newId("A"); ANK.push(rec); NIPLAST.picked=rec;
+  rec.id=newId("A"); ANK.push(rec); DATA.anken.push(rec); NIPLAST.picked=rec;   /* 裏の読み込みで画面から消えないよう両方に */
   try{ renderAnken(); renderDash(); fillAnkenSiteList(); }catch(e){}
   try{ pushAnken(rec,true,"日報から案件を作成しました"); }catch(e){}
   if(openIt){ try{ closeNippou(); openDeal(rec._i); }catch(e){} }
@@ -1625,7 +1625,7 @@ function nipMakeAnken(openIt){
 /* ===== ダッシュボード ===== */
 function renderDash(){
   var won=ANK.filter(function(a){return /決定|施工|納入|完了/.test(a.status);}).reduce(function(s,a){return s+nn(a.amount);},0);
-  var open=ANK.filter(function(a){return /営業中|見積提出中|決定|施工予定/.test(a.status);});
+  var open=ANK.filter(function(a){return /営業中|見積提出中|決定|施工予定|納入予定/.test(a.status);});
   var pipe=open.reduce(function(s,a){return s+nn(a.amount);},0);
   var lost=ANK.filter(function(a){return a.status==="失注";}).length;
   var rate=ANK.length?Math.round(lost/ANK.length*100):0;
@@ -1637,10 +1637,10 @@ function renderDash(){
     '<div class="kpi"><div class="l">日報（直近30日）</div><div class="v">'+recentReports().length+'件</div><div class="d">全'+REP.length+'件</div></div>'+
     '<div class="kpi"><div class="l">失注率</div><div class="v">'+rate+'%</div><div class="d '+(rate<=20?'up':'dn')+'">失注 '+lost+'件</div></div>';
   var sum={}; STATUS.forEach(function(s){sum[s]=0;}); ANK.forEach(function(a){ if(sum[a.status]==null)sum[a.status]=0; sum[a.status]+=nn(a.amount);});
-  var cols=STATUS.filter(function(s){return s!=="失注";});
+  var cols=STATUS.filter(function(s){return s!=="失注";}).concat(Object.keys(sum).filter(function(s){return s&&STATUS.indexOf(s)<0;}));   /* 一覧にない名前(納入予定など)も落とさない */
   var max=Math.max.apply(null,cols.map(function(s){return sum[s]||0;}).concat([1]));
   $("plMm").textContent="全"+ANK.length+"案件";
-  $("plBox").innerHTML=cols.map(function(s){return '<div class="row"><span style="color:'+STATUS_COL[s]+';font-weight:700">●</span><span>'+s+'</span><div class="bar"><i style="width:'+Math.round((sum[s]||0)/max*100)+'%;background:'+STATUS_COL[s]+'"></i></div><span class="amt">'+yenS(sum[s]||0)+'</span></div>';}).join("");
+  $("plBox").innerHTML=cols.map(function(s){return '<div class="row"><span style="color:'+(STATUS_COL[s]||"#64748b")+';font-weight:700">●</span><span>'+esc(s)+'</span><div class="bar"><i style="width:'+Math.round((sum[s]||0)/max*100)+'%;background:'+(STATUS_COL[s]||"#64748b")+'"></i></div><span class="amt">'+yenS(sum[s]||0)+'</span></div>';}).join("");
   var feed=REP.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date));}).slice(0,6);
   $("feedBox").innerHTML=feed.length?feed.map(function(r){var line=(r.kettei>0?"受注 "+yenS(r.kettei)+"円：":"")+(r.cust||r.site||"")+"／"+String(r.memo||"").slice(0,40);return '<div class="li"><span class="dot" style="background:'+(r.kettei>0?"#1f6f54":"#2563eb")+'"></span><div class="g"><b>'+esc(line)+'</b><small>'+esc(r.rep||"")+'</small></div><span class="t">'+esc(r.date||"")+'</span></div>';}).join(""):'<div class="empty">'+((USING_SAMPLE||_reportsLoaded)?"日報がまだありません":(OFFLINE?"日報は未取得です":"日報を読み込み中…"))+'</div>';
   renderDashUnsub();
@@ -1681,7 +1681,7 @@ function ankenRows(){
   var q=($("aQ")?$("aQ").value:"").trim(), fr=$("kFilterRep")?$("kFilterRep").value:"", ft=$("kFilterType")?$("kFilterType").value:"", fs=$("kFilterStatus")?$("kFilterStatus").value:"";
   return ANK.filter(function(a){
     if(fr&&a.rep!==fr)return false; if(ft&&a.type!==ft)return false; if(fs&&a.status!==fs)return false;
-    if(ankTabF==="open"&&!/営業中|見積提出中|決定|施工予定|施工中|納入中/.test(a.status))return false;
+    if(ankTabF==="open"&&!/営業中|見積提出中|決定|施工予定|施工中|納入予定|納入中/.test(a.status))return false;
     if(ankTabF==="lost"&&a.status!=="失注")return false;
     if(ankTabF==="mine"){ var _me=(typeof curPerson==="function"?curPerson():ME); if(_me&&a.rep!==_me)return false; }
     if(q){ var hay=(String(a.site||"")+String(a.client||"")+String(a.rep||"")+String(a.koushu||"")); if(hay.indexOf(q)<0)return false; }
@@ -1965,7 +1965,7 @@ function pushAnken(a, isNew, msg, cb){
     .then(function(){ ANK_SRV[a.id]=now; toast("✓ "+(msg||"保存しました")); if(cb&&cb.ok) cb.ok(); else { try{cacheSave();}catch(e){} } })
     .catch(function(e){
       if(cb&&cb.ng){ cb.ng(e); return; }
-      if(isNew){ ANK=ANK.filter(function(x){return x!==a;}); if(typeof NIPLAST!=="undefined" && NIPLAST && NIPLAST.picked===a) NIPLAST.picked=null; }
+      if(isNew){ ANK=ANK.filter(function(x){return x!==a;}); DATA.anken=DATA.anken.filter(function(x){return x!==a;}); if(typeof NIPLAST!=="undefined" && NIPLAST && NIPLAST.picked===a) NIPLAST.picked=null; }
       else if(srv){ var b=ankById(a.id), o=adaptAnken(srv); if(b){ o._i=b._i; Object.assign(b,o); } }
       try{ renderAnken(); renderDash(); nipDoneBar(null); }catch(_){}
       alert("保存できませんでした。「"+(a.site||"案件")+"」は、変える前の状態に戻しました。\n電波のいいところで、もう一度やり直してください。\n（"+((e&&e.message)||e)+"）");
@@ -3826,7 +3826,7 @@ function exportAnken(){
   ws.columns=COLS.map(function(c){return {width:c[1]};});
   ws.mergeCells(1,1,1,COLS.length);var tc=ws.getCell(1,1);tc.value="案件一覧　出力日 "+today+"　全"+rows.length+"件";tc.font={bold:true,size:14,color:{argb:"FF1F3864"}};tc.alignment={vertical:"middle"};ws.getRow(1).height=24;
   ws.addRow([]);var sh=ws.addRow(["ステータス別集計","件数","見積金額"]);xHead(sh,3);
-  STATUS.filter(function(s){return agg[s];}).forEach(function(s){var r=ws.addRow([s,agg[s].n,agg[s].amt]);r.getCell(3).numFmt="#,##0";for(var i=1;i<=3;i++)r.getCell(i).border=xBorder();var col=STATUS_ARGB[s];if(col)r.getCell(1).fill={type:"pattern",pattern:"solid",fgColor:{argb:col}};});
+  STATUS.filter(function(s){return agg[s];}).concat(Object.keys(agg).filter(function(s){return STATUS.indexOf(s)<0;})).forEach(function(s){var r=ws.addRow([s,agg[s].n,agg[s].amt]);r.getCell(3).numFmt="#,##0";for(var i=1;i<=3;i++)r.getCell(i).border=xBorder();var col=STATUS_ARGB[s];if(col)r.getCell(1).fill={type:"pattern",pattern:"solid",fgColor:{argb:col}};});
   ws.addRow([]);var head=ws.addRow(COLS.map(function(c){return c[0];}));xHead(head,COLS.length);var headRow=head.number;
   rows.forEach(function(a){var r=ws.addRow([a.type,a.status,a.rep,a.koujiRep||"",a.officer||"",a.client,a.site,a.kubun||"",a.koushu||"",nn(a.amount),a.from||"",a.to||"",a.gyousha||"",a.memo||""]);
     r.getCell(10).numFmt="#,##0";r.getCell(10).alignment={horizontal:"right"};for(var i=1;i<=COLS.length;i++){r.getCell(i).border=xBorder();r.getCell(i).alignment=r.getCell(i).alignment||{vertical:"top"};}var col=STATUS_ARGB[a.status];if(col)r.getCell(2).fill={type:"pattern",pattern:"solid",fgColor:{argb:col}};});
@@ -4694,8 +4694,11 @@ function msNextJump(){
   try{ openKaigi(); }catch(e){ location.href=KAIGI_URL; }
   return true;
 }
+/* 「自分の担当」「自分の日報」などの最初の見え方は、入ったときに1回だけ決める。
+   前は裏の読み込みが終わるたびに戻していたので、「すべて」を押しても数秒後に勝手に戻っていた */
+var UI_TAB="", UI_NIP="", UI_CAL="";
 function afterLoginUi(){
-  try{ if(msNextJump()) return; }catch(e){} VIEW_AS=""; try{ setTimeout(function(){ try{ ensureTokuisaki(); }catch(e){} },4000); }catch(e){} try{ applyAdminGate(); }catch(e){} try{ applyPages(); }catch(e){} try{ renderDash(); if($("calTarget")){ fillCalTarget(); if(calRoster().indexOf(ME)>=0) $("calTarget").value=ME; renderCalendar(); } if($("nFilterRep")){ $("nFilterRep").value=ME||""; renderNippou(); } if($("kFilterRep")) $("kFilterRep").value=""; try{ ankTabSet("mine"); }catch(e){} renderAnken(); try{initReportView();}catch(e){} try{ renderBI(); }catch(e){} applyDeepLink(); }catch(e){} }
+  try{ if(msNextJump()) return; }catch(e){} if(UI_TAB!==ME) VIEW_AS=""; try{ setTimeout(function(){ try{ ensureTokuisaki(); }catch(e){} },4000); }catch(e){} try{ applyAdminGate(); }catch(e){} try{ applyPages(); }catch(e){} try{ renderDash(); if($("calTarget")){ var _cv=$("calTarget").value; fillCalTarget(); if(UI_CAL!==ME && calRoster().indexOf(ME)>=0){ $("calTarget").value=ME; UI_CAL=ME; } else if(_cv){ $("calTarget").value=_cv; } renderCalendar(); } if($("nFilterRep")){ if(UI_NIP!==ME){ $("nFilterRep").value=ME||""; if($("nFilterRep").value===ME) UI_NIP=ME; } renderNippou(); } if(UI_TAB!==ME){ UI_TAB=ME; if($("kFilterRep")) $("kFilterRep").value=""; try{ ankTabSet("mine"); }catch(e){} } renderAnken(); try{initReportView();}catch(e){} try{ renderBI(); }catch(e){} applyDeepLink(); }catch(e){} }
 /* 管理者メニューの出し分け：管理者LINE IDのみ表示。非管理者が管理者画面にいたらダッシュへ戻す */
 function applyAdminGate(){
   var show=isAdmin();
@@ -4737,7 +4740,7 @@ function applyLoginGate(){
   var lv=document.getElementById("loginView"); if(lv) lv.style.display = (ME && !MS_ASK) ? "none" : "flex";
   try{ if(ME && typeof applyPages==="function") applyPages(); }catch(e){}   /* 開けるページの出し分け */
 }
-function doLogout(){ ME=""; LINE_USERID=""; MS_LINK_MODE=false; MS_MAIL="";
+function doLogout(){ ME=""; UI_TAB=UI_NIP=UI_CAL=""; LINE_USERID=""; MS_LINK_MODE=false; MS_MAIL="";
   /* Microsoftの記憶だけ消す（会社全体からサインアウトはしない）。
      このタブでは自動ログインし直さない＝「ログアウトしたのにすぐ戻る」を防ぐ。 */
   try{ sessionStorage.setItem("ms_skip","1"); }catch(e){}
