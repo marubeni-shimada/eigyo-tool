@@ -3062,6 +3062,15 @@ function uriFinishAll(acc,names){
   /* 担当者×月ごとに入れ替える＝このファイルに出てきた人の、出てきた月だけ新しくして、ほかはそのまま残す。
      （1つずつ取り込んでも、ほかの部署の人が消えない。去年の分を足しても今年の分が消えない） */
   uriLoad(function(){
+    /* ほかの人の明細表に、少しだけ混ざっている人（全体の5%未満）は、すでに入っている月を上書きしない。
+       （例：紅林さんの表に青島さんの伝票が19件だけある → 青島さんの7月がその19件だけになるのを防ぐ） */
+    var repCnt={}, tot=0; list.forEach(function(r){ var n=+r["件数"]||1; repCnt[r["担当者"]]=(repCnt[r["担当者"]]||0)+n; tot+=n; });
+    var had={}, nw={}; URI.forEach(function(r){ var k=r.rep+"|"+r.ym; had[k]=(had[k]||0)+(+r.sale||0); });
+    list.forEach(function(r){ var k=r["担当者"]+"|"+r["年月"]; nw[k]=(nw[k]||0)+(+r["売上"]||0); });
+    var skip={}, skipRep={};   /* 少しだけ混ざっている人で、入れると数字が減ってしまう月だけ、前のまま */
+    Object.keys(nw).forEach(function(k){ var rep=k.split("|")[0]; if(had[k]!=null && repCnt[rep]<tot*0.05 && had[k]>nw[k]){ skip[k]=1; skipRep[rep]=1; } });
+    list=list.filter(function(r){ return !skip[r["担当者"]+"|"+r["年月"]]; });
+    plist=plist.filter(function(r){ return !skip[r["担当者"]+"|"+r["年月"]]; });
     var hit={}, hitRep={}; list.forEach(function(r){ hit[r["担当者"]+"|"+r["年月"]]=1; hitRep[r["担当者"]]=1; });
     var kept={};
     var keep=URI.filter(function(r){ if(hit[r.rep+"|"+r.ym]) return false; if(r.rep && !hitRep[r.rep]) kept[r.rep]=1; return true; })
@@ -3079,7 +3088,8 @@ function uriFinishAll(acc,names){
       busyOff();
       URI=all.map(uriNorm); URIP=allP.map(uriNormP); URI_LOADED=true;
       toast("取り込みました（"+acc.files+"ファイル・明細 "+used.toLocaleString()+"行）／"
-        +inN+"人を入れ替え"+(keepN? "・"+Object.keys(kept).join("、")+" はそのまま残しました":""));
+        +inN+"人を入れ替え"+(keepN? "・"+Object.keys(kept).join("、")+" はそのまま残しました":"")
+        +(Object.keys(skipRep).length? "（"+Object.keys(skipRep).join("、")+" は少しだけ混ざっていたので、前の数字のままです）":""));
       try{ renderBI(); }catch(e){}
     }).catch(function(e){
       busyOff();
