@@ -4814,14 +4814,11 @@ function renderAdmin(){
       +'<button class="btn pri" id="csvGo" disabled>取り込む</button></div>'
       +'<div class="amut" id="csvMsg" style="margin-top:8px"></div></div>'
       +'<div class="acard"><h3>案件データの取込（CSV）</h3>'
-      +'<p class="amut">クラフトバンク等の<b>工事／材料</b>の案件CSVを取り込み、案件シートに保存します。ファイル名に「工事」「材料」が含まれていれば<b>種別を自動判定</b>。Shift-JIS/UTF-8自動判定。<b>追加</b>＝今に足す／<b>入れ替え</b>＝全件を今回のCSVで置換。</p>'
+      +'<p class="amut">クラフトバンク等の<b>工事／材料</b>の案件CSVを取り込み、案件シートに保存します。ファイル名に「工事」「材料」が含まれていれば<b>種別を自動判定</b>。Shift-JIS/UTF-8自動判定。<b>何回入れ直しても二重になりません</b>（種別・発注者・現場名・工種が同じものは同じ案件として、変わったところだけ直します）。<b>画面で直した案件は上書きしません。</b>取り込む前に件数を出します。</p>'
       +'<div class="arow"><input type="file" id="ankCsvFile" accept=".csv" style="font-size:13px">'
       +'<span style="font-size:12.5px">種別：</span>'
       +'<label style="font-size:12.5px"><input type="radio" name="ankkind" value="工事" checked> 工事</label>'
       +'<label style="font-size:12.5px"><input type="radio" name="ankkind" value="材料"> 材料</label>'
-      +'<span style="color:var(--line)">｜</span>'
-      +'<label style="font-size:12.5px"><input type="radio" name="ankcsvmode" value="add" checked> 追加</label>'
-      +'<label style="font-size:12.5px"><input type="radio" name="ankcsvmode" value="replace"> 入れ替え</label>'
       +'<button class="btn pri" id="ankCsvGo" disabled>取り込む</button></div>'
       +'<div class="amut" id="ankCsvMsg" style="margin-top:8px"></div></div>'
       +'<div class="acard"><h3>得意先データの取込（エクセル / CSV）</h3>'
@@ -4903,11 +4900,23 @@ function renderAdmin(){
       var f=$("ankCsvFile"), go=$("ankCsvGo"), msg=$("ankCsvMsg"), parsed=null;
       if(!f) return;
       function kind(){ var k=document.querySelector('input[name=ankkind]:checked'); return k?k.value:"工事"; }
+      function K(n){ return Number(n||0).toLocaleString(); }
+      function counts(r){ return '新しく入る <b style="color:var(--green)">'+K(r.add)+'件</b>'
+        +'<br>中身が変わったので直す <b>'+K(r.upd)+'件</b>'
+        +'<br>同じなので飛ばす <b>'+K(r.same)+'件</b>'
+        +(r.keep?'<br>画面で直してあるので触らない <b>'+K(r.keep)+'件</b><span style="opacity:.7">（'+r.keepNames.map(esc).join('、')+(r.keep>r.keepNames.length?' ほか':'')+'）</span>':''); }
       function reparse(){ var file=f.files&&f.files[0]; if(!file){ go.disabled=true; return; }
+        go.disabled=true; go.textContent="取り込む";
         var rd=new FileReader();
-        rd.onload=function(){ try{ parsed=parseAnkenCSV(decodeCSVBytes(new Uint8Array(rd.result)), kind());
-          msg.textContent=parsed.length+" 件を読み込みました（種別＝"+kind()+"）。「取り込む」で保存します。"; go.disabled=parsed.length===0;
-        }catch(e){ msg.textContent="読み込みエラー："+e; go.disabled=true; } };
+        rd.onload=function(){ try{ parsed=parseAnkenCSV(decodeCSVBytes(new Uint8Array(rd.result)), kind()); }catch(e){ msg.textContent="読み込みエラー："+e; return; }
+          if(!parsed.length){ msg.textContent="案件が1件も読めませんでした。クラフトバンクの案件CSVか確かめてください。"; return; }
+          msg.innerHTML='読んだ件数 <b>'+K(parsed.length)+'件</b>（種別＝'+esc(kind())+'）<br>今の案件と照らし合わせています…';
+          gasCall("checkAnkenCSV",[parsed]).then(function(r){
+            msg.innerHTML='読んだ件数 <b>'+K(parsed.length)+'件</b>（種別＝'+esc(kind())+'）<br>'+counts(r);
+            var n=(r.add||0)+(r.upd||0);
+            go.disabled=(n===0); go.textContent=(n===0?"入れるものはありません":"取り込む（"+K(n)+"件）");
+          }).catch(function(e){ msg.innerHTML='照らし合わせができませんでした（'+esc((e&&e.message)||e)+'）。もう一度ファイルを選んでください。'; });
+        };
         rd.readAsArrayBuffer(file);
       }
       f.onchange=function(){ var file=f.files[0]; if(!file){go.disabled=true;return;}
@@ -4917,12 +4926,11 @@ function renderAdmin(){
       };
       document.querySelectorAll('input[name=ankkind]').forEach(function(rb){ rb.onchange=reparse; });
       go.onclick=function(){ if(!parsed||!parsed.length) return;
-        var mode=document.querySelector('input[name=ankcsvmode]:checked').value;
-        go.disabled=true; msg.textContent="保存中…（"+parsed.length+"件）";
-        gasCall("importAnkenCSV",[parsed, mode]).then(function(n){
-          msg.textContent="✅ "+n+" 件を保存しました。画面を更新します…";
-          setTimeout(function(){ location.reload(); },1200);
-        }).catch(function(e){ msg.textContent="保存エラー："+e; go.disabled=false; });
+        go.disabled=true; msg.textContent="保存中…";
+        gasCall("importAnkenCSV",[parsed, "add"]).then(function(r){
+          msg.innerHTML='✅ 取り込みました。<br>'+counts(r)+'<br>画面を更新します…';
+          setTimeout(function(){ location.reload(); },2500);
+        }).catch(function(e){ msg.textContent="保存エラー："+((e&&e.message)||e)+"（もう一度押しても二重にはなりません）"; go.disabled=false; });
       };
     })();
     (function(){
