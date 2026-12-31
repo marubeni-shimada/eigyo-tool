@@ -2799,11 +2799,12 @@ function setBiView(v){ biView=v; renderBI(); }
 function renderBI(){
   var host=$("v-bi"); if(!host) return;
   host.innerHTML='<div class="vh"><h2>分析</h2><span class="sub">自分の達成状況と、全体の集計</span></div>'
-    +'<div class="seg" style="margin:2px 0 6px"><button class="segbtn'+(biView==="self"?" on":"")+'" onclick="setBiView(\'self\')">自己分析（自分）</button><button class="segbtn'+(biView==="all"?" on":"")+'" onclick="setBiView(\'all\')">全体</button></div>'
+    +'<div class="seg" style="margin:2px 0 6px"><button class="segbtn'+(biView==="self"?" on":"")+'" onclick="setBiView(\'self\')">自己分析（自分）</button><button class="segbtn'+(biView==="all"?" on":"")+'" onclick="setBiView(\'all\')">全体</button><button class="segbtn'+(biView==="nk"?" on":"")+'" onclick="setBiView(\'nk\')">生コン管理</button></div>'
     +'<div id="biBody"></div>';
   var body=$("biBody");
   if(!URI_LOADED && !URI_LOADING) uriLoad(function(){ try{ renderBI(); }catch(e){} });
   if(biView==="self"){ try{ renderBISelf(body); }catch(e){ body.innerHTML='<div class="card"><div class="empty">自己分析の表示でエラーが出ました</div></div>'; } }
+  else if(biView==="nk"){ body.innerHTML=namakonSection(); nkPaint(); if(NK.rows==null&&!NK.loading) nkLoad(); }
   else renderBIAll(body);
 }
 /* ===== 売上目標（管理者が社員マスタで決める・7月はじまりの1年） =====
@@ -3588,7 +3589,6 @@ function renderBIAll(host){
     +uriBar()
     +goalTable()
     +uriMonthTable()
-    +namakonSection()
     +uriRepTable()
     +uriProdTable()
     +uriClientTable()
@@ -3599,7 +3599,6 @@ function renderBIAll(host){
     +'<h3 style="margin:4px 0 8px;font-size:13px">種別別（工事 / 材料）</h3>'+typeTbl
     +monTbl
     +'<h3 style="margin:4px 0 8px;font-size:13px">フォロー漏れ（最終訪問から30日以上）</h3>'+followTbl;
-  nkPaint(); if(NK.rows==null&&!NK.loading) nkLoad();
   host.querySelectorAll("[data-ck]").forEach(function(el){ el.onclick=function(){ openCust(el.dataset.ck); }; });
   if(!TOKUI_LOADED && !TOKUI_LOADING) ensureTokuisaki(function(){ try{ if(biView==="all") renderBI(); }catch(e){} });
 }
