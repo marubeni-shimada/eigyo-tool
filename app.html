@@ -2804,7 +2804,7 @@ function renderBI(){
   var body=$("biBody");
   if(!URI_LOADED && !URI_LOADING) uriLoad(function(){ try{ renderBI(); }catch(e){} });
   if(biView==="self"){ try{ renderBISelf(body); }catch(e){ body.innerHTML='<div class="card"><div class="empty">自己分析の表示でエラーが出ました</div></div>'; } }
-  else if(biView==="nk"){ body.innerHTML=namakonSection(); nkPaint(); if(NK.rows==null&&!NK.loading) nkLoad(); }
+  else if(biView==="nk"){ body.innerHTML=namakonSection(); nkOpen(); nkPaint(); }
   else renderBIAll(body);
 }
 /* ===== 売上目標（管理者が社員マスタで決める・7月はじまりの1年） =====
@@ -3609,14 +3609,19 @@ function renderBIAll(host){
    新規開拓＝その月に初めて注文した会社（会社名は coKey でそろえる）。
    生コン側に営業用の読み口(getEigyoSummary)があればそれを使い、なければ管理画面と同じ一覧(getYoyakuList)から読む。 */
 var NAMAKON_URL="https://script.google.com/macros/s/AKfycbyMc1GHyNYu-YxEGiK5y9D3qCHlB8_f50o1XBdmc8rqa24G3_n_GN4hpK4lQ2BGKXMI/exec";
-var NK={rows:null,loading:false,err:"",staff:""};
+var NK={rows:null,loading:false,err:"",staff:"",at:""};
+/* 生コンは月に1回だけ読む（読んだ結果はこのブラウザに残す・電話や住所は残さない） */
+var NK_CACHE="eigyo_namakon_cache_v1";
+function nkOpen(){ if(NK.rows!=null||NK.loading) return;
+  try{ var c=JSON.parse(localStorage.getItem(NK_CACHE)||"null"); if(c&&c.rows&&c.at&&c.at.slice(0,7)===todayStr().slice(0,7)){ NK.rows=c.rows; NK.at=c.at; return; } }catch(e){}
+  nkLoad(); }
 function nkYmd(v){ v=String(v==null?"":v).trim(); if(!v) return "";
   if(/^\d{4}-\d{2}-\d{2}T/.test(v)){ var d=new Date(v); if(!isNaN(d)){ d=new Date(d.getTime()+9*3600e3); return d.toISOString().slice(0,10); } }
   var m=v.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/); if(m) return m[1]+"-"+("0"+m[2]).slice(-2)+"-"+("0"+m[3]).slice(-2);
   return ""; }
 function nkLoad(){
-  if(NK.loading) return; NK.loading=true; NK.err="";
-  function done(list){ NK.rows=list; NK.loading=false; nkPaint(); }
+  if(NK.loading) return; NK.loading=true; NK.err=""; try{ nkPaint(); }catch(e){}
+  function done(list){ NK.rows=list; NK.at=todayStr(); NK.loading=false; try{ localStorage.setItem(NK_CACHE,JSON.stringify({at:NK.at,rows:list})); }catch(e){} nkPaint(); }
   function fail(e){ NK.loading=false; NK.err=String((e&&e.message)||e); nkPaint(); }
   fetch(NAMAKON_URL+"?action=getEigyoSummary").then(function(r){ return r.text(); }).then(function(t){
     var j=null; try{ j=JSON.parse(t); }catch(e){}
@@ -3629,14 +3634,15 @@ function nkLoad(){
 function nkData(){
   function K(s){ return coKey(String(s||"").replace(/^[\s　]*株[\s　]+|[\s　]+株[\s　]*$/g,"")); }
   var self=K("丸紅");
-  var ok=(NK.rows||[]).filter(function(r){ var k=K(r.co); return r.d && r.st!=="キャンセル" && k && k!==self && !/^(テスト|test)/i.test(k); });
+  var cm0=todayStr().slice(0,7);
+  var ok=(NK.rows||[]).filter(function(r){ var k=K(r.co); return r.d && r.d.slice(0,7)<cm0 && r.st!=="キャンセル" && k && k!==self && !/^(テスト|test)/i.test(k); });
   var names={}; ok.forEach(function(r){ var k=K(r.co),c=names[k]||(names[k]={}); c[r.co]=(c[r.co]||0)+1; });
   var disp={}; Object.keys(names).forEach(function(k){ var c=names[k]; disp[k]=Object.keys(c).sort(function(a,b){ return c[b]-c[a]; })[0].replace(/[\s　]+/g," "); });
   var first={}; ok.slice().sort(function(a,b){ return a.d<b.d?-1:a.d>b.d?1:0; }).forEach(function(r){ var k=K(r.co); if(!first[k]) first[k]={ym:r.d.slice(0,7),staff:r.staff}; });
   var staffs={}; ok.forEach(function(r){ if(r.staff) staffs[r.staff]=(staffs[r.staff]||0)+1; });
   var rows=NK.staff?ok.filter(function(r){ return r.staff===NK.staff; }):ok;
   var yms=[];
-  if(ok.length){ var all=ok.map(function(r){ return r.d.slice(0,7); }).sort(), a=all[0], z=todayStr().slice(0,7); if(all[all.length-1]>z) z=all[all.length-1];
+  if(ok.length){ var all=ok.map(function(r){ return r.d.slice(0,7); }).sort(), a=all[0], z=all[all.length-1]; var pm=new Date(+cm0.slice(0,4),+cm0.slice(5,7)-2,1); pm=pm.getFullYear()+"-"+("0"+(pm.getMonth()+1)).slice(-2); if(pm>z) z=pm;
     var y=+a.slice(0,4), m=+a.slice(5,7); while(yms.length<120){ var s=y+"-"+("0"+m).slice(-2); yms.push(s); if(s>=z) break; m++; if(m>12){ m=1; y++; } } }
   var byM={}; yms.forEach(function(ym){ byM[ym]={ym:ym,n:0,neu:0,qty:0,newCos:[]}; });
   rows.forEach(function(r){ var x=byM[r.d.slice(0,7)]; if(x){ x.n++; x.qty+=r.qty; } });
@@ -3670,25 +3676,28 @@ function nkPaint(){
   if(NK.rows==null){ box.innerHTML=head+'<div class="card"><div class="empty">'+(NK.err?'生コン管理システムを読めませんでした（'+esc(NK.err)+'） <button class="btn sm" onclick="nkLoad()">もう一度</button>':'生コン管理システムから読み込み中…')+'</div></div>'; return; }
   var D=nkData();
   if(!D.yms.length){ box.innerHTML=head+'<div class="card"><div class="empty">まだ注文がありません</div></div>'; return; }
-  var cur=todayStr().slice(0,7), lastFull=D.yms.filter(function(y){ return y<cur; }).pop(), yms=D.yms.slice(-12);
+  var lastFull=D.yms[D.yms.length-1], prevM=D.yms.length>1?D.yms[D.yms.length-2]:null, yms=D.yms.slice(-12);
   var tot=D.yms.reduce(function(s,y){ return s+D.byM[y].n; },0), totNew=D.yms.reduce(function(s,y){ return s+D.byM[y].neu; },0);
   var sel='<select onchange="NK.staff=this.value;nkPaint()" style="font:inherit;font-size:12px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#fff"><option value="">全員</option>'
     +D.staffs.map(function(s){ return '<option'+(s===NK.staff?' selected':'')+'>'+esc(s)+'</option>'; }).join('')+'</select>';
   function kpi(l,v,sub){ return '<div style="min-width:112px"><div style="font-size:11px;color:var(--sub)">'+l+'</div><div style="font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.25">'+v+'<small style="font-size:12px;font-weight:600"> 件</small></div><div style="font-size:11.5px;color:var(--sub)">'+sub+'</div></div>'; }
-  var lm=lastFull?D.byM[lastFull]:null, cm=D.byM[cur];
+  var lm=lastFull?D.byM[lastFull]:null, pv=prevM?D.byM[prevM]:null;
   var top='<div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">'
     +(lm?kpi((+lastFull.slice(5))+'月の注文',lm.n,'新規開拓 <b style="color:#c46a17">'+lm.neu+'社</b>'):'')
-    +(cm?kpi((+cur.slice(5))+'月の注文（途中）',cm.n,'新規開拓 <b style="color:#c46a17">'+cm.neu+'社</b>'):'')
+    +(pv?kpi((+prevM.slice(5))+'月の注文',pv.n,'新規開拓 <b style="color:#c46a17">'+pv.neu+'社</b>'):'')
     +kpi('ここまでの合計',tot,'注文してくれた会社 '+D.cos.length+'社')
     +'<div style="margin-left:auto;font-size:12px;color:var(--sub)">担当者 '+sel+'</div></div>';
-  var legend='<div style="display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--sub);margin:0 0 2px"><span><i style="display:inline-block;width:10px;height:10px;background:#2f7a55;border-radius:2px;vertical-align:-1px"></i> 注文数（左の目盛り）</span><span><i style="display:inline-block;width:14px;height:2px;background:#c46a17;vertical-align:3px"></i> 新規開拓＝その月に初めて注文した会社（右の目盛り）</span><span>うすい棒＝今月（途中）</span></div>';
+  var legend='<div style="display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--sub);margin:0 0 2px"><span><i style="display:inline-block;width:10px;height:10px;background:#2f7a55;border-radius:2px;vertical-align:-1px"></i> 注文数（左の目盛り）</span><span><i style="display:inline-block;width:14px;height:2px;background:#c46a17;vertical-align:3px"></i> 新規開拓＝その月に初めて注文した会社（右の目盛り）</span></div>';
   var tbl='<div style="overflow-x:auto;margin-top:14px"><table style="min-width:'+(200+yms.length*50)+'px"><thead><tr><th>会社</th>'+yms.map(function(y){ return '<th style="text-align:right">'+(+y.slice(5))+'月</th>'; }).join('')+'<th style="text-align:right">計</th></tr></thead><tbody>'
     +D.cos.map(function(c){ return '<tr><td><b>'+esc(c.name)+'</b></td>'+yms.map(function(y){ var v=c.m[y]||0; return '<td style="text-align:right;font-variant-numeric:tabular-nums;'+(v?'':'color:#c3c7cc')+'">'+(c.first===y?'<span style="font-size:10px;font-weight:700;color:#c46a17;margin-right:3px">新</span>':'')+(v||'·')+'</td>'; }).join('')+'<td style="text-align:right;font-weight:700">'+c.tot+'</td></tr>'; }).join('')
     +'<tr style="border-top:2px solid var(--line)"><td><b>注文数</b></td>'+yms.map(function(y){ return '<td style="text-align:right;font-weight:700">'+D.byM[y].n+'</td>'; }).join('')+'<td style="text-align:right;font-weight:800">'+tot+'</td></tr>'
     +'<tr><td><b style="color:#c46a17">新規開拓</b></td>'+yms.map(function(y){ var x=D.byM[y]; return '<td style="text-align:right;font-weight:700;color:#c46a17" title="'+aesc(x.newCos.join("・"))+'">'+(x.neu||'·')+'</td>'; }).join('')+'<td style="text-align:right;font-weight:800;color:#c46a17">'+totNew+'</td></tr>'
     +'</tbody></table></div>'
     +'<div style="font-size:11px;color:var(--sub);margin-top:6px">「新」＝その会社の初めての注文の月。会社名は「㈱」「株式会社」などの書き方をそろえて数えています。最初の月（'+(+D.firstYm.slice(5))+'月）は使い始めの月なので、もとからのお客さんも新規開拓に入っています。</div>';
-  box.innerHTML=head+'<div class="card">'+top+legend+nkChart(D,yms)+tbl+'</div>';
+  var when=NK.at?(+NK.at.slice(5,7))+'月'+(+NK.at.slice(8,10))+'日':'';
+  var upd='<div style="font-size:11.5px;color:var(--sub);margin:-4px 0 8px">'+(NK.loading?'生コン管理システムから読み直し中…':(NK.err?'<b style="color:#b3261e">読み直せませんでした（'+esc(NK.err)+'）</b>　':'')+((+lastFull.slice(5))+'月分までの集計です。毎月1日に、前の月の1か月分が入ります。'))
+    +(NK.err&&!NK.loading?' <button class="btn sm" style="margin-left:6px" onclick="nkLoad()">もう一度</button>':'')+'</div>';
+  box.innerHTML=head+upd+'<div class="card">'+top+legend+nkChart(D,yms)+tbl+'</div>';
 }
 
 
